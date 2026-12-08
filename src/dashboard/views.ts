@@ -12,14 +12,14 @@ import { PAGE_CAP } from '../limits';
 const labels = scoring.categories as Record<string, { label: string; module: string; weight: number }>;
 
 /** Required credit (LICENSE, section 7(b)). The source link is filled in per request. */
-export const FOOTER = '<footer>School Audit by Juan Bishop / <a href="<!--source-->">Source</a></footer>';
+export const FOOTER = '<footer>Free Audits by Juan Bishop / <a href="<!--source-->">Source</a></footer>';
 
 /** Page shell without the app header, for signed out pages. */
 export function bare(title: string, body: Raw): string {
   return html`<!doctype html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title><style>${raw(css)}</style></head>
-<body><header><a class="brand" href="/">School Audit</a><a class="btn ghost theme" href="/theme"><span class="to-light">Light</span><span class="to-dark">Dark</span></a></header>
+<body><header><a class="brand" href="/">Free Audits</a><a class="btn ghost theme" href="/theme"><span class="to-light">Light</span><span class="to-dark">Dark</span></a></header>
 <main>${body}</main>${raw(FOOTER)}</body></html>`.value;
 }
 
@@ -28,7 +28,7 @@ export function layout(title: string, body: Raw, refresh: string | null = null):
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">${refresh ? html`<meta http-equiv="refresh" content="${refresh}">` : raw('')}
 <title>${title}</title><style>${raw(css)}</style></head>
-<body><header><a class="brand" href="/">School Audit</a><a class="btn ghost theme" href="/theme"><span class="to-light">Light</span><span class="to-dark">Dark</span></a><a class="btn ghost" href="/export/schools.csv">Export</a><!--account--></header>
+<body><header><a class="brand" href="/">Free Audits</a><a class="btn ghost theme" href="/theme"><span class="to-light">Light</span><span class="to-dark">Dark</span></a><a class="btn ghost" href="/export/schools.csv">Export</a><!--account--></header>
 <main>${body}</main>${raw(FOOTER)}${raw(VIEWER)}</body></html>`.value;
 }
 

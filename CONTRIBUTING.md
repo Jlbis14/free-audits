@@ -34,4 +34,4 @@ Never edit a migration that has been merged. Add a new numbered file such as `00
 
 ## Licence of contributions
 
-School Audit is licensed under the GNU AGPL-3.0. By opening a pull request you agree that your contribution is licensed under the same terms. Keep the footer credit and NOTICE intact.
+Free Audits is licensed under the GNU AGPL-3.0. By opening a pull request you agree that your contribution is licensed under the same terms. Keep the footer credit and NOTICE intact.

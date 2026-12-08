@@ -1,6 +1,6 @@
-# School Audit: what it does
+# Free Audits: what it does
 
-School Audit checks school websites against what the Department for Education expects schools to publish, and against search engine good practice. It reads every page of a school's site, opens its policy documents, scores what it finds and lists exactly what to fix. Every run is saved, so a school's score can be tracked term by term and schools can be compared across a group.
+Free Audits checks school websites against what the Department for Education expects schools to publish, and against search engine good practice. It reads every page of a school's site, opens its policy documents, scores what it finds and lists exactly what to fix. Every run is saved, so a school's score can be tracked term by term and schools can be compared across a group.
 
 It is free and open source. Anyone can sign up with an email address and audit their own schools, or deploy their own copy.
 
@@ -157,7 +157,7 @@ There is also a REST API for every action in the dashboard, so audits can be sta
 
 ## Free and open source
 
-School Audit is licensed under the GNU AGPL-3.0. Anyone can use it, change it and share it. Anyone who runs a changed version for others must publish their changes, and the credit "School Audit by Juan Bishop" must stay on every page.
+Free Audits is licensed under the GNU AGPL-3.0. Anyone can use it, change it and share it. Anyone who runs a changed version for others must publish their changes, and the credit "Free Audits by Juan Bishop" must stay on every page.
 
 ## Ideas for later
 
@@ -168,4 +168,4 @@ School Audit is licensed under the GNU AGPL-3.0. Anyone can use it, change it an
 
 ---
 
-School Audit was created by Juan Bishop. Free and open source under the GNU AGPL-3.0.
+Free Audits was created by Juan Bishop. Free and open source under the GNU AGPL-3.0.

@@ -6,9 +6,9 @@ const note = (msg?: string) => (msg ? html`<p class="alert">${msg}</p>` : raw(''
 
 export function loginView(_env: Env, msg?: string): string {
   return bare(
-    'School Audit',
+    'Free Audits',
     html`<section class="auth">
-      <h1>School Audit</h1>
+      <h1>Free Audits</h1>
       <p class="sub">Free website audits for schools in England. Statutory content, document dates and SEO.</p>
       ${note(msg)}
       <form method="post" action="/login" class="stack">

@@ -1,4 +1,4 @@
-# School Audit: technical guide
+# Free Audits: technical guide
 
 This guide explains how the engine works internally: how a run moves through its stages, how every request is made, what happens when a site refuses us, how documents are read and how results are scored. It is for anyone maintaining or extending the code. For setup see [setup.md](setup.md). For a plain English summary see [overview.md](overview.md).
 
@@ -242,7 +242,7 @@ Deleting a school removes its runs and everything under them.
 
 ---
 
-School Audit was created by Juan Bishop. Free and open source under the GNU AGPL-3.0.
+Free Audits was created by Juan Bishop. Free and open source under the GNU AGPL-3.0.
 
 ## 10. Viewing evidence inside the app
 

@@ -75,8 +75,8 @@ async function sendLink(env: Env, email: string, link: string): Promise<boolean>
     body: JSON.stringify({
       from: env.EMAIL_FROM,
       to: [email],
-      subject: 'Your School Audit sign in link',
-      text: `Sign in to School Audit:\n\n${link}\n\nThe link works once and expires in ${LINK_MINUTES} minutes. If you did not ask for it, you can ignore this email.`
+      subject: 'Your Free Audits sign in link',
+      text: `Sign in to Free Audits:\n\n${link}\n\nThe link works once and expires in ${LINK_MINUTES} minutes. If you did not ask for it, you can ignore this email.`
     })
   });
   return res.ok;

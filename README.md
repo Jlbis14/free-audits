@@ -1,4 +1,4 @@
-# School Audit
+# Free Audits
 
 Free and open source. Created by Juan Bishop. Licensed under the [GNU AGPL-3.0](LICENSE) with an attribution term: see [NOTICE](NOTICE.md).
 
@@ -124,7 +124,7 @@ Choose one with `AUTH_MODE`:
 Sign in links are sent through any email API that accepts the Resend format (`POST` with `from`, `to`, `subject`, `text`). Set:
 
 - `EMAIL_API_KEY` as a secret
-- `EMAIL_FROM`, for example `School Audit <audit@yourdomain.org>`, from a domain verified with the provider
+- `EMAIL_FROM`, for example `Free Audits <audit@yourdomain.org>`, from a domain verified with the provider
 - `EMAIL_API_URL` only if your provider is not Resend
 
 ## Deploy
@@ -215,10 +215,10 @@ Planned work is tracked in the repository's issues and milestones. Ideas include
 
 ## Licence
 
-School Audit is free software, licensed under the [GNU Affero General Public License, version 3](LICENSE).
+Free Audits is free software, licensed under the [GNU Affero General Public License, version 3](LICENSE).
 
 - You can use, study, change and share it, including commercially
 - If you run a changed version for other people over a network, you must offer them its source code. The footer's Source link does this: point `SOURCE_URL` at your version
-- You must keep the credit "School Audit by Juan Bishop" in the footer and keep [NOTICE](NOTICE.md). This is an additional term under section 7(b)
+- You must keep the credit "Free Audits by Juan Bishop" in the footer and keep [NOTICE](NOTICE.md). This is an additional term under section 7(b)
 
 Created by Juan Bishop.

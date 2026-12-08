@@ -41,7 +41,7 @@ describe('email sign in', () => {
     expect(cookie).toMatch(/^sa_session=/);
     const home = await (await handle(get('/', cookie), env)).text();
     expect(home).toContain('href="/account"');
-    expect(home).toContain('School Audit by Juan Bishop');
+    expect(home).toContain('Free Audits by Juan Bishop');
   });
 
   it('shows a confirm button rather than signing in when the link is opened', async () => {

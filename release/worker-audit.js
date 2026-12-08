@@ -7808,12 +7808,12 @@ var PAGE_CAP = 2e3;
 
 // src/dashboard/views.ts
 var labels = scoring_default.categories;
-var FOOTER = '<footer>School Audit by Juan Bishop / <a href="<!--source-->">Source</a></footer>';
+var FOOTER = '<footer>Free Audits by Juan Bishop / <a href="<!--source-->">Source</a></footer>';
 function bare(title2, body) {
   return html`<!doctype html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title2}</title><style>${raw(css)}</style></head>
-<body><header><a class="brand" href="/">School Audit</a><a class="btn ghost theme" href="/theme"><span class="to-light">Light</span><span class="to-dark">Dark</span></a></header>
+<body><header><a class="brand" href="/">Free Audits</a><a class="btn ghost theme" href="/theme"><span class="to-light">Light</span><span class="to-dark">Dark</span></a></header>
 <main>${body}</main>${raw(FOOTER)}</body></html>`.value;
 }
 function layout(title2, body, refresh = null) {
@@ -7821,7 +7821,7 @@ function layout(title2, body, refresh = null) {
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">${refresh ? html`<meta http-equiv="refresh" content="${refresh}">` : raw("")}
 <title>${title2}</title><style>${raw(css)}</style></head>
-<body><header><a class="brand" href="/">School Audit</a><a class="btn ghost theme" href="/theme"><span class="to-light">Light</span><span class="to-dark">Dark</span></a><a class="btn ghost" href="/export/schools.csv">Export</a><!--account--></header>
+<body><header><a class="brand" href="/">Free Audits</a><a class="btn ghost theme" href="/theme"><span class="to-light">Light</span><span class="to-dark">Dark</span></a><a class="btn ghost" href="/export/schools.csv">Export</a><!--account--></header>
 <main>${body}</main>${raw(FOOTER)}${raw(VIEWER)}</body></html>`.value;
 }
 var viewUrl = (runId, u) => `/runs/${runId}/view?u=${encodeURIComponent(u)}`;
@@ -8962,9 +8962,9 @@ async function advance(env, runId) {
 var note = (msg) => msg ? html`<p class="alert">${msg}</p>` : raw("");
 function loginView(_env, msg) {
   return bare(
-    "School Audit",
+    "Free Audits",
     html`<section class="auth">
-      <h1>School Audit</h1>
+      <h1>Free Audits</h1>
       <p class="sub">Free website audits for schools in England. Statutory content, document dates and SEO.</p>
       ${note(msg)}
       <form method="post" action="/login" class="stack">
@@ -9069,8 +9069,8 @@ async function sendLink(env, email, link) {
     body: JSON.stringify({
       from: env.EMAIL_FROM,
       to: [email],
-      subject: "Your School Audit sign in link",
-      text: `Sign in to School Audit:
+      subject: "Your Free Audits sign in link",
+      text: `Sign in to Free Audits:
 
 ${link}
 

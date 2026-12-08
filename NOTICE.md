@@ -1,6 +1,6 @@
 # Notice
 
-School Audit was created by **Juan Bishop**.
+Free Audits was created by **Juan Bishop**.
 
 Copyright (C) 2026 Juan Bishop
 
@@ -12,7 +12,7 @@ This program is distributed in the hope that it will be useful, but WITHOUT ANY 
 
 Under section 7(b) of the licence, the following author attribution must be preserved:
 
-1. Every page of the user interface of this program, or of any work based on it, must keep the footer credit **"School Audit by Juan Bishop"** together with a working link to the Corresponding Source of the version being run.
+1. Every page of the user interface of this program, or of any work based on it, must keep the footer credit **"Free Audits by Juan Bishop"** together with a working link to the Corresponding Source of the version being run.
 2. This NOTICE file must be kept, unchanged apart from adding your own notices below it, in every copy and every work based on it.
 
 ## Running a changed version for others
