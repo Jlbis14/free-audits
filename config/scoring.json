@@ -1,0 +1,60 @@
+{
+  "severityWeights": {
+    "critical": 5,
+    "high": 3,
+    "medium": 2,
+    "low": 1
+  },
+  "statusPoints": {
+    "pass": 1,
+    "warn": 0.5,
+    "fail": 0
+  },
+  "categories": {
+    "metadata": {
+      "label": "How you look in Google",
+      "module": "seo",
+      "weight": 2
+    },
+    "structure": {
+      "label": "Page layout",
+      "module": "seo",
+      "weight": 1.5
+    },
+    "social": {
+      "label": "Sharing previews",
+      "module": "seo",
+      "weight": 0.5
+    },
+    "links": {
+      "label": "Links",
+      "module": "seo",
+      "weight": 2
+    },
+    "technical": {
+      "label": "Behind the scenes",
+      "module": "seo",
+      "weight": 2
+    },
+    "performance": {
+      "label": "Speed",
+      "module": "seo",
+      "weight": 1.5
+    },
+    "statutory": {
+      "label": "Required by law",
+      "module": "audit",
+      "weight": 4
+    },
+    "documents": {
+      "label": "Kept up to date",
+      "module": "audit",
+      "weight": 2
+    },
+    "accessibility": {
+      "label": "Accessibility",
+      "module": "audit",
+      "weight": 2
+    }
+  }
+}

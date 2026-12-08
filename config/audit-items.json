@@ -1,0 +1,267 @@
+[
+  {
+    "id": "admissions",
+    "title": "Admissions arrangements",
+    "severity": "critical",
+    "maxAgeMonths": 12,
+    "keywords": [
+      "admissions?",
+      "how to apply",
+      "oversubscription"
+    ],
+    "fix": "Publish the current admissions arrangements and the in-year admissions process on a page that is linked from the main menu."
+  },
+  {
+    "id": "ofsted",
+    "title": "Ofsted report link",
+    "severity": "high",
+    "maxAgeMonths": null,
+    "keywords": [
+      "ofsted"
+    ],
+    "linkHosts": [
+      "reports.ofsted.gov.uk",
+      "ofsted.gov.uk"
+    ],
+    "fix": "Link to the latest Ofsted report on the Ofsted website, or publish a copy."
+  },
+  {
+    "id": "performance",
+    "title": "Exam and performance data",
+    "severity": "high",
+    "maxAgeMonths": 12,
+    "keywords": [
+      "performance (data|tables?|information)",
+      "exam results",
+      "gcse results",
+      "key stage [0-9]",
+      "ks[245] (results|data)",
+      "school performance"
+    ],
+    "linkHosts": [
+      "compare-school-performance.service.gov.uk"
+    ],
+    "fix": "Publish the latest exam and assessment results, or link to the DfE school performance tables."
+  },
+  {
+    "id": "curriculum",
+    "title": "Curriculum information",
+    "severity": "high",
+    "maxAgeMonths": 12,
+    "keywords": [
+      "curriculum"
+    ],
+    "fix": "Publish curriculum content for each subject, how it is taught and where parents can find out more."
+  },
+  {
+    "id": "behaviour",
+    "title": "Behaviour policy",
+    "severity": "critical",
+    "maxAgeMonths": 12,
+    "keywords": [
+      "behaviou?r (policy|for learning|principles)",
+      "behaviou?r and (discipline|conduct)",
+      "anti-?bullying"
+    ],
+    "fix": "Publish the current behaviour policy and review it every year."
+  },
+  {
+    "id": "send",
+    "title": "SEND information report",
+    "severity": "high",
+    "maxAgeMonths": 12,
+    "keywords": [
+      "send information",
+      "send (report|policy|local offer)",
+      "send (&|and) inclusion",
+      "special educational needs",
+      "local offer"
+    ],
+    "fix": "Publish the SEND information report and update it at least once a year."
+  },
+  {
+    "id": "pupil-premium",
+    "title": "Pupil premium strategy",
+    "severity": "high",
+    "maxAgeMonths": 12,
+    "keywords": [
+      "pupil premium"
+    ],
+    "fix": "Publish the pupil premium strategy statement for the current academic year."
+  },
+  {
+    "id": "sports-premium",
+    "title": "PE and sport premium",
+    "severity": "medium",
+    "maxAgeMonths": 12,
+    "phases": [
+      "primary"
+    ],
+    "keywords": [
+      "(pe|sports?) (and sports? )?premium",
+      "primary pe"
+    ],
+    "fix": "Publish how the PE and sport premium is spent and the impact it has had."
+  },
+  {
+    "id": "safeguarding",
+    "title": "Safeguarding and child protection policy",
+    "severity": "critical",
+    "maxAgeMonths": 12,
+    "keywords": [
+      "safeguarding",
+      "child protection"
+    ],
+    "fix": "Publish the current safeguarding and child protection policy and name the designated safeguarding lead."
+  },
+  {
+    "id": "complaints",
+    "title": "Complaints procedure",
+    "severity": "high",
+    "maxAgeMonths": 12,
+    "keywords": [
+      "complaints?"
+    ],
+    "fix": "Publish the complaints procedure with the stages and timescales."
+  },
+  {
+    "id": "charging",
+    "title": "Charging and remissions policy",
+    "severity": "medium",
+    "maxAgeMonths": 12,
+    "keywords": [
+      "charging",
+      "remissions?"
+    ],
+    "fix": "Publish the charging and remissions policy."
+  },
+  {
+    "id": "accessibility-plan",
+    "title": "Accessibility plan",
+    "severity": "high",
+    "maxAgeMonths": 36,
+    "keywords": [
+      "accessibility plan",
+      "accessibility policy"
+    ],
+    "fix": "Publish the accessibility plan and check that it is still within its three year period."
+  },
+  {
+    "id": "governance",
+    "title": "Governance and Trustees information",
+    "severity": "high",
+    "maxAgeMonths": 12,
+    "keywords": [
+      "governance",
+      "trustees?",
+      "governors?",
+      "local governing"
+    ],
+    "fix": "Publish the names, roles, terms of office and declared interests of Trustees and members of the local governing body."
+  },
+  {
+    "id": "ethos",
+    "title": "Values and ethos",
+    "severity": "medium",
+    "maxAgeMonths": null,
+    "keywords": [
+      "ethos",
+      "our values",
+      "vision and values",
+      "mission"
+    ],
+    "fix": "Publish a page on the school values and ethos."
+  },
+  {
+    "id": "privacy",
+    "title": "Privacy notice",
+    "severity": "high",
+    "maxAgeMonths": 12,
+    "keywords": [
+      "privacy (notice|policy)",
+      "data protection",
+      "gdpr"
+    ],
+    "fix": "Publish the privacy notice for pupils, parents and staff."
+  },
+  {
+    "id": "cookies",
+    "title": "Cookie policy",
+    "severity": "medium",
+    "maxAgeMonths": null,
+    "keywords": [
+      "cookies?( policy| notice)?"
+    ],
+    "fix": "Publish a cookie policy that lists the cookies used and links to the consent settings."
+  },
+  {
+    "id": "equality",
+    "title": "Equality objectives",
+    "severity": "medium",
+    "maxAgeMonths": 48,
+    "keywords": [
+      "equality (objectives|information|policy|duty)",
+      "public sector equality"
+    ],
+    "fix": "Publish equality objectives and review them at least every four years."
+  },
+  {
+    "id": "careers",
+    "title": "Careers programme",
+    "severity": "medium",
+    "maxAgeMonths": 12,
+    "phases": [
+      "secondary"
+    ],
+    "keywords": [
+      "careers?( programme| strategy| education)?",
+      "gatsby"
+    ],
+    "fix": "Publish the careers programme, the name of the careers leader and how to contact them."
+  },
+  {
+    "id": "rse",
+    "title": "Relationships and sex education policy",
+    "severity": "medium",
+    "maxAgeMonths": 12,
+    "keywords": [
+      "relationships? (and|&) sex",
+      "\\brse\\b",
+      "pshe"
+    ],
+    "fix": "Publish the relationships and sex education policy."
+  },
+  {
+    "id": "term-dates",
+    "title": "Term dates",
+    "severity": "low",
+    "maxAgeMonths": 12,
+    "keywords": [
+      "term dates",
+      "school calendar",
+      "school year dates"
+    ],
+    "fix": "Publish term dates for the current and next academic year."
+  },
+  {
+    "id": "finance",
+    "title": "Financial information",
+    "severity": "medium",
+    "maxAgeMonths": 15,
+    "keywords": [
+      "annual reports?( and accounts)?",
+      "financial (information|statements|benchmarking)",
+      "statutory and financial",
+      "schools? financial benchmarking",
+      "accounts",
+      "pay policy",
+      "high earners",
+      "executive pay"
+    ],
+    "fix": "Publish the latest annual report and accounts.",
+    "linkHosts": [
+      "schools-financial-benchmarking.service.gov.uk",
+      "financial-benchmarking-and-insights-tool.education.gov.uk"
+    ]
+  }
+]

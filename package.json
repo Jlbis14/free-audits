@@ -1,0 +1,34 @@
+{
+  "name": "school-audit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SEO and website compliance audit for school websites, on Cloudflare Workers",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "db:migrate:local": "wrangler d1 migrations apply school-audit --local",
+    "db:migrate:remote": "wrangler d1 migrations apply school-audit --remote",
+    "db:seed:local": "wrangler d1 execute school-audit --local --file=./config/seed.sql",
+    "build:paste": "esbuild src/index.paste.ts --bundle --format=esm --platform=neutral --main-fields=module,main --conditions=worker,browser --target=es2022 --legal-comments=none --loader:.sql=text --outfile=dist/worker.js",
+    "build:paste:audit": "esbuild src/index.paste.ts --bundle --format=esm --platform=neutral --main-fields=module,main --conditions=worker,browser --target=es2022 --legal-comments=none --loader:.sql=text --define:ONLY_MODULE='\"audit\"' --outfile=dist/worker-audit.js",
+    "release": "npm run build:paste && npm run build:paste:audit && mkdir -p release && cp dist/worker.js dist/worker-audit.js release/"
+  },
+  "dependencies": {
+    "@cloudflare/puppeteer": "^1.0.0",
+    "axe-core": "^4.10.0",
+    "node-html-parser": "^6.1.13"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261201.1",
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.25.12",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0",
+    "wrangler": "^4.0.0"
+  },
+  "author": "Juan Bishop"
+}

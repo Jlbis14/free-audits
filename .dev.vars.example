@@ -1,0 +1,12 @@
+# Copy to .dev.vars for local development. Never commit .dev.vars.
+PSI_API_KEY=
+ALLOW_UNAUTHENTICATED=true
+# Optional AI review, any OpenAI compatible API
+AI_KEY=
+# Public accounts: set AUTH_MODE=accounts in wrangler.toml or here
+# AUTH_MODE=accounts
+# DEV_LOGIN_LINKS=true shows sign in links on screen instead of emailing them
+# DEV_LOGIN_LINKS=true
+EMAIL_API_KEY=
+# Allow localhost test sites as schools
+ALLOW_PRIVATE_HOSTS=true

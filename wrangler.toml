@@ -1,0 +1,48 @@
+name = "school-audit"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# "accounts" for public sign up with email links. Leave empty for a private workspace behind Cloudflare Access
+AUTH_MODE = ""
+# Sender for sign in emails, from a domain verified with your email provider
+EMAIL_FROM = ""
+# Where users can download the source of the version you run (AGPL section 13)
+SOURCE_URL = "https://github.com/Jlbis14/free-audits"
+# "false" to ignore robots.txt Disallow rules, only for sites you are responsible for
+RESPECT_ROBOTS = "true"
+# Cloudflare Access team domain, for example "yourteam.cloudflareaccess.com"
+ACCESS_TEAM_DOMAIN = ""
+# Application audience tag from the Access application
+ACCESS_AUD = ""
+# Set to "true" only for local development
+ALLOW_UNAUTHENTICATED = "false"
+MAX_PAGES = "2000"
+# Optional AI review. Any OpenAI compatible chat completions API
+AI_URL = "https://api.openai.com/v1/chat/completions"
+AI_MODEL = "gpt-4o-mini"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "school-audit"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[workflows]]
+name = "audit-workflow"
+binding = "AUDIT_WORKFLOW"
+class_name = "AuditWorkflow"
+
+[browser]
+binding = "BROWSER"
+
+[[rules]]
+type = "Text"
+globs = ["**/axe.min.js"]
+fallthrough = true
+
+# Secrets (set with wrangler secret put):
+#   PSI_API_KEY   PageSpeed Insights API key
+#   AI_KEY        API key for the AI review (optional)
+#   EMAIL_API_KEY Email API key for sign in links (public accounts only)
