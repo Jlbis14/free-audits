@@ -133,8 +133,7 @@ Sign in links are sent through any email API that accepts the Resend format (`PO
 2. Apply migrations: `npm run db:migrate:remote`
 3. Set the secrets: `npx wrangler secret put PSI_API_KEY` and, for the optional AI review, `npx wrangler secret put AI_KEY`
 4. For public accounts: set `AUTH_MODE = "accounts"` and `EMAIL_FROM` in `wrangler.toml`, then `npx wrangler secret put EMAIL_API_KEY`. For a private workspace instead: create a Cloudflare Access application for the Worker route and set `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD`
-5. `CONTACT_URL` is the email address or link shown in the free help boxes on audit results and reports (default juan@freeforschools.app). Set it to an empty value to hide the buttons.
-6. If you changed the code, set `SOURCE_URL` to where your version can be downloaded (see Licence)
+5. If you changed the code, set `SOURCE_URL` to where your version can be downloaded (see Licence)
 6. Deploy: `npm run deploy`
 
 Every binding, variable, secret and table is listed in [docs/setup.md](docs/setup.md).
