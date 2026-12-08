@@ -31,30 +31,42 @@ Each audit item produces two results, one for presence and one for currency. Add
 
 ## Architecture
 
+There is one audit engine and three ways to run it. They all read a site the same way and score it with the same checks. The difference is where the progress and the results are kept.
+
 ```mermaid
-flowchart LR
-  user([Browser or script]) --> auth[Email sign in or Cloudflare Access]
-  auth --> worker[Worker: dashboard and API]
-  worker --> d1[(D1)]
-  worker --> wf[Workflow: AuditWorkflow]
-  wf --> crawl[Crawler: robots, sitemap, pages, documents]
-  wf --> psi[PageSpeed Insights]
-  wf --> br[Browser Rendering: axe-core]
-  wf --> checks[Checks and scoring]
-  crawl --> d1
-  checks --> d1
+flowchart TB
+  subgraph run[" Ways to run it "]
+    direction LR
+    full["<b>Full app</b><br/>src/index.ts<br/>Sign in, dashboard, API<br/>Workflow runs each audit"]
+    paste["<b>Paste-in file</b><br/>release/worker.js<br/>Same dashboard, no build<br/>Open page moves each run on"]
+    quick["<b>Stateless audit</b><br/>src/quick.ts<br/>Your own front end<br/>Caller holds the progress"]
+  end
+
+  subgraph engine[" Audit engine "]
+    direction LR
+    discover["1. Discover<br/>robots.txt, sitemap, HTTPS"] --> crawl["2. Crawl<br/>pages in batches"] --> docs["3. Documents<br/>headers and PDF dates"] --> speed["4. PageSpeed<br/>home page"] --> axe["5. Accessibility<br/>axe-core, up to 5 pages"] --> checks["6. Checks and scores<br/>optional AI review"]
+  end
+
+  full --> engine
+  paste --> engine
+  quick --> engine
+
+  engine -- "full app and paste-in file" --> d1[("D1<br/>every run kept,<br/>compare over time")]
+  engine -- "stateless audit" --> report["Report returned<br/>nothing stored"]
 ```
 
-A run goes through these steps inside the workflow:
+| | Full app | Paste-in file | Stateless audit |
+|---|---|---|---|
+| Entry point | `src/index.ts` | `release/worker.js` | `src/quick.ts` |
+| Who moves the run on | `AuditWorkflow` | The open dashboard page | Your code, in three calls |
+| Results kept | Yes, in D1 | Yes, in D1 | No |
+| Sign in | Email accounts or Cloudflare Access | Email accounts or Cloudflare Access | Up to you |
+| Accessibility scan | Yes (Browser Rendering) | No | No |
+| Page cap | 2,000 (`MAX_PAGES`) | 2,000 (`MAX_PAGES`) | 300 by default |
 
-1. Discover robots.txt, the sitemap and HTTPS behaviour
-2. Crawl in batches of 25 pages up to the cap, saving each page to D1
-3. Read the headers and PDF dates of documents that audit items point to
-4. Run PageSpeed Insights on the home page
-5. Run axe-core on up to five pages
-6. Run every check, score the results and store them
+The engine lives in `src/engine.ts`. A full run crawls in batches of 25 pages, saving each page to D1, then reads the documents that audit items point to, runs PageSpeed Insights on the home page and axe-core on up to five pages. Finally it runs every check and stores the scores. When `AI_KEY` is set, results the rules could not settle get a second look from the AI review before scoring.
 
-The crawl cap is 2,000 pages per school (`MAX_PAGES`, never above 2,000). The workflow and the page-driven mode share one engine in `src/engine.ts`.
+The crawl cap is 2,000 pages per school (`MAX_PAGES`, never above 2,000). The stateless audit runs the same steps without D1 or Browser Rendering: `quickStart` discovers, `quickCrawl` reads a few pages per call, and `quickFinish` reads documents, runs PageSpeed, checks and scores.
 
 ## Folder structure
 
