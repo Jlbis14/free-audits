@@ -90,3 +90,29 @@ describe('a large site', () => {
     expect(r.pagesChecked).toBe(300);
   });
 });
+
+describe('quick audit page count', () => {
+  it('reads each page once and stops when the site runs out of pages', async () => {
+    // Links spelt several ways (www, trailing slash, http) and a calendar that makes endless addresses.
+    const nav = '<a href="/about">About</a><a href="https://www.school.example/about/">About</a><a href="http://school.example/about">About</a>'
+      + '<a href="/news">News</a><a href="/news?sort=new">News</a><a href="/news?sort=old">News</a><a href="/news?x=1">News</a><a href="/news?x=2">News</a><a href="/news?x=3">News</a>'
+      + '<a href="/calendar/2026-12">Dec</a><a href="/calendar?month=1">Jan</a>';
+    const pg = (t: string) => `<html><head><title>${t}</title></head><body><h1>${t}</h1>${nav}</body></html>`;
+    const { fetcher, calls } = site({ '/': pg('Home'), '/about': pg('About'), '/news': pg('News') });
+    const r = await quickAudit('https://school.example', { fetcher, now: NOW });
+    const pageCalls = calls.filter((c) => !/robots|sitemap/.test(c));
+    expect(pageCalls.filter((c) => c.endsWith('/about')).length).toBe(1);
+    expect(pageCalls.some((c) => c.includes('/calendar'))).toBe(false);
+    // Home, about and up to three ?settings versions of news.
+    expect(r.pagesChecked).toBeLessThanOrEqual(5);
+    expect(r.pagesChecked).toBeGreaterThanOrEqual(3);
+  });
+
+  it('includes the DfE list in the report', async () => {
+    const { fetcher } = site({ '/': fixture('good.html'), '/policies': fixture('policies.html') });
+    const r = await quickAudit('https://school.example', { fetcher, now: NOW, phase: 'secondary', sector: 'academy' });
+    expect(r.dfe.sector).toBe('academy');
+    expect(r.dfe.rows.length).toBeGreaterThan(20);
+    expect(r.dfe.rows.every((x) => ['found', 'missing', 'broken', 'unsure'].includes(x.state))).toBe(true);
+  });
+});

@@ -1,5 +1,5 @@
 import { hostKey, isDocument, isPlaceholderPage } from '../../crawler/url';
-import type { AuditItem, CheckContext, LinkInfo, PageData, Phase } from '../../types';
+import type { AuditItem, CheckContext, LinkInfo, PageData, Phase, Sector } from '../../types';
 import { livePages } from '../helpers';
 
 export interface Evidence {
@@ -28,8 +28,10 @@ const pathText = (u: string): string => {
   }
 };
 
-export function appliesTo(item: AuditItem, phase: Phase): boolean {
-  return !item.phases || phase === 'all' || item.phases.includes(phase);
+export function appliesTo(item: AuditItem, phase: Phase, sector: Sector = 'all'): boolean {
+  const phaseOk = !item.phases || phase === 'all' || item.phases.includes(phase);
+  const sectorOk = !item.sectors || sector === 'all' || item.sectors.includes(sector);
+  return phaseOk && sectorOk;
 }
 
 const cache = new WeakMap<object, Map<string, Evidence>>();
@@ -95,7 +97,7 @@ function search(ctx: Pick<CheckContext, 'pages' | 'school' | 'documents'>, item:
 
   const links = [...linked.values()].map((h) => h.link);
   const target = (docUrls[0] ? links.find((l) => l.href === docUrls[0]) : undefined) ?? links.find((l) => l.internal) ?? links[0];
-  if (!target) return none;
+  if (!target) return textHit(live, item);
   const crawled = ctx.pages.find((p) => p.url === target.href || p.finalUrl === target.href);
   if (crawled?.blocked) return { found: true, url: target.href, kind: 'page', broken: null, page: null, docUrls, linkText: target.text, blocked: true };
   if (crawled && (crawled.status === 0 || crawled.status >= 400)) {
@@ -105,10 +107,18 @@ function search(ctx: Pick<CheckContext, 'pages' | 'school' | 'documents'>, item:
   return { found: true, url: target.href, kind, broken: null, page: crawled && crawled.isHtml ? crawled : null, docUrls, linkText: target.text };
 }
 
+/** Details that live inside a page rather than on a page of their own, such as the SENCO's name or the length of the school week. */
+function textHit(live: PageData[], item: AuditItem): Evidence {
+  if (!item.textKeywords?.length) return none;
+  const re = compile(item.textKeywords);
+  const hit = live.filter((p) => re.test(p.mainText ?? p.text)).sort((a, b) => a.url.length - b.url.length)[0];
+  return hit ? { found: true, url: hit.url, kind: 'page', broken: null, page: hit, docUrls: [], linkText: hit.title ?? '' } : none;
+}
+
 export function documentCandidates(ctx: Pick<CheckContext, 'pages' | 'school'>, items: AuditItem[]): string[] {
   const out = new Set<string>();
   for (const item of items) {
-    if (!appliesTo(item, ctx.school.phase) || item.maxAgeMonths === null) continue;
+    if (!appliesTo(item, ctx.school.phase, ctx.school.sector) || item.maxAgeMonths === null) continue;
     for (const d of findEvidence(ctx, item).docUrls) out.add(d);
   }
   return [...out];

@@ -1,6 +1,9 @@
 export type Severity = 'critical' | 'high' | 'medium' | 'low';
 export type Status = 'pass' | 'warn' | 'fail' | 'na';
 export type Phase = 'primary' | 'secondary' | 'all';
+/** Maintained schools and academies have different publishing duties. 'all' means not known. */
+export type Sector = 'maintained' | 'academy' | 'all';
+export type Basis = 'must' | 'should';
 
 export interface School {
   id: number;
@@ -109,11 +112,17 @@ export interface AuditItem {
   linkHosts?: string[];
   maxAgeMonths: number | null;
   phases?: Phase[];
+  /** Only these kinds of school have to publish it, for example the trust's articles of association. */
+  sectors?: Exclude<Sector, 'all'>[];
+  /** Also found when the words appear in a page's own text, for details that sit inside a page, such as the length of the school week. */
+  textKeywords?: string[];
+  /** What DfE (or another statutory source) asks for: 'must' or 'should' for each kind of school. */
+  dfe?: { maintained?: Basis; academy?: Basis; source?: string; condition?: string };
   fix: string;
 }
 
 export interface CheckContext {
-  school: Pick<School, 'name' | 'url' | 'group_name' | 'phase'>;
+  school: Pick<School, 'name' | 'url' | 'group_name' | 'phase'> & { sector?: Sector };
   now: Date;
   pages: PageData[];
   robots: RobotsInfo;
