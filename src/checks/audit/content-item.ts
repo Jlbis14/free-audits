@@ -1,6 +1,7 @@
 import type { AuditItem, Check, CheckContext, CheckResult } from '../../types';
 import { fail, na, pass, warn } from '../helpers';
 import { assessFreshness } from './freshness';
+import { basisFor } from './dfe';
 import { appliesTo, findEvidence } from './matcher';
 
 const mostlyBlocked = (ctx: CheckContext): boolean => {
@@ -9,10 +10,15 @@ const mostlyBlocked = (ctx: CheckContext): boolean => {
 };
 
 function published(item: AuditItem, ctx: CheckContext): CheckResult {
-  if (!appliesTo(item, ctx.school.phase)) return na('Does not apply to this phase.');
+  if (!appliesTo(item, ctx.school.phase, ctx.school.sector)) return na('Does not apply to this kind of school.');
   const e = findEvidence(ctx, item);
   if (!e.found && mostlyBlocked(ctx)) return na(`${item.title} was not found, but the site blocked many pages, so it may exist.`);
-  if (!e.found) return fail(`${item.title} was not found.`, item.fix);
+  if (!e.found) {
+    // A "should" in DfE guidance, or a duty that only some schools have, is worth doing but is not a legal gap.
+    if (item.dfe?.condition) return warn(`${item.title} was not found. ${item.dfe.condition}.`, item.fix);
+    if (basisFor(item, ctx.school.sector) === 'should') return warn(`${item.title} was not found. DfE guidance says schools should publish it.`, item.fix);
+    return fail(`${item.title} was not found.`, item.fix);
+  }
   if (e.blocked) return na(`The site blocked the request, so ${item.title} could not be confirmed.`, [{ url: e.url, note: 'Blocked' }]);
   if (e.broken !== null) return fail(`The link to ${item.title} is broken (status ${e.broken || 'no reply'}).`, `Repair the link or republish the document. ${item.fix}`, [{ url: e.url, note: `Status ${e.broken || 'no reply'}` }]);
   const docBad = e.docUrls.map((u) => ctx.documents[u]).filter((d) => d && !d.blocked && (d.status === 0 || d.status >= 400));
@@ -40,7 +46,7 @@ function bulkModifiedDays(ctx: CheckContext): Set<string> {
 }
 
 function current(item: AuditItem, ctx: CheckContext): CheckResult {
-  if (!appliesTo(item, ctx.school.phase)) return na('Does not apply to this phase.');
+  if (!appliesTo(item, ctx.school.phase, ctx.school.sector)) return na('Does not apply to this kind of school.');
   if (item.maxAgeMonths === null) return na('No review period applies.');
   const e = findEvidence(ctx, item);
   if (!e.found || e.broken !== null) return na('Not found, so not assessed.');
