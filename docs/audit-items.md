@@ -18,6 +18,8 @@
 
 Keywords are wrapped in word boundaries, so `mission` does not match `admissions`.
 
+Review dates can be written as full dates (10 September 2026, 10.09.2026), short dates (10/09/26, Sept 27, 09/2027), terms (Autumn term 2027) or academic years (2027-28). Dates in the document count before dates on the page that links to it, and a recent approval date counts before an older year in the file name.
+
 A document is out of date when its newest academic year in the file name or text is earlier than the current academic year, or when the latest review date is older than `maxAgeMonths`. A future "next review" date always counts as current. Review dates are read from the page text first, then the PDF date, then the server header.
 
 ## The DfE list

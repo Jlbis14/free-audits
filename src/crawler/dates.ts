@@ -25,17 +25,56 @@ export function extractDates(text: string): Date[] {
   return out.filter(valid);
 }
 
-const NEXT_REVIEW = /(next\s+review|review\s+due|due\s+for\s+review|review\s+date|to\s+be\s+reviewed)[^0-9a-z]{0,12}(?:on|by|in|:|-)?\s*([^.;]{0,50})/gi;
-const DOCUMENTED = /(last\s+reviewed|last\s+review|reviewed|updated|last\s+updated|approved|approval\s+date|date\s+approved|date\s+of\s+approval|ratified|adopted|date\s+of\s+issue|issued|published|policy\s+date|version\s+date|effective\s+from)[^0-9a-z]{0,12}(?:on|by|in|:|-)?\s*([^.;]{0,50})/gi;
+const NEXT_REVIEW = /(next\s+review|review\s+due|due\s+for\s+review|review\s+date|to\s+be\s+reviewed|renewal\s+date)[^0-9a-z]{0,12}(?:on|by|in|:|-)?\s*([^;\n]{0,60})/gi;
+const DOCUMENTED = /(last\s+reviewed|last\s+review|reviewed|updated|last\s+updated|approved|approval\s+date|date\s+approved|date\s+of\s+approval|ratified|adopted|date\s+of\s+issue|issued|published|policy\s+date|version\s+date|effective\s+from)[^0-9a-z]{0,12}(?:on|by|in|:|-)?\s*([^;\n]{0,60})/gi;
 
-function near(text: string, re: RegExp): Date[] {
+const SEASON = /\b(autumn|spring|summer)(?:\s+(?:term|half[- ]term))?\s*(?:[12]\s*)?(?:term\s*)?(20\d{2})\b/gi;
+const SEASON_MONTHS: Record<string, [number, number]> = { autumn: [8, 11], spring: [0, 3], summer: [4, 7] };
+const MONTH_YEAR_NUM = /\b(\d{1,2})[/.-](20\d{2})\b/g;
+const SHORT_DMY = /\b(\d{1,2})[/.](\d{1,2})[/.](\d{2})\b(?![/.]?\d)/g;
+const MONTH_SHORT_YEAR = new RegExp(`\\b${MONTH}\\.?[\\s'’-]+(\\d{2})\\b(?![\\d:])`, 'gi');
+const ACADEMIC = /\b(20\d{2})\s*[-/]\s*(?:20)?(\d{2})\b/g;
+const BARE_YEAR = /\b(20\d{2})\b/g;
+
+/**
+ * Dates as schools write them next to "review" or "approved": the usual full dates, and also
+ * "Autumn term 2027", "09/2027", "12.09.26", "Sept 27", "2027-28" or just "2027".
+ * A next review date reads as the end of that season, month or year; a past date as its start.
+ */
+function looseDates(text: string, end: boolean): Date[] {
+  const full = extractDates(text);
+  if (full.length) return full;
   const out: Date[] = [];
-  for (const m of text.matchAll(re)) out.push(...extractDates(m[2] ?? ''));
+  const at = (y: number, m: number, d = 1) => new Date(Date.UTC(y, m, end ? 28 : d));
+  for (const m of text.matchAll(SEASON)) {
+    const [a, b] = SEASON_MONTHS[m[1].toLowerCase()];
+    out.push(at(+m[2], end ? b : a));
+  }
+  for (const m of text.matchAll(SHORT_DMY)) {
+    if (+m[2] >= 1 && +m[2] <= 12 && +m[1] >= 1 && +m[1] <= 31) out.push(new Date(Date.UTC(2000 + +m[3], +m[2] - 1, +m[1])));
+  }
+  for (const m of text.matchAll(MONTH_YEAR_NUM)) if (+m[1] >= 1 && +m[1] <= 12) out.push(at(+m[2], +m[1] - 1));
+  for (const m of text.matchAll(MONTH_SHORT_YEAR)) out.push(at(2000 + +m[2], month(m[1])));
+  if (out.length) return out.filter(valid);
+  for (const m of text.matchAll(ACADEMIC)) {
+    const y = +m[1];
+    if (2000 + +m[2] === y + 1) out.push(end ? at(y + 1, 7) : at(y, 8));
+  }
+  if (out.length) return out.filter(valid);
+  const first = BARE_YEAR.exec(text.slice(0, 30));
+  BARE_YEAR.lastIndex = 0;
+  if (first) out.push(end ? at(+first[1], 11) : at(+first[1], 0));
+  return out.filter(valid);
+}
+
+function near(text: string, re: RegExp, end: boolean): Date[] {
+  const out: Date[] = [];
+  for (const m of text.matchAll(re)) out.push(...looseDates(m[2] ?? '', end));
   return out;
 }
 
-export const nextReviewDates = (text: string): Date[] => near(text, NEXT_REVIEW);
-export const documentedDates = (text: string): Date[] => near(text, DOCUMENTED);
+export const nextReviewDates = (text: string): Date[] => near(text, NEXT_REVIEW, true);
+export const documentedDates = (text: string): Date[] => near(text, DOCUMENTED, false);
 
 const YEAR_RANGE = /\b(20\d{2})\s*(?:-|\/|to|–)\s*(?:20)?(\d{2})\b/g;
 

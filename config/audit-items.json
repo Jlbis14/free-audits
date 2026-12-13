@@ -72,7 +72,7 @@
     "id": "charging",
     "title": "Charging and remissions policy",
     "severity": "medium",
-    "maxAgeMonths": 12,
+    "maxAgeMonths": 24,
     "keywords": [
       "charging",
       "remissions?"
@@ -87,7 +87,7 @@
     "id": "complaints",
     "title": "Complaints procedure",
     "severity": "high",
-    "maxAgeMonths": 12,
+    "maxAgeMonths": 24,
     "keywords": [
       "complaints?"
     ],
@@ -230,7 +230,7 @@
     "id": "rse",
     "title": "Relationships and sex education policy",
     "severity": "medium",
-    "maxAgeMonths": 12,
+    "maxAgeMonths": 24,
     "keywords": [
       "relationships? (and|&) sex",
       "\\brse\\b",
@@ -637,7 +637,7 @@
     "id": "privacy",
     "title": "Privacy notice",
     "severity": "high",
-    "maxAgeMonths": 12,
+    "maxAgeMonths": 24,
     "keywords": [
       "privacy (notice|policy)",
       "data protection",
