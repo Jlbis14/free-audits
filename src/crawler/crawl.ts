@@ -1,6 +1,6 @@
 import { fetchFollow, type Fetcher } from './fetch';
 import { emptyPage, parsePage } from './parse';
-import { isCrawlable, isSameSite, normalise } from './url';
+import { isCrawlable, isSameSite, normalise, pageKey } from './url';
 import type { PageData } from '../types';
 
 export async function crawlOne(url: string, fetcher: Fetcher = fetch): Promise<PageData> {
@@ -30,7 +30,7 @@ export function discoveredLinks(pages: PageData[], origin: string): string[] {
   for (const p of pages) {
     for (const l of p.links) {
       const n = normalise(l.href, p.finalUrl);
-      if (n && isSameSite(n, origin) && isCrawlable(n)) found.add(n);
+      if (n && isSameSite(n, origin) && isCrawlable(n)) found.add(pageKey(n, origin));
     }
   }
   return [...found];

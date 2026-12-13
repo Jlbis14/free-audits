@@ -23,12 +23,20 @@ export function assessFreshness(input: FreshnessInput): Freshness {
   const { maxAgeMonths, text, docs, names, now } = input;
   const current = currentAcademicStart(now);
   const docText = docs.map((d) => d.text ?? '').filter(Boolean).join('\n');
-  const allText = docText ? `${text}\n${docText}` : text;
 
-  const nextReview = latest(nextReviewDates(allText));
+  // Dates in the policy document come first; the page that links to it may carry its own, unrelated "updated" date.
+  const fromDocs = (read: (t: string) => Date[]): Date[] => {
+    const inDocs = docText ? read(docText) : [];
+    return inDocs.length ? inDocs : read(text);
+  };
+  const nextReview = latest(fromDocs(nextReviewDates));
   if (nextReview && nextReview.getTime() >= now.getTime()) {
     return { state: 'current', reason: `Next review is due ${fmt(nextReview)}.`, date: nextReview };
   }
+
+  // A date written in the document itself ("approved 10 September 2026") is the best evidence, so it wins over the file name.
+  const stated = latest(fromDocs(documentedDates).filter((d) => d.getTime() <= now.getTime() + 31 * 864e5));
+  if (stated && monthsBetween(stated, now) <= maxAgeMonths) return { state: 'current', reason: `Dated ${fmt(stated)}.`, date: stated };
 
   const nameYears = academicYearStarts(names.join(' '));
   const textYears = academicYearStarts(`${text.slice(0, 5000)}\n${docText}`);
@@ -38,7 +46,6 @@ export function assessFreshness(input: FreshnessInput): Freshness {
     return { state: 'stale', reason: `The file or link name refers to ${label(newestName)}, not ${label(current)}.`, date: null };
   }
 
-  const stated = latest(documentedDates(allText));
   if (!stated && newestName !== null && newestName >= current) {
     return { state: 'current', reason: `The file or link name refers to ${label(newestName)}.`, date: null };
   }

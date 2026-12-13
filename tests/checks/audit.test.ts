@@ -40,7 +40,9 @@ describe('published checks', () => {
   it('does not mistake admissions for mission', async () => {
     const p = page('<html><head><title>Admissions</title></head><body><h1>Admissions</h1></body></html>', 'https://school.example/admissions');
     const r = await get('audit.ethos').run(ctxOf([p]));
-    expect(r.status).toBe('fail');
+    // Ethos is a "should" in DfE guidance, so a missing page is worth improving rather than a legal gap.
+    expect(r.status).toBe('warn');
+    expect(r.summary).toMatch(/not found/);
   });
   it('fails when a document does not open', async () => {
     const docs = { 'https://school.example/policies/behaviour-policy-2023-24.pdf': { url: 'https://school.example/policies/behaviour-policy-2023-24.pdf', status: 404, contentType: '', lastModified: null, pdfDate: null } };
