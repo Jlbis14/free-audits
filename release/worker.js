@@ -6389,7 +6389,7 @@ var audit_items_default = [
     id: "charging",
     title: "Charging and remissions policy",
     severity: "medium",
-    maxAgeMonths: 12,
+    maxAgeMonths: 24,
     keywords: [
       "charging",
       "remissions?"
@@ -6404,7 +6404,7 @@ var audit_items_default = [
     id: "complaints",
     title: "Complaints procedure",
     severity: "high",
-    maxAgeMonths: 12,
+    maxAgeMonths: 24,
     keywords: [
       "complaints?"
     ],
@@ -6547,7 +6547,7 @@ var audit_items_default = [
     id: "rse",
     title: "Relationships and sex education policy",
     severity: "medium",
-    maxAgeMonths: 12,
+    maxAgeMonths: 24,
     keywords: [
       "relationships? (and|&) sex",
       "\\brse\\b",
@@ -6954,7 +6954,7 @@ var audit_items_default = [
     id: "privacy",
     title: "Privacy notice",
     severity: "high",
-    maxAgeMonths: 12,
+    maxAgeMonths: 24,
     keywords: [
       "privacy (notice|policy)",
       "data protection",
@@ -7107,15 +7107,47 @@ function extractDates(text2) {
   for (const m of dayless.matchAll(MY)) out.push(new Date(Date.UTC(+m[2], month(m[1]), 1)));
   return out.filter(valid);
 }
-var NEXT_REVIEW = /(next\s+review|review\s+due|due\s+for\s+review|review\s+date|to\s+be\s+reviewed)[^0-9a-z]{0,12}(?:on|by|in|:|-)?\s*([^.;]{0,50})/gi;
-var DOCUMENTED = /(last\s+reviewed|last\s+review|reviewed|updated|last\s+updated|approved|approval\s+date|date\s+approved|date\s+of\s+approval|ratified|adopted|date\s+of\s+issue|issued|published|policy\s+date|version\s+date|effective\s+from)[^0-9a-z]{0,12}(?:on|by|in|:|-)?\s*([^.;]{0,50})/gi;
-function near(text2, re) {
+var NEXT_REVIEW = /(next\s+review|review\s+due|due\s+for\s+review|review\s+date|to\s+be\s+reviewed|renewal\s+date)[^0-9a-z]{0,12}(?:on|by|in|:|-)?\s*([^;\n]{0,60})/gi;
+var DOCUMENTED = /(last\s+reviewed|last\s+review|reviewed|updated|last\s+updated|approved|approval\s+date|date\s+approved|date\s+of\s+approval|ratified|adopted|date\s+of\s+issue|issued|published|policy\s+date|version\s+date|effective\s+from)[^0-9a-z]{0,12}(?:on|by|in|:|-)?\s*([^;\n]{0,60})/gi;
+var SEASON = /\b(autumn|spring|summer)(?:\s+(?:term|half[- ]term))?\s*(?:[12]\s*)?(?:term\s*)?(20\d{2})\b/gi;
+var SEASON_MONTHS = { autumn: [8, 11], spring: [0, 3], summer: [4, 7] };
+var MONTH_YEAR_NUM = /\b(\d{1,2})[/.-](20\d{2})\b/g;
+var SHORT_DMY = /\b(\d{1,2})[/.](\d{1,2})[/.](\d{2})\b(?![/.]?\d)/g;
+var MONTH_SHORT_YEAR = new RegExp(`\\b${MONTH}\\.?[\\s'\u2019-]+(\\d{2})\\b(?![\\d:])`, "gi");
+var ACADEMIC = /\b(20\d{2})\s*[-/]\s*(?:20)?(\d{2})\b/g;
+var BARE_YEAR = /\b(20\d{2})\b/g;
+function looseDates(text2, end) {
+  const full = extractDates(text2);
+  if (full.length) return full;
   const out = [];
-  for (const m of text2.matchAll(re)) out.push(...extractDates(m[2] ?? ""));
+  const at = (y, m, d = 1) => new Date(Date.UTC(y, m, end ? 28 : d));
+  for (const m of text2.matchAll(SEASON)) {
+    const [a, b] = SEASON_MONTHS[m[1].toLowerCase()];
+    out.push(at(+m[2], end ? b : a));
+  }
+  for (const m of text2.matchAll(SHORT_DMY)) {
+    if (+m[2] >= 1 && +m[2] <= 12 && +m[1] >= 1 && +m[1] <= 31) out.push(new Date(Date.UTC(2e3 + +m[3], +m[2] - 1, +m[1])));
+  }
+  for (const m of text2.matchAll(MONTH_YEAR_NUM)) if (+m[1] >= 1 && +m[1] <= 12) out.push(at(+m[2], +m[1] - 1));
+  for (const m of text2.matchAll(MONTH_SHORT_YEAR)) out.push(at(2e3 + +m[2], month(m[1])));
+  if (out.length) return out.filter(valid);
+  for (const m of text2.matchAll(ACADEMIC)) {
+    const y = +m[1];
+    if (2e3 + +m[2] === y + 1) out.push(end ? at(y + 1, 7) : at(y, 8));
+  }
+  if (out.length) return out.filter(valid);
+  const first = BARE_YEAR.exec(text2.slice(0, 30));
+  BARE_YEAR.lastIndex = 0;
+  if (first) out.push(end ? at(+first[1], 11) : at(+first[1], 0));
+  return out.filter(valid);
+}
+function near(text2, re, end) {
+  const out = [];
+  for (const m of text2.matchAll(re)) out.push(...looseDates(m[2] ?? "", end));
   return out;
 }
-var nextReviewDates = (text2) => near(text2, NEXT_REVIEW);
-var documentedDates = (text2) => near(text2, DOCUMENTED);
+var nextReviewDates = (text2) => near(text2, NEXT_REVIEW, true);
+var documentedDates = (text2) => near(text2, DOCUMENTED, false);
 var YEAR_RANGE = /\b(20\d{2})\s*(?:-|\/|to|–)\s*(?:20)?(\d{2})\b/g;
 function academicYearStarts(text2) {
   const out = [];
@@ -7166,12 +7198,16 @@ function assessFreshness(input) {
   const { maxAgeMonths, text: text2, docs, names, now } = input;
   const current2 = currentAcademicStart(now);
   const docText = docs.map((d) => d.text ?? "").filter(Boolean).join("\n");
-  const allText = docText ? `${text2}
-${docText}` : text2;
-  const nextReview = latest(nextReviewDates(allText));
+  const fromDocs = (read) => {
+    const inDocs = docText ? read(docText) : [];
+    return inDocs.length ? inDocs : read(text2);
+  };
+  const nextReview = latest(fromDocs(nextReviewDates));
   if (nextReview && nextReview.getTime() >= now.getTime()) {
     return { state: "current", reason: `Next review is due ${fmt(nextReview)}.`, date: nextReview };
   }
+  const stated = latest(fromDocs(documentedDates).filter((d) => d.getTime() <= now.getTime() + 31 * 864e5));
+  if (stated && monthsBetween(stated, now) <= maxAgeMonths) return { state: "current", reason: `Dated ${fmt(stated)}.`, date: stated };
   const nameYears = academicYearStarts(names.join(" "));
   const textYears = academicYearStarts(`${text2.slice(0, 5e3)}
 ${docText}`);
@@ -7180,7 +7216,6 @@ ${docText}`);
   if (newestName !== null && newestAny < current2) {
     return { state: "stale", reason: `The file or link name refers to ${label(newestName)}, not ${label(current2)}.`, date: null };
   }
-  const stated = latest(documentedDates(allText));
   if (!stated && newestName !== null && newestName >= current2) {
     return { state: "current", reason: `The file or link name refers to ${label(newestName)}.`, date: null };
   }
