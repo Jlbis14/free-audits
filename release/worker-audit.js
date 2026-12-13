@@ -6326,7 +6326,386 @@ var audit_items_default = [
       "how to apply",
       "oversubscription"
     ],
+    dfe: {
+      maintained: "must",
+      academy: "must"
+    },
     fix: "Publish the current admissions arrangements and the in-year admissions process on a page that is linked from the main menu."
+  },
+  {
+    id: "behaviour",
+    title: "Behaviour policy",
+    severity: "critical",
+    maxAgeMonths: 12,
+    keywords: [
+      "behaviou?r (policy|for learning|principles)",
+      "behaviou?r and (discipline|conduct)",
+      "anti-?bullying"
+    ],
+    dfe: {
+      maintained: "must",
+      academy: "should"
+    },
+    fix: "Publish the current behaviour policy and review it every year."
+  },
+  {
+    id: "careers",
+    title: "Careers programme",
+    severity: "medium",
+    maxAgeMonths: 12,
+    phases: [
+      "secondary"
+    ],
+    keywords: [
+      "careers?( programme| strategy| education)?",
+      "gatsby"
+    ],
+    dfe: {
+      maintained: "must",
+      academy: "should"
+    },
+    fix: "Publish the careers programme, the name of the careers leader and how to contact them."
+  },
+  {
+    id: "provider-access",
+    title: "Provider access policy",
+    severity: "high",
+    maxAgeMonths: 12,
+    phases: [
+      "secondary"
+    ],
+    keywords: [
+      "provider access( policy| statement)?",
+      "baker clause",
+      "access for (education and training|technical education|apprenticeship) providers"
+    ],
+    dfe: {
+      maintained: "must",
+      academy: "must"
+    },
+    fix: "Publish the provider access policy statement: when technical education and apprenticeship providers can talk to pupils in years 8 to 13."
+  },
+  {
+    id: "charging",
+    title: "Charging and remissions policy",
+    severity: "medium",
+    maxAgeMonths: 24,
+    keywords: [
+      "charging",
+      "remissions?"
+    ],
+    dfe: {
+      maintained: "must",
+      academy: "should"
+    },
+    fix: "Publish the charging and remissions policy."
+  },
+  {
+    id: "complaints",
+    title: "Complaints procedure",
+    severity: "high",
+    maxAgeMonths: 24,
+    keywords: [
+      "complaints?"
+    ],
+    dfe: {
+      maintained: "must",
+      academy: "must"
+    },
+    fix: "Publish the complaints procedure with the stages and timescales."
+  },
+  {
+    id: "whistleblowing",
+    title: "Whistleblowing procedure",
+    severity: "high",
+    maxAgeMonths: null,
+    sectors: [
+      "academy"
+    ],
+    keywords: [
+      "whistle-?blowing"
+    ],
+    dfe: {
+      academy: "must"
+    },
+    fix: "Publish the trust's whistleblowing procedure."
+  },
+  {
+    id: "senco",
+    title: "SENCO name and contact details",
+    severity: "high",
+    maxAgeMonths: null,
+    keywords: [
+      "senco"
+    ],
+    textKeywords: [
+      "senco",
+      "special educational needs (and disabilit(y|ies) )?co-?ordinator"
+    ],
+    dfe: {
+      maintained: "must",
+      academy: "must"
+    },
+    fix: "Publish the name and contact details of the SENCO, usually in the SEN information report and on the contact page."
+  },
+  {
+    id: "curriculum",
+    title: "Curriculum information",
+    severity: "high",
+    maxAgeMonths: 12,
+    keywords: [
+      "curriculum"
+    ],
+    dfe: {
+      maintained: "must",
+      academy: "should"
+    },
+    fix: "Publish curriculum content for each subject, how it is taught and where parents can find out more."
+  },
+  {
+    id: "phonics",
+    title: "Phonics and reading schemes",
+    severity: "high",
+    maxAgeMonths: null,
+    phases: [
+      "primary"
+    ],
+    keywords: [
+      "phonics",
+      "early reading",
+      "reading schemes?"
+    ],
+    textKeywords: [
+      "phonics",
+      "reading schemes?"
+    ],
+    dfe: {
+      maintained: "must",
+      academy: "should"
+    },
+    fix: "List the phonics and reading schemes you use in key stage 1, for example on the English or reading page."
+  },
+  {
+    id: "ks4-courses",
+    title: "Key stage 4 courses",
+    severity: "high",
+    maxAgeMonths: 12,
+    phases: [
+      "secondary"
+    ],
+    keywords: [
+      "key stage 4 (curriculum|options|courses)",
+      "ks4 (curriculum|options|courses)",
+      "gcse (options|courses|subjects)",
+      "options (booklet|evening|process|information)",
+      "year 9 options"
+    ],
+    dfe: {
+      maintained: "must",
+      academy: "should"
+    },
+    fix: "List the key stage 4 courses you offer, including GCSEs."
+  },
+  {
+    id: "re-withdrawal",
+    title: "Right to withdraw from RE",
+    severity: "medium",
+    maxAgeMonths: null,
+    keywords: [
+      "re withdrawal",
+      "withdrawal from (re|religious education)"
+    ],
+    textKeywords: [
+      "right to withdraw",
+      "withdraw\\w* (\\w+ ){0,5}from (\\w+ ){0,4}(religious education|re)"
+    ],
+    dfe: {
+      maintained: "must",
+      academy: "should"
+    },
+    fix: "Explain that parents can withdraw their child from all or part of religious education, and how, on the curriculum or RE page."
+  },
+  {
+    id: "music-plan",
+    title: "Music development plan",
+    severity: "medium",
+    maxAgeMonths: 12,
+    keywords: [
+      "music development plan",
+      "music (development )?plan summary"
+    ],
+    textKeywords: [
+      "music development plan"
+    ],
+    dfe: {
+      maintained: "should",
+      academy: "should"
+    },
+    fix: "Publish a summary of your music development plan using the DfE template."
+  },
+  {
+    id: "rse",
+    title: "Relationships and sex education policy",
+    severity: "medium",
+    maxAgeMonths: 24,
+    keywords: [
+      "relationships? (and|&) sex",
+      "\\brse\\b",
+      "pshe"
+    ],
+    dfe: {
+      maintained: "must",
+      academy: "must",
+      source: "rse"
+    },
+    fix: "Publish the relationships and sex education policy."
+  },
+  {
+    id: "accessibility-plan",
+    title: "Accessibility plan",
+    severity: "high",
+    maxAgeMonths: 36,
+    keywords: [
+      "accessibility plan",
+      "accessibility policy"
+    ],
+    dfe: {
+      maintained: "must",
+      academy: "must"
+    },
+    fix: "Publish the accessibility plan and check that it is still within its three year period."
+  },
+  {
+    id: "ethos",
+    title: "Values and ethos",
+    severity: "medium",
+    maxAgeMonths: null,
+    keywords: [
+      "ethos",
+      "our values",
+      "vision and values",
+      "mission"
+    ],
+    dfe: {
+      maintained: "should",
+      academy: "should"
+    },
+    fix: "Publish a page on the school values and ethos."
+  },
+  {
+    id: "high-earners",
+    title: "Staff paid over \xA3100,000",
+    severity: "high",
+    maxAgeMonths: 12,
+    keywords: [
+      "high(er)?[- ](paid|earners)",
+      "executive pay",
+      "(staff|employees) (paid|earning) (over|more than)",
+      "salaries (over|above)"
+    ],
+    textKeywords: [
+      "\xA3 ?100,?000",
+      "\xA3100k"
+    ],
+    dfe: {
+      maintained: "must",
+      academy: "must"
+    },
+    fix: "Publish how many staff are paid over \xA3100,000 a year, in \xA310,000 bands. A short table is fine, and say so if there are none."
+  },
+  {
+    id: "benchmarking",
+    title: "Link to financial benchmarking",
+    severity: "high",
+    maxAgeMonths: null,
+    sectors: [
+      "maintained"
+    ],
+    keywords: [
+      "financial benchmarking",
+      "benchmarking (service|tool|website)"
+    ],
+    linkHosts: [
+      "financial-benchmarking-and-insights-tool.education.gov.uk",
+      "schools-financial-benchmarking.service.gov.uk"
+    ],
+    dfe: {
+      maintained: "must"
+    },
+    fix: "Link to your school's page on the DfE financial benchmarking service."
+  },
+  {
+    id: "finance",
+    title: "Annual report and accounts",
+    severity: "medium",
+    maxAgeMonths: 15,
+    sectors: [
+      "academy"
+    ],
+    keywords: [
+      "annual reports?( (and|&) (accounts|financial statements))?",
+      "(audited|financial) (accounts|statements)",
+      "report (and|&) accounts"
+    ],
+    linkHosts: [
+      "schools-financial-benchmarking.service.gov.uk",
+      "financial-benchmarking-and-insights-tool.education.gov.uk"
+    ],
+    dfe: {
+      academy: "must"
+    },
+    fix: "Publish the trust's latest audited annual report and accounts by 31 January."
+  },
+  {
+    id: "governance",
+    title: "Governance and Trustees information",
+    severity: "high",
+    maxAgeMonths: 12,
+    keywords: [
+      "governance",
+      "trustees?",
+      "governors?",
+      "local governing"
+    ],
+    dfe: {
+      maintained: "must",
+      academy: "must"
+    },
+    fix: "Publish the names, roles, terms of office and declared interests of Trustees and members of the local governing body."
+  },
+  {
+    id: "trust-documents",
+    title: "Trust governing documents",
+    severity: "high",
+    maxAgeMonths: null,
+    sectors: [
+      "academy"
+    ],
+    keywords: [
+      "articles of association",
+      "memorandum (and|&) articles",
+      "funding agreements?",
+      "members (and|&) trustees"
+    ],
+    dfe: {
+      academy: "must"
+    },
+    fix: "Publish the trust's memorandum and articles of association, funding agreements and the names of members and trustees."
+  },
+  {
+    id: "interests",
+    title: "Register of business interests",
+    severity: "medium",
+    maxAgeMonths: 12,
+    keywords: [
+      "(register|declarations?) of (business |pecuniary )?interests?",
+      "(business|pecuniary) interests"
+    ],
+    dfe: {
+      maintained: "should",
+      academy: "must"
+    },
+    fix: "Publish the business and financial interests of governors or trustees, including roles at other schools."
   },
   {
     id: "ofsted",
@@ -6340,7 +6719,166 @@ var audit_items_default = [
       "reports.ofsted.gov.uk",
       "ofsted.gov.uk"
     ],
+    dfe: {
+      maintained: "must",
+      academy: "should"
+    },
     fix: "Link to the latest Ofsted report on the Ofsted website, or publish a copy."
+  },
+  {
+    id: "pay-gap",
+    title: "Gender pay gap report",
+    severity: "low",
+    maxAgeMonths: 12,
+    keywords: [
+      "gender pay( gap)?"
+    ],
+    linkHosts: [
+      "gender-pay-gap.service.gov.uk"
+    ],
+    dfe: {
+      maintained: "must",
+      academy: "must",
+      condition: "Only if you employ 250 or more people"
+    },
+    fix: "Publish your gender pay gap figures on your website and report them on the government service."
+  },
+  {
+    id: "sports-premium",
+    title: "PE and sport premium",
+    severity: "medium",
+    maxAgeMonths: 12,
+    phases: [
+      "primary"
+    ],
+    keywords: [
+      "(pe|sports?) (and sports? )?premium",
+      "primary pe"
+    ],
+    dfe: {
+      maintained: "must",
+      academy: "must"
+    },
+    fix: "Publish how the PE and sport premium is spent and the impact it has had."
+  },
+  {
+    id: "swimming",
+    title: "Year 6 swimming figures",
+    severity: "medium",
+    maxAgeMonths: 12,
+    phases: [
+      "primary"
+    ],
+    keywords: [
+      "swimming (data|figures|attainment|results)"
+    ],
+    textKeywords: [
+      "25 ?(metres|meters|m)",
+      "self-?rescue"
+    ],
+    dfe: {
+      maintained: "must",
+      academy: "must"
+    },
+    fix: "Publish the percentage of year 6 pupils who can swim 25 metres, use a range of strokes and perform safe self-rescue, alongside the PE and sport premium report."
+  },
+  {
+    id: "equality",
+    title: "Equality objectives",
+    severity: "medium",
+    maxAgeMonths: 48,
+    keywords: [
+      "equality (objectives|information|policy|duty)",
+      "public sector equality"
+    ],
+    dfe: {
+      maintained: "must",
+      academy: "must"
+    },
+    fix: "Publish equality objectives and review them at least every four years."
+  },
+  {
+    id: "pupil-premium",
+    title: "Pupil premium strategy",
+    severity: "high",
+    maxAgeMonths: 12,
+    keywords: [
+      "pupil premium"
+    ],
+    dfe: {
+      maintained: "must",
+      academy: "must"
+    },
+    fix: "Publish the pupil premium strategy statement for the current academic year."
+  },
+  {
+    id: "remote-education",
+    title: "Remote education",
+    severity: "low",
+    maxAgeMonths: null,
+    keywords: [
+      "remote (education|learning)",
+      "online learning (offer|provision)"
+    ],
+    dfe: {
+      maintained: "should",
+      academy: "should"
+    },
+    fix: "Publish what remote education pupils get if they cannot attend school."
+  },
+  {
+    id: "opening-hours",
+    title: "School day and weekly hours",
+    severity: "medium",
+    maxAgeMonths: null,
+    keywords: [
+      "(the |our )?school day",
+      "opening (hours|times)",
+      "school (hours|times)",
+      "(timings|length) of the (school )?day"
+    ],
+    textKeywords: [
+      "\\d{2}(\\.\\d+)? hours (per|a|each) week",
+      "hours (per|a|each) week"
+    ],
+    dfe: {
+      maintained: "should",
+      academy: "should"
+    },
+    fix: "Publish the start and end times of the school day and the total hours per week, including breaks."
+  },
+  {
+    id: "uniform",
+    title: "Uniform policy",
+    severity: "medium",
+    maxAgeMonths: null,
+    keywords: [
+      "uniform"
+    ],
+    dfe: {
+      maintained: "should",
+      academy: "should",
+      source: "uniform"
+    },
+    fix: "Publish the uniform policy: required and optional items, which must be branded (no more than 3, or 4 with a tie in secondary), where to buy them and where to find second-hand uniform."
+  },
+  {
+    id: "send",
+    title: "SEND information report",
+    severity: "high",
+    maxAgeMonths: 12,
+    keywords: [
+      "send information",
+      "send (report|policy|local offer)",
+      "send (&|and) inclusion",
+      "special educational needs",
+      "local offer"
+    ],
+    dfe: {
+      maintained: "must",
+      academy: "must"
+    },
+    fix: "Publish the SEND information report and update it at least once a year."
   },
   {
     id: "performance",
@@ -6356,69 +6894,45 @@ var audit_items_default = [
       "school performance"
     ],
     linkHosts: [
-      "compare-school-performance.service.gov.uk"
+      "compare-school-performance.service.gov.uk",
+      "find-school-performance-data.service.gov.uk"
     ],
-    fix: "Publish the latest exam and assessment results, or link to the DfE school performance tables."
+    dfe: {
+      maintained: "must",
+      academy: "must"
+    },
+    fix: "Link to your page on the DfE Find and compare schools service and publish your headline results."
   },
   {
-    id: "curriculum",
-    title: "Curriculum information",
+    id: "allergy",
+    title: "Allergy safety policy",
     severity: "high",
     maxAgeMonths: 12,
     keywords: [
-      "curriculum"
+      "allerg(y|ies)( safety| awareness)?( policy)?",
+      "anaphylaxis"
     ],
-    fix: "Publish curriculum content for each subject, how it is taught and where parents can find out more."
+    dfe: {
+      maintained: "must",
+      academy: "must",
+      source: "allergy"
+    },
+    fix: "Publish your allergy safety policy. The Children's Wellbeing and Schools Act 2026 requires every school to have one and publish it."
   },
   {
-    id: "behaviour",
-    title: "Behaviour policy",
-    severity: "critical",
-    maxAgeMonths: 12,
-    keywords: [
-      "behaviou?r (policy|for learning|principles)",
-      "behaviou?r and (discipline|conduct)",
-      "anti-?bullying"
-    ],
-    fix: "Publish the current behaviour policy and review it every year."
-  },
-  {
-    id: "send",
-    title: "SEND information report",
-    severity: "high",
-    maxAgeMonths: 12,
-    keywords: [
-      "send information",
-      "send (report|policy|local offer)",
-      "send (&|and) inclusion",
-      "special educational needs",
-      "local offer"
-    ],
-    fix: "Publish the SEND information report and update it at least once a year."
-  },
-  {
-    id: "pupil-premium",
-    title: "Pupil premium strategy",
-    severity: "high",
-    maxAgeMonths: 12,
-    keywords: [
-      "pupil premium"
-    ],
-    fix: "Publish the pupil premium strategy statement for the current academic year."
-  },
-  {
-    id: "sports-premium",
-    title: "PE and sport premium",
+    id: "attendance",
+    title: "Attendance policy",
     severity: "medium",
     maxAgeMonths: 12,
-    phases: [
-      "primary"
-    ],
     keywords: [
-      "(pe|sports?) (and sports? )?premium",
-      "primary pe"
+      "attendance( policy| matters| and punctuality)?"
     ],
-    fix: "Publish how the PE and sport premium is spent and the impact it has had."
+    dfe: {
+      maintained: "should",
+      academy: "should",
+      source: "attendance"
+    },
+    fix: "Publish your attendance policy. DfE attendance guidance says it should be on the school website."
   },
   {
     id: "safeguarding",
@@ -6429,76 +6943,28 @@ var audit_items_default = [
       "safeguarding",
       "child protection"
     ],
+    dfe: {
+      maintained: "should",
+      academy: "should",
+      source: "kcsie"
+    },
     fix: "Publish the current safeguarding and child protection policy and name the designated safeguarding lead."
-  },
-  {
-    id: "complaints",
-    title: "Complaints procedure",
-    severity: "high",
-    maxAgeMonths: 12,
-    keywords: [
-      "complaints?"
-    ],
-    fix: "Publish the complaints procedure with the stages and timescales."
-  },
-  {
-    id: "charging",
-    title: "Charging and remissions policy",
-    severity: "medium",
-    maxAgeMonths: 12,
-    keywords: [
-      "charging",
-      "remissions?"
-    ],
-    fix: "Publish the charging and remissions policy."
-  },
-  {
-    id: "accessibility-plan",
-    title: "Accessibility plan",
-    severity: "high",
-    maxAgeMonths: 36,
-    keywords: [
-      "accessibility plan",
-      "accessibility policy"
-    ],
-    fix: "Publish the accessibility plan and check that it is still within its three year period."
-  },
-  {
-    id: "governance",
-    title: "Governance and Trustees information",
-    severity: "high",
-    maxAgeMonths: 12,
-    keywords: [
-      "governance",
-      "trustees?",
-      "governors?",
-      "local governing"
-    ],
-    fix: "Publish the names, roles, terms of office and declared interests of Trustees and members of the local governing body."
-  },
-  {
-    id: "ethos",
-    title: "Values and ethos",
-    severity: "medium",
-    maxAgeMonths: null,
-    keywords: [
-      "ethos",
-      "our values",
-      "vision and values",
-      "mission"
-    ],
-    fix: "Publish a page on the school values and ethos."
   },
   {
     id: "privacy",
     title: "Privacy notice",
     severity: "high",
-    maxAgeMonths: 12,
+    maxAgeMonths: 24,
     keywords: [
       "privacy (notice|policy)",
       "data protection",
       "gdpr"
     ],
+    dfe: {
+      maintained: "must",
+      academy: "must",
+      source: "gdpr"
+    },
     fix: "Publish the privacy notice for pupils, parents and staff."
   },
   {
@@ -6512,43 +6978,6 @@ var audit_items_default = [
     fix: "Publish a cookie policy that lists the cookies used and links to the consent settings."
   },
   {
-    id: "equality",
-    title: "Equality objectives",
-    severity: "medium",
-    maxAgeMonths: 48,
-    keywords: [
-      "equality (objectives|information|policy|duty)",
-      "public sector equality"
-    ],
-    fix: "Publish equality objectives and review them at least every four years."
-  },
-  {
-    id: "careers",
-    title: "Careers programme",
-    severity: "medium",
-    maxAgeMonths: 12,
-    phases: [
-      "secondary"
-    ],
-    keywords: [
-      "careers?( programme| strategy| education)?",
-      "gatsby"
-    ],
-    fix: "Publish the careers programme, the name of the careers leader and how to contact them."
-  },
-  {
-    id: "rse",
-    title: "Relationships and sex education policy",
-    severity: "medium",
-    maxAgeMonths: 12,
-    keywords: [
-      "relationships? (and|&) sex",
-      "\\brse\\b",
-      "pshe"
-    ],
-    fix: "Publish the relationships and sex education policy."
-  },
-  {
     id: "term-dates",
     title: "Term dates",
     severity: "low",
@@ -6559,27 +6988,6 @@ var audit_items_default = [
       "school year dates"
     ],
     fix: "Publish term dates for the current and next academic year."
-  },
-  {
-    id: "finance",
-    title: "Financial information",
-    severity: "medium",
-    maxAgeMonths: 15,
-    keywords: [
-      "annual reports?( and accounts)?",
-      "financial (information|statements|benchmarking)",
-      "statutory and financial",
-      "schools? financial benchmarking",
-      "accounts",
-      "pay policy",
-      "high earners",
-      "executive pay"
-    ],
-    fix: "Publish the latest annual report and accounts.",
-    linkHosts: [
-      "schools-financial-benchmarking.service.gov.uk",
-      "financial-benchmarking-and-insights-tool.education.gov.uk"
-    ]
   }
 ];
 
@@ -6699,15 +7107,47 @@ function extractDates(text2) {
   for (const m of dayless.matchAll(MY)) out.push(new Date(Date.UTC(+m[2], month(m[1]), 1)));
   return out.filter(valid);
 }
-var NEXT_REVIEW = /(next\s+review|review\s+due|due\s+for\s+review|review\s+date|to\s+be\s+reviewed)[^0-9a-z]{0,12}(?:on|by|in|:|-)?\s*([^.;]{0,50})/gi;
-var DOCUMENTED = /(last\s+reviewed|last\s+review|reviewed|updated|last\s+updated|approved|approval\s+date|date\s+approved|date\s+of\s+approval|ratified|adopted|date\s+of\s+issue|issued|published|policy\s+date|version\s+date|effective\s+from)[^0-9a-z]{0,12}(?:on|by|in|:|-)?\s*([^.;]{0,50})/gi;
-function near(text2, re) {
+var NEXT_REVIEW = /(next\s+review|review\s+due|due\s+for\s+review|review\s+date|to\s+be\s+reviewed|renewal\s+date)[^0-9a-z]{0,12}(?:on|by|in|:|-)?\s*([^;\n]{0,60})/gi;
+var DOCUMENTED = /(last\s+reviewed|last\s+review|reviewed|updated|last\s+updated|approved|approval\s+date|date\s+approved|date\s+of\s+approval|ratified|adopted|date\s+of\s+issue|issued|published|policy\s+date|version\s+date|effective\s+from)[^0-9a-z]{0,12}(?:on|by|in|:|-)?\s*([^;\n]{0,60})/gi;
+var SEASON = /\b(autumn|spring|summer)(?:\s+(?:term|half[- ]term))?\s*(?:[12]\s*)?(?:term\s*)?(20\d{2})\b/gi;
+var SEASON_MONTHS = { autumn: [8, 11], spring: [0, 3], summer: [4, 7] };
+var MONTH_YEAR_NUM = /\b(\d{1,2})[/.-](20\d{2})\b/g;
+var SHORT_DMY = /\b(\d{1,2})[/.](\d{1,2})[/.](\d{2})\b(?![/.]?\d)/g;
+var MONTH_SHORT_YEAR = new RegExp(`\\b${MONTH}\\.?[\\s'\u2019-]+(\\d{2})\\b(?![\\d:])`, "gi");
+var ACADEMIC = /\b(20\d{2})\s*[-/]\s*(?:20)?(\d{2})\b/g;
+var BARE_YEAR = /\b(20\d{2})\b/g;
+function looseDates(text2, end) {
+  const full = extractDates(text2);
+  if (full.length) return full;
   const out = [];
-  for (const m of text2.matchAll(re)) out.push(...extractDates(m[2] ?? ""));
+  const at = (y, m, d = 1) => new Date(Date.UTC(y, m, end ? 28 : d));
+  for (const m of text2.matchAll(SEASON)) {
+    const [a, b] = SEASON_MONTHS[m[1].toLowerCase()];
+    out.push(at(+m[2], end ? b : a));
+  }
+  for (const m of text2.matchAll(SHORT_DMY)) {
+    if (+m[2] >= 1 && +m[2] <= 12 && +m[1] >= 1 && +m[1] <= 31) out.push(new Date(Date.UTC(2e3 + +m[3], +m[2] - 1, +m[1])));
+  }
+  for (const m of text2.matchAll(MONTH_YEAR_NUM)) if (+m[1] >= 1 && +m[1] <= 12) out.push(at(+m[2], +m[1] - 1));
+  for (const m of text2.matchAll(MONTH_SHORT_YEAR)) out.push(at(2e3 + +m[2], month(m[1])));
+  if (out.length) return out.filter(valid);
+  for (const m of text2.matchAll(ACADEMIC)) {
+    const y = +m[1];
+    if (2e3 + +m[2] === y + 1) out.push(end ? at(y + 1, 7) : at(y, 8));
+  }
+  if (out.length) return out.filter(valid);
+  const first = BARE_YEAR.exec(text2.slice(0, 30));
+  BARE_YEAR.lastIndex = 0;
+  if (first) out.push(end ? at(+first[1], 11) : at(+first[1], 0));
+  return out.filter(valid);
+}
+function near(text2, re, end) {
+  const out = [];
+  for (const m of text2.matchAll(re)) out.push(...looseDates(m[2] ?? "", end));
   return out;
 }
-var nextReviewDates = (text2) => near(text2, NEXT_REVIEW);
-var documentedDates = (text2) => near(text2, DOCUMENTED);
+var nextReviewDates = (text2) => near(text2, NEXT_REVIEW, true);
+var documentedDates = (text2) => near(text2, DOCUMENTED, false);
 var YEAR_RANGE = /\b(20\d{2})\s*(?:-|\/|to|–)\s*(?:20)?(\d{2})\b/g;
 function academicYearStarts(text2) {
   const out = [];
@@ -6758,12 +7198,16 @@ function assessFreshness(input) {
   const { maxAgeMonths, text: text2, docs, names, now } = input;
   const current2 = currentAcademicStart(now);
   const docText = docs.map((d) => d.text ?? "").filter(Boolean).join("\n");
-  const allText = docText ? `${text2}
-${docText}` : text2;
-  const nextReview = latest(nextReviewDates(allText));
+  const fromDocs = (read) => {
+    const inDocs = docText ? read(docText) : [];
+    return inDocs.length ? inDocs : read(text2);
+  };
+  const nextReview = latest(fromDocs(nextReviewDates));
   if (nextReview && nextReview.getTime() >= now.getTime()) {
     return { state: "current", reason: `Next review is due ${fmt(nextReview)}.`, date: nextReview };
   }
+  const stated = latest(fromDocs(documentedDates).filter((d) => d.getTime() <= now.getTime() + 31 * 864e5));
+  if (stated && monthsBetween(stated, now) <= maxAgeMonths) return { state: "current", reason: `Dated ${fmt(stated)}.`, date: stated };
   const nameYears = academicYearStarts(names.join(" "));
   const textYears = academicYearStarts(`${text2.slice(0, 5e3)}
 ${docText}`);
@@ -6772,7 +7216,6 @@ ${docText}`);
   if (newestName !== null && newestAny < current2) {
     return { state: "stale", reason: `The file or link name refers to ${label(newestName)}, not ${label(current2)}.`, date: null };
   }
-  const stated = latest(documentedDates(allText));
   if (!stated && newestName !== null && newestName >= current2) {
     return { state: "current", reason: `The file or link name refers to ${label(newestName)}.`, date: null };
   }
@@ -6806,7 +7249,8 @@ ${docText}`);
 var SKIP_EXT = /\.(pdf|docx?|xlsx?|pptx?|zip|jpe?g|png|gif|webp|svg|ico|mp[34]|mov|avi|css|js|json|xml|txt|woff2?)$/i;
 var TRACKING = /^(utm_|fbclid|gclid|mc_|_ga|replytocom$)/i;
 var JUNK_PATH = /\/(tag|category|author|feed|comments|wp-json|wp-admin|wp-login\.php|xmlrpc\.php|search)(\/|$)|\/page\/\d+\/?$/i;
-var JUNK_QUERY = /^(s|q|search|paged|share|print|format|amp|lang|orderby|order)$/i;
+var JUNK_QUERY = /^(s|q|search|paged|share|print|format|amp|lang|orderby|order|date|day|week|month|year|view|ical|outlook|tribe-bar-date|eventdisplay)$/i;
+var CALENDAR_PATH = /\/(calendar|events?|diary|whats-on)\/(.*\/)?(\d{4}[-/]\d{1,2}([-/]\d{1,2})?|list|month|week|day|ical)\/?$/i;
 function hostKey(u) {
   try {
     return new URL(u).hostname.toLowerCase().replace(/^www\./, "");
@@ -6832,10 +7276,22 @@ function normalise(href, base) {
   if (u.pathname.length > 1 && u.pathname.endsWith("/")) u.pathname = u.pathname.slice(0, -1);
   return u.href;
 }
+function pageKey(u, origin) {
+  const n = normalise(u, origin);
+  if (!n) return u;
+  const x = new URL(n);
+  if (isSameSite(n, origin)) {
+    const o = new URL(origin);
+    x.protocol = o.protocol;
+    x.host = o.host;
+  }
+  x.searchParams.sort();
+  return x.href;
+}
 function isCrawlable(u) {
   try {
     const x = new URL(u);
-    if (SKIP_EXT.test(x.pathname) || JUNK_PATH.test(x.pathname)) return false;
+    if (SKIP_EXT.test(x.pathname) || JUNK_PATH.test(x.pathname) || CALENDAR_PATH.test(x.pathname)) return false;
     return ![...x.searchParams.keys()].some((k) => JUNK_QUERY.test(k));
   } catch {
     return false;
@@ -6873,8 +7329,10 @@ var pathText = (u) => {
     return u;
   }
 };
-function appliesTo(item, phase) {
-  return !item.phases || phase === "all" || item.phases.includes(phase);
+function appliesTo(item, phase, sector = "all") {
+  const phaseOk = !item.phases || phase === "all" || item.phases.includes(phase);
+  const sectorOk = !item.sectors || sector === "all" || item.sectors.includes(sector);
+  return phaseOk && sectorOk;
 }
 var cache = /* @__PURE__ */ new WeakMap();
 function findEvidence(ctx, item) {
@@ -6919,7 +7377,7 @@ function search(ctx, item) {
   if (best) return { found: true, url: best.url, kind: "page", broken: null, page: best, docUrls, linkText: best.title ?? "" };
   const links = [...linked.values()].map((h) => h.link);
   const target = (docUrls[0] ? links.find((l) => l.href === docUrls[0]) : void 0) ?? links.find((l) => l.internal) ?? links[0];
-  if (!target) return none;
+  if (!target) return textHit(live, item);
   const crawled = ctx.pages.find((p) => p.url === target.href || p.finalUrl === target.href);
   if (crawled?.blocked) return { found: true, url: target.href, kind: "page", broken: null, page: null, docUrls, linkText: target.text, blocked: true };
   if (crawled && (crawled.status === 0 || crawled.status >= 400)) {
@@ -6928,13 +7386,28 @@ function search(ctx, item) {
   const kind = isDocument(target.href) ? "document" : target.internal ? "page" : "external";
   return { found: true, url: target.href, kind, broken: null, page: crawled && crawled.isHtml ? crawled : null, docUrls, linkText: target.text };
 }
+function textHit(live, item) {
+  if (!item.textKeywords?.length) return none;
+  const re = compile(item.textKeywords);
+  const hit = live.filter((p) => re.test(p.mainText ?? p.text)).sort((a, b) => a.url.length - b.url.length)[0];
+  return hit ? { found: true, url: hit.url, kind: "page", broken: null, page: hit, docUrls: [], linkText: hit.title ?? "" } : none;
+}
 function documentCandidates(ctx, items) {
   const out = /* @__PURE__ */ new Set();
   for (const item of items) {
-    if (!appliesTo(item, ctx.school.phase) || item.maxAgeMonths === null) continue;
+    if (!appliesTo(item, ctx.school.phase, ctx.school.sector) || item.maxAgeMonths === null) continue;
     for (const d of findEvidence(ctx, item).docUrls) out.add(d);
   }
   return [...out];
+}
+
+// src/checks/audit/dfe.ts
+function basisFor(item, sector = "all") {
+  if (!item.dfe) return null;
+  const { maintained, academy } = item.dfe;
+  if (sector === "maintained") return maintained ?? null;
+  if (sector === "academy") return academy ?? null;
+  return maintained === "must" || academy === "must" ? "must" : maintained ?? academy ?? null;
 }
 
 // src/checks/audit/content-item.ts
@@ -6943,10 +7416,14 @@ var mostlyBlocked = (ctx) => {
   return blocked > 0 && blocked / Math.max(ctx.pages.length, 1) > 0.2;
 };
 function published(item, ctx) {
-  if (!appliesTo(item, ctx.school.phase)) return na("Does not apply to this phase.");
+  if (!appliesTo(item, ctx.school.phase, ctx.school.sector)) return na("Does not apply to this kind of school.");
   const e = findEvidence(ctx, item);
   if (!e.found && mostlyBlocked(ctx)) return na(`${item.title} was not found, but the site blocked many pages, so it may exist.`);
-  if (!e.found) return fail(`${item.title} was not found.`, item.fix);
+  if (!e.found) {
+    if (item.dfe?.condition) return warn(`${item.title} was not found. ${item.dfe.condition}.`, item.fix);
+    if (basisFor(item, ctx.school.sector) === "should") return warn(`${item.title} was not found. DfE guidance says schools should publish it.`, item.fix);
+    return fail(`${item.title} was not found.`, item.fix);
+  }
   if (e.blocked) return na(`The site blocked the request, so ${item.title} could not be confirmed.`, [{ url: e.url, note: "Blocked" }]);
   if (e.broken !== null) return fail(`The link to ${item.title} is broken (status ${e.broken || "no reply"}).`, `Repair the link or republish the document. ${item.fix}`, [{ url: e.url, note: `Status ${e.broken || "no reply"}` }]);
   const docBad = e.docUrls.map((u) => ctx.documents[u]).filter((d) => d && !d.blocked && (d.status === 0 || d.status >= 400));
@@ -6969,7 +7446,7 @@ function bulkModifiedDays(ctx) {
   return days;
 }
 function current(item, ctx) {
-  if (!appliesTo(item, ctx.school.phase)) return na("Does not apply to this phase.");
+  if (!appliesTo(item, ctx.school.phase, ctx.school.sector)) return na("Does not apply to this kind of school.");
   if (item.maxAgeMonths === null) return na("No review period applies.");
   const e = findEvidence(ctx, item);
   if (!e.found || e.broken !== null) return na("Not found, so not assessed.");
@@ -8663,7 +9140,7 @@ function discoveredLinks(pages, origin) {
   for (const p of pages) {
     for (const l of p.links) {
       const n = normalise(l.href, p.finalUrl);
-      if (n && isSameSite(n, origin) && isCrawlable(n)) found.add(n);
+      if (n && isSameSite(n, origin) && isCrawlable(n)) found.add(pageKey(n, origin));
     }
   }
   return [...found];
