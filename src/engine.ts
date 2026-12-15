@@ -1,49 +1,65 @@
 import { auditItems, allChecks } from './checks/registry';
 import { PAGE_CAP } from './limits';
-import { documentCandidates } from './checks/audit/matcher';
+import { analyser, nextDocuments, DOC_CAP } from './checks/audit/matcher';
+import { homePage } from './checks/helpers';
 import { runChecks } from './checks/runner';
 import scoring from '../config/scoring.json';
 import { aiEnabled } from './ai/client';
 import { aiReview } from './ai/review';
 import { getAxe } from './crawler/axe-hook';
 import { crawlBatch, discoveredLinks } from './crawler/crawl';
+import { configureFetch, fetchDocMeta, userAgent } from './crawler/fetch';
+import { KEY_PAGE_COUNT, pickKeyPages, sortedQueue, type KeyPick } from './crawler/key-pages';
 import { parsePage } from './crawler/parse';
+import { REACH_ATTEMPTS, REACH_RETRY_MS, TRANSIENT, reachOnce, type ReachAttempt } from './crawler/reach';
 import { getRenderer } from './crawler/render-hook';
-import { fetchDocMeta } from './crawler/fetch';
 import { readHttps, readRobots, readSitemap } from './crawler/sitemap';
+import { mayFetch, type HostRules } from './crawler/host-rules';
 import { isAllowed } from './crawler/robots';
-import { isCrawlable, isSameSite } from './crawler/url';
+import { hostKey, isCrawlable, isSameSite, pageKey } from './crawler/url';
 import { fetchVitals } from './crawler/vitals';
-import { failRun, getSchoolById, loadPages, savePages, saveResults, setPagesCrawled } from './db/queries';
+import {
+  countPages, failRun, finishUnreachable, getSchoolById, isOptedOut, loadPages, savePages, saveResults, setKeyPages, setPagesCrawled, setReach, setRunStats
+} from './db/queries';
 import { score } from './scoring/score';
-import type { AxeResult, DocMeta, Env, PageData, HttpsInfo, RobotsInfo, ScoringConfig, SitemapInfo, Vitals } from './types';
+import { engineVersion } from './version';
+import type { AxeResult, CheckContext, DocMeta, Env, HttpsInfo, PageData, ReachStatus, RobotsInfo, School, ScoringConfig, SitemapInfo, Vitals } from './types';
 
-const BATCH = 25;
+// Pages are read one at a time (and the fetch layer keeps one request a second per host), so a step reads a handful.
+const BATCH = 10;
 // Without Workflows the browser drives each step, so steps are kept small enough for Cloudflare's free plan.
-const TICK = { batch: 8, docs: 2, lockMs: 45_000 };
+const TICK = { batch: 4, docs: 2, lockMs: 45_000 };
 const tickMode = (env: Env): boolean => !env.AUDIT_WORKFLOW;
 const QUEUE_CAP = 3000;
 const DOC_BATCH = 5;
-// Once a site starts refusing requests the crawl slows to one page at a time.
-const SLOW = { batch: 8, concurrency: 1, pauseMs: 1500 };
 const RENDER_CAP = 10;
 
-type Phase = 'discover' | 'crawl' | 'documents' | 'vitals' | 'accessibility' | 'evaluate' | 'done';
+type Phase = 'reach' | 'discover' | 'crawl' | 'documents' | 'vitals' | 'accessibility' | 'evaluate' | 'done';
 
 interface State {
   phase: Phase;
+  origin?: string;
   queue: string[];
-  seen: string[];
   crawled: number;
+  /** Key page slot for each address. */
+  slots?: Record<string, string>;
+  keyPages?: KeyPick[];
+  /** Read the home page in a browser: a plain request did not work. */
+  renderAll?: boolean;
+  reach?: { tries: number; attempts: ReachAttempt[]; waitUntil?: number };
   robots?: RobotsInfo;
   sitemap?: SitemapInfo;
   https?: HttpsInfo;
   documents?: Record<string, DocMeta>;
   docQueue?: string[];
   docTotal?: number;
-  slow?: boolean;
+  /** robots.txt rules of other hosts holding documents (trust sites, file hosts); null when they had none. */
+  hostRules?: HostRules;
   vitals?: Vitals | null;
   axe?: AxeResult[] | null;
+  /** Kept for runs started before version 2. */
+  seen?: string[];
+  slow?: boolean;
 }
 
 interface RunState {
@@ -53,7 +69,15 @@ interface RunState {
   lock_until: number;
 }
 
+export interface Step {
+  done: boolean;
+  /** Wait this long before the next step, for example between reachability attempts. */
+  waitMs: number;
+}
+
 const maxPages = (env: Env): number => Math.min(Number(env.MAX_PAGES) || PAGE_CAP, PAGE_CAP);
+/** Key pages only, unless a deep crawl is asked for (brief P1.2). */
+const pageLimit = (env: Env): number => (env.DEEP_CRAWL === 'true' ? Math.max(maxPages(env), KEY_PAGE_COUNT) : KEY_PAGE_COUNT);
 
 async function acquire(env: Env, runId: number): Promise<boolean> {
   const now = Date.now();
@@ -67,112 +91,183 @@ const save = (env: Env, runId: number, s: State) => env.DB.prepare('UPDATE runs 
 /** Robots.txt Disallow rules are obeyed unless RESPECT_ROBOTS is "false". */
 const polite = (env: Env): boolean => env.RESPECT_ROBOTS !== 'false';
 
-/** Retries pages the site refused in a real browser, when one is available. */
-async function rescueBlocked(env: Env, pages: PageData[]): Promise<PageData[]> {
-  const render = getRenderer();
-  const blocked = pages.filter((p) => p.blocked).slice(0, RENDER_CAP);
-  if (!render || !env.BROWSER || !blocked.length) return pages;
+/** Loads pages in a real browser, when the full build has one. */
+async function render(env: Env, urls: string[]): Promise<Map<string, { html: string; status: number }>> {
+  const r = getRenderer();
+  if (!r || !env.BROWSER || !urls.length) return new Map();
   try {
-    const rendered = await render(env.BROWSER, blocked.map((p) => p.url));
-    const byUrl = new Map(rendered.filter((r) => r.html && r.status < 400).map((r) => [r.url, r]));
-    return pages.map((p) => {
-      const r = byUrl.get(p.url);
-      return r ? { ...parsePage(r.html, p.url, r.status || 200), rendered: true } : p;
-    });
+    const out = await r(env.BROWSER, urls.slice(0, RENDER_CAP));
+    return new Map(out.filter((x) => x.html && (x.status === 0 || x.status < 400)).map((x) => [x.url, { html: x.html, status: x.status || 200 }]));
   } catch {
-    return pages;
+    return new Map();
   }
 }
 
-/** Does one slice of work for a run. Returns true when the run has finished. */
-export async function advance(env: Env, runId: number): Promise<boolean> {
+/** Pages a plain request could not read properly: refused, 503, or built by script. Loaded again in a browser. */
+async function rescue(env: Env, pages: PageData[]): Promise<PageData[]> {
+  const want = pages.filter((p) => p.blocked || p.status === 503 || p.status === 0 || p.thin).map((p) => p.url);
+  const got = await render(env, want);
+  if (!got.size) return pages;
+  return pages.map((p) => {
+    const r = got.get(p.url);
+    if (!r) return p;
+    const fresh = { ...parsePage(r.html, p.url, r.status, p.finalUrl || p.url), rendered: true };
+    return fresh.mainText && fresh.mainText.length >= (p.mainText ?? '').length ? fresh : p;
+  });
+}
+
+const sha256 = async (s: string): Promise<string> =>
+  [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+function ctxSchool(school: School): CheckContext['school'] {
+  const sector = school.sector === 'maintained' || school.sector === 'academy' ? school.sector : 'all';
+  return { name: school.name, url: school.url, group_name: school.group_name, phase: school.phase, sector, trust_url: school.trust_url ?? '' };
+}
+
+/** Does one slice of work for a run. */
+export async function step(env: Env, runId: number): Promise<Step> {
+  configureFetch({ infoUrl: env.AUDIT_INFO_URL || env.SOURCE_URL || undefined });
   const row = await env.DB.prepare('SELECT status, state, school_id, lock_until FROM runs WHERE id = ?').bind(runId).first<RunState>();
-  if (!row) return true;
-  if (row.status === 'done' || row.status === 'failed') return true;
-  if (!(await acquire(env, runId))) return false;
+  if (!row) return { done: true, waitMs: 0 };
+  if (row.status === 'done' || row.status === 'failed') return { done: true, waitMs: 0 };
+  const parsed: State | null = row.state ? (JSON.parse(row.state) as State) : null;
+  // Waiting between reachability attempts: nothing to do yet.
+  if (parsed?.reach?.waitUntil && parsed.reach.waitUntil > Date.now()) return { done: false, waitMs: parsed.reach.waitUntil - Date.now() };
+  if (!(await acquire(env, runId))) return { done: false, waitMs: 0 };
 
   try {
     const school = await getSchoolById(env.DB, row.school_id);
     if (!school) throw new Error('School not found');
-    const origin = new URL(school.url).origin;
-    const s: State = row.state ? (JSON.parse(row.state) as State) : { phase: 'discover', queue: [origin + '/'], seen: [], crawled: 0 };
-    const limit = maxPages(env);
+    const s: State = parsed ?? { phase: 'reach', queue: [], crawled: 0 };
+    if (s.phase === ('discover' as Phase) && !s.origin) s.phase = 'reach';
+    let waitMs = 0;
+    const limit = pageLimit(env);
 
     switch (s.phase) {
+      case 'reach': {
+        // Brief P0.3: one reach status per site before any check runs.
+        if (!school.url.trim()) {
+          await finishUnreachable(env.DB, runId, 'no_website', { attempts: [] });
+          return { done: true, waitMs: 0 };
+        }
+        if (await isOptedOut(env.DB, hostKey(school.url))) {
+          await finishUnreachable(env.DB, runId, 'opted_out', { attempts: [] });
+          return { done: true, waitMs: 0 };
+        }
+        const renderer = getRenderer();
+        const r = await reachOnce(school.url, {
+          respectRobots: polite(env),
+          render: renderer && env.BROWSER ? async (u) => (await render(env, [u])).get(u) ?? null : undefined
+        });
+        const reach = s.reach ?? { tries: 0, attempts: [] };
+        reach.tries += 1;
+        reach.attempts.push(...r.attempts);
+        delete reach.waitUntil;
+        s.reach = reach;
+        const evidence = { attempts: reach.attempts, finalUrl: r.finalUrl };
+        if (r.status !== 'ok') {
+          if (TRANSIENT.has(r.status) && reach.tries < REACH_ATTEMPTS) {
+            reach.waitUntil = Date.now() + REACH_RETRY_MS;
+            waitMs = REACH_RETRY_MS;
+            await setReach(env.DB, runId, '', evidence);
+            break;
+          }
+          await finishUnreachable(env.DB, runId, r.status as ReachStatus, evidence);
+          return { done: true, waitMs: 0 };
+        }
+        await setReach(env.DB, runId, 'ok', evidence);
+        s.origin = r.origin;
+        s.renderAll = !!r.rendered;
+        // The home page is already in hand: keep it as the first page, in the 'home' slot.
+        const homeUrl = pageKey(r.finalUrl || r.origin + '/', r.origin);
+        const home = { ...parsePage(r.body ?? '', homeUrl, 200, r.finalUrl || homeUrl), slot: 'home', ...(r.rendered ? { rendered: true } : {}) };
+        await savePages(env.DB, runId, [home]);
+        s.crawled = await countPages(env.DB, runId);
+        s.phase = 'discover';
+        break;
+      }
       case 'discover': {
+        const origin = s.origin as string;
         s.robots = await readRobots(origin);
         if (!polite(env)) delete s.robots.rules;
-        if (!isAllowed(origin + '/', s.robots.rules)) throw new Error('The site\'s robots.txt asks automated tools not to visit, so it was not audited.');
         const sm = await readSitemap(origin, s.robots);
-        s.sitemap = { ...sm, urls: sm.urls.slice(0, limit) };
-        s.https = await readHttps(new URL(school.url).hostname);
-        for (const u of s.sitemap.urls) if (!s.queue.includes(u) && isSameSite(u, origin) && isCrawlable(u) && isAllowed(u, s.robots.rules)) s.queue.push(u);
+        s.sitemap = { ...sm, urls: sm.urls.slice(0, 2000) };
+        s.https = await readHttps(new URL(origin).hostname);
+        const home = (await loadPages(env.DB, runId)).find((p) => p.slot === 'home');
+        const picks = home ? pickKeyPages(home, s.sitemap.urls, origin, school.phase) : [];
+        s.keyPages = picks;
+        s.slots = Object.fromEntries(picks.filter((p) => p.url).map((p) => [p.url as string, p.slot]));
+        await setKeyPages(env.DB, runId, picks);
+        s.queue = picks.filter((p) => p.url && p.slot !== 'home' && isAllowed(p.url, s.robots?.rules)).map((p) => p.url as string);
+        if (env.DEEP_CRAWL === 'true') {
+          const rest = sortedQueue([...(home ? discoveredLinks([home], origin) : []), ...s.sitemap.urls.filter((u) => isSameSite(u, origin) && isCrawlable(u))].map((u) => pageKey(u, origin)));
+          const have = new Set([...s.queue, ...(home ? [home.url] : [])]);
+          s.queue.push(...rest.filter((u) => !have.has(u) && isAllowed(u, s.robots?.rules)).slice(0, QUEUE_CAP));
+        }
         s.phase = 'crawl';
         break;
       }
       case 'crawl': {
-        const size = s.slow ? SLOW.batch : tickMode(env) ? TICK.batch : BATCH;
-        const batch = s.queue.splice(0, Math.min(size, limit - s.crawled));
+        const stored = await countPages(env.DB, runId);
+        const size = tickMode(env) ? TICK.batch : BATCH;
+        // A hard cap: never more page rows than the limit.
+        const batch = s.queue.splice(0, Math.max(0, Math.min(size, limit - stored)));
         if (batch.length) {
-          s.seen.push(...batch);
-          let pages = s.slow
-            ? await crawlBatch(batch, fetch, SLOW.concurrency, SLOW.pauseMs)
-            : await crawlBatch(batch);
-          const refused = pages.filter((p) => p.blocked);
-          if (!s.slow && refused.length) {
-            // First sign of blocking: slow down and give the refused pages another go.
-            s.slow = true;
-            s.queue.unshift(...refused.map((p) => p.url));
-            pages = pages.filter((p) => !p.blocked);
-          } else {
-            pages = await rescueBlocked(env, pages);
-          }
+          let pages = await crawlBatch(batch);
+          pages = await rescue(env, pages);
+          pages = pages.map((p) => ({ ...p, ...(s.slots?.[p.url] ? { slot: s.slots[p.url] } : {}) }));
           await savePages(env.DB, runId, pages);
-          s.crawled += pages.length;
+          s.crawled = await countPages(env.DB, runId);
           await setPagesCrawled(env.DB, runId, s.crawled);
-          const seen = new Set(s.seen);
-          const queued = new Set(s.queue);
-          for (const u of discoveredLinks(pages, origin)) {
-            if (!seen.has(u) && !queued.has(u) && s.queue.length < QUEUE_CAP && isAllowed(u, s.robots?.rules)) {
-              s.queue.push(u);
-              queued.add(u);
-            }
-          }
         }
         if (!s.queue.length || s.crawled >= limit) {
           s.queue = [];
-          s.seen = [];
           s.phase = 'documents';
         }
         break;
       }
       case 'documents': {
-        // Documents are read a few at a time so no single step runs too long.
-        if (!s.docQueue) {
+        // Every candidate page and document for each statutory item is opened and read (brief P0.4).
+        // In rounds: the best candidate for each item, then the next one only for items still not found.
+        s.documents ??= {};
+        if (!s.docQueue?.length) {
+          const opened = Object.keys(s.documents).length;
           const pages = await loadPages(env.DB, runId);
-          s.documents = {};
-          s.docQueue = documentCandidates({ pages, school }, auditItems).filter((u) => isAllowed(u, s.robots?.rules));
-          s.docTotal = s.docQueue.length;
-        }
-        const next = s.docQueue.splice(0, s.slow ? 3 : tickMode(env) ? TICK.docs : DOC_BATCH);
-        const metas: DocMeta[] = [];
-        if (s.slow) {
-          for (const [i, u] of next.entries()) {
-            if (i) await new Promise((r) => setTimeout(r, SLOW.pauseMs));
-            metas.push(await fetchDocMeta(u));
+          s.docQueue = nextDocuments({ pages, school: ctxSchool(school) }, auditItems, s.documents as Record<string, DocMeta>, DOC_CAP - opened);
+          s.docTotal = opened + s.docQueue.length;
+          if (!s.docQueue.length) {
+            delete s.docQueue;
+            delete s.docTotal;
+            s.phase = 'vitals';
+            break;
           }
-        } else metas.push(...(await Promise.all(next.map((u) => fetchDocMeta(u)))));
-        for (const m of metas) (s.documents as Record<string, DocMeta>)[m.url] = m;
-        if (!s.docQueue.length) {
-          delete s.docQueue;
-          delete s.docTotal;
-          s.phase = 'vitals';
         }
+        const next = s.docQueue.splice(0, tickMode(env) ? TICK.docs : DOC_BATCH);
+        const analyse = analyser(auditItems);
+        for (const u of next) {
+          s.hostRules ??= {};
+          if (!(await mayFetch(u, s.origin ?? '', s.robots?.rules, s.hostRules, fetch, polite(env)))) {
+            (s.documents as Record<string, DocMeta>)[u] = { url: u, status: 0, contentType: '', lastModified: null, pdfDate: null, blocked: true, robots: true, error: 'robots.txt does not allow it, or could not be read' };
+            continue;
+          }
+          let m = await fetchDocMeta(u, fetch, {}, analyse);
+          // A page built by script, or a refused or failing page: try a browser.
+          if ((m.kind === 'html' && (m.textLength ?? 0) < 150) || m.blocked || m.status === 503) {
+            const r = (await render(env, [u])).get(u);
+            if (r) {
+              const p = parsePage(r.html, u, r.status);
+              const text = p.mainText || p.text;
+              if (text.length > (m.textLength ?? 0)) m = { ...m, status: r.status, blocked: false, kind: 'html', rendered: true, textLength: text.length, text: text.slice(0, 6000), title: p.title ?? '', ...analyse(text, p.title ?? '') };
+            }
+          }
+          (s.documents as Record<string, DocMeta>)[u] = m;
+        }
+        // When this round is done, the next step works out the next round (or moves on).
         break;
       }
       case 'vitals': {
         try {
-          s.vitals = await fetchVitals(origin + '/', env.PSI_API_KEY);
+          s.vitals = env.PSI_API_KEY ? await fetchVitals((s.origin as string) + '/', env.PSI_API_KEY) : null;
         } catch {
           s.vitals = null;
         }
@@ -184,8 +279,9 @@ export async function advance(env: Env, runId: number): Promise<boolean> {
         s.axe = null;
         if (run && env.BROWSER) {
           try {
-            const pages = (await loadPages(env.DB, runId)).filter((p) => p.isHtml && p.status === 200).slice(0, 5);
-            s.axe = pages.length ? await run(env.BROWSER, pages.map((p) => p.url)) : null;
+            // Home page only (brief P1.4).
+            const home = homePage(await loadPages(env.DB, runId), school.url);
+            s.axe = home ? await run(env.BROWSER, [home.url]) : null;
           } catch {
             s.axe = null;
           }
@@ -194,25 +290,42 @@ export async function advance(env: Env, runId: number): Promise<boolean> {
         break;
       }
       case 'evaluate': {
-        const pages = await loadPages(env.DB, runId);
-        const ctx = {
-          school, now: new Date(), pages, robots: s.robots as RobotsInfo, sitemap: s.sitemap as SitemapInfo, https: s.https as HttpsInfo,
+        const all = await loadPages(env.DB, runId);
+        const ctx: CheckContext = {
+          school: ctxSchool(school), now: new Date(), pages: all, robots: s.robots as RobotsInfo, sitemap: s.sitemap as SitemapInfo, https: s.https as HttpsInfo,
           documents: s.documents ?? {}, vitals: s.vitals ?? null, axe: s.axe ?? null, items: auditItems
         };
         let results = await runChecks(allChecks(), ctx);
-        if (aiEnabled(env)) results = await aiReview(env, results, pages, ctx.documents, auditItems, ctx.now);
+        if (aiEnabled(env)) results = await aiReview(env, results, all, ctx.documents, auditItems, ctx.now);
         const sc = score(results, scoring as ScoringConfig);
+        const rows = (await env.DB.prepare('SELECT url, status_code FROM pages WHERE run_id = ? ORDER BY url').bind(runId).all<{ url: string; status_code: number }>()).results;
+        const ok = rows.filter((r) => r.status_code >= 200 && r.status_code < 400).length;
+        const home = all.find((p) => p.slot === 'home');
+        await setRunStats(env.DB, runId, { attempted: rows.length, ok, failed: rows.length - ok, hash: await sha256(rows.map((r) => r.url).join('\n')), builder: home?.builder ?? '' });
         await saveResults(env.DB, runId, results, sc.categories, sc.overall);
         s.phase = 'done';
         break;
       }
+      default:
+        throw new Error(`This run was started by an older version of the engine (phase "${s.phase}"). Start a new run.`);
     }
     if (s.phase !== 'done') await save(env, runId, s);
-    return s.phase === 'done';
+    return { done: s.phase === 'done', waitMs };
   } catch (err) {
     await failRun(env.DB, runId, err instanceof Error ? err.message : String(err));
-    return true;
+    return { done: true, waitMs: 0 };
   } finally {
     await release(env, runId);
   }
 }
+
+/** Does one slice of work for a run. Returns true when the run has finished. */
+export async function advance(env: Env, runId: number): Promise<boolean> {
+  return (await step(env, runId)).done;
+}
+
+/** What a new run records about how it was made. */
+export const runInfo = (env: Env, batchId: string | null = null) => {
+  configureFetch({ infoUrl: env.AUDIT_INFO_URL || env.SOURCE_URL || undefined });
+  return { engineVersion: engineVersion(env), userAgent: userAgent(), batchId };
+};

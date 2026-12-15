@@ -23,6 +23,17 @@ export interface RunRow {
   overall_score: number | null;
   error: string | null;
   state?: string | null;
+  engine_version?: string;
+  batch_id?: string | null;
+  reach_status?: string;
+  reach_evidence?: string;
+  pages_attempted?: number;
+  pages_ok?: number;
+  pages_failed?: number;
+  user_agent?: string;
+  page_list_hash?: string;
+  key_pages?: string;
+  builder?: string;
 }
 
 export interface ResultRow {
@@ -37,6 +48,16 @@ export interface ResultRow {
   summary: string;
   fix: string;
   urls: string;
+  check_version?: number;
+  outcome?: string;
+  confidence?: string;
+  found_on?: string;
+  evidence?: string;
+  home_value?: string | null;
+  pages_checked?: number | null;
+  pages_present?: number | null;
+  rate_all_pages?: number | null;
+  scored?: number;
 }
 
 export const listSchools = async (db: D1Database, owner: number): Promise<SchoolRow[]> =>
@@ -84,9 +105,47 @@ export async function addSchool(db: D1Database, owner: number, name: string, url
 export const removeSchool = (db: D1Database, id: number, owner: number) =>
   db.prepare('UPDATE schools SET active = 0 WHERE id = ? AND owner_id = ?').bind(id, owner).run();
 
-export async function createRun(db: D1Database, schoolId: number): Promise<number> {
-  const r = await db.prepare("INSERT INTO runs (school_id, status) VALUES (?, 'queued')").bind(schoolId).run();
+export interface RunInfo {
+  engineVersion?: string;
+  userAgent?: string;
+  batchId?: string | null;
+}
+
+export async function createRun(db: D1Database, schoolId: number, info: RunInfo = {}): Promise<number> {
+  const r = await db
+    .prepare("INSERT INTO runs (school_id, status, engine_version, user_agent, batch_id) VALUES (?, 'queued', ?, ?, ?)")
+    .bind(schoolId, info.engineVersion ?? '', info.userAgent ?? '', info.batchId ?? null)
+    .run();
   return r.meta.last_row_id;
+}
+
+/** Sites that asked not to be audited, matched on host without www. */
+export async function isOptedOut(db: D1Database, host: string): Promise<boolean> {
+  const r = await db.prepare('SELECT 1 AS x FROM opt_out WHERE host = ?').bind(host.toLowerCase().replace(/^www\./, '')).first<{ x: number }>();
+  return !!r;
+}
+
+export const setReach = (db: D1Database, id: number, status: string, evidence: unknown) =>
+  db.prepare('UPDATE runs SET reach_status = ?, reach_evidence = ? WHERE id = ?').bind(status, JSON.stringify(evidence).slice(0, 20000), id).run();
+
+/** A site that could not be audited: the run is finished, with its reach status and no score. */
+export const finishUnreachable = (db: D1Database, id: number, status: string, evidence: unknown) =>
+  db
+    .prepare("UPDATE runs SET status = 'done', reach_status = ?, reach_evidence = ?, overall_score = NULL, finished_at = datetime('now') WHERE id = ?")
+    .bind(status, JSON.stringify(evidence).slice(0, 20000), id)
+    .run();
+
+export const setKeyPages = (db: D1Database, id: number, keyPages: unknown) => db.prepare('UPDATE runs SET key_pages = ? WHERE id = ?').bind(JSON.stringify(keyPages), id).run();
+
+export const countPages = async (db: D1Database, runId: number): Promise<number> =>
+  (await db.prepare('SELECT COUNT(*) AS n FROM pages WHERE run_id = ?').bind(runId).first<{ n: number }>())?.n ?? 0;
+
+/** Page counts, list hash and builder, written when the run is evaluated. */
+export async function setRunStats(db: D1Database, id: number, stats: { attempted: number; ok: number; failed: number; hash: string; builder: string }): Promise<void> {
+  await db
+    .prepare('UPDATE runs SET pages_attempted = ?, pages_ok = ?, pages_failed = ?, pages_crawled = ?, page_list_hash = ?, builder = ? WHERE id = ?')
+    .bind(stats.attempted, stats.ok, stats.failed, stats.attempted, stats.hash, stats.builder, id)
+    .run();
 }
 
 export const getRun = (db: D1Database, id: number) => db.prepare('SELECT * FROM runs WHERE id = ?').bind(id).first<RunRow>();
@@ -101,10 +160,16 @@ export const setPagesCrawled = (db: D1Database, id: number, n: number) => db.pre
 export const failRun = (db: D1Database, id: number, error: string) =>
   db.prepare("UPDATE runs SET status = 'failed', error = ?, finished_at = datetime('now') WHERE id = ?").bind(error.slice(0, 500), id).run();
 
+/**
+ * Saves pages once each. A workflow step that is retried after saving cannot store a page twice,
+ * so the number of page rows always equals pages_crawled.
+ */
 export async function savePages(db: D1Database, runId: number, pages: PageData[]): Promise<void> {
-  const stmt = db.prepare('INSERT INTO pages (run_id, url, status_code, data) VALUES (?, ?, ?, ?)');
+  const stmt = db.prepare(
+    'INSERT INTO pages (run_id, url, status_code, data, fetch_error, slot) SELECT ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM pages WHERE run_id = ? AND url = ?)'
+  );
   for (let i = 0; i < pages.length; i += 20) {
-    await db.batch(pages.slice(i, i + 20).map((p) => stmt.bind(runId, p.url, p.status, JSON.stringify(p))));
+    await db.batch(pages.slice(i, i + 20).map((p) => stmt.bind(runId, p.url, p.status, JSON.stringify(p), p.fetchError ?? '', p.slot ?? '', runId, p.url)));
   }
 }
 
@@ -133,8 +198,22 @@ export async function loadPages(db: D1Database, runId: number): Promise<PageData
 }
 
 export async function saveResults(db: D1Database, runId: number, results: StoredResult[], categories: Record<string, number>, overall: number | null): Promise<void> {
-  const ins = db.prepare('INSERT INTO results (run_id, check_id, module, category, title, severity, status, summary, fix, urls) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
-  const statements = results.map((r) => ins.bind(runId, r.checkId, r.module, r.category, r.title, r.severity, r.status, r.summary, r.fix ?? '', JSON.stringify(r.urls ?? [])));
+  // Results are written once: a retried step clears any partial set first.
+  await db.prepare('DELETE FROM results WHERE run_id = ?').bind(runId).run();
+  await db.prepare('DELETE FROM scores WHERE run_id = ?').bind(runId).run();
+  const ins = db.prepare(
+    `INSERT INTO results (run_id, check_id, module, category, title, severity, status, summary, fix, urls,
+      check_version, outcome, confidence, found_on, evidence, home_value, pages_checked, pages_present, rate_all_pages, scored)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  );
+  const statements = results.map((r) =>
+    ins.bind(
+      runId, r.checkId, r.module, r.category, r.title, r.severity, r.status, r.summary, r.fix ?? '', JSON.stringify(r.urls ?? []),
+      r.version ?? 1, r.outcome ?? '', r.confidence ?? '', r.found_on ?? '', r.evidence ? JSON.stringify(r.evidence).slice(0, 8000) : '',
+      r.home_value ?? (r.metrics ? String(r.metrics.home_present) : null), r.metrics?.pages_checked ?? null, r.metrics?.pages_present ?? null, r.metrics?.rate_all_pages ?? null,
+      r.scored === false ? 0 : 1
+    )
+  );
   for (let i = 0; i < statements.length; i += 40) await db.batch(statements.slice(i, i + 40));
   const sc = db.prepare('INSERT INTO scores (run_id, category, score) VALUES (?, ?, ?)');
   const scoreRows = Object.entries(categories).map(([c, s]) => sc.bind(runId, c, s));

@@ -43,6 +43,61 @@ const FURNITURE =
   '.widget, .sidebar, #sidebar, .site-header, .site-footer, .menu, .breadcrumb, .breadcrumbs, [class*="archive"], [id*="archive"], ' +
   '[class*="cookie"], [id*="cookie"], [class*="related"], [class*="share"]';
 
+type Node = ReturnType<typeof parse>;
+
+const HIDDEN_CLASS = /(^|\s)(d-none|hidden|is-hidden|hide|invisible|mobile-?(menu|nav|navigation)|off-?canvas|mm-menu|slicknav[\w-]*|responsive-menu|menu-mobile|nav-mobile)(\s|$)/i;
+
+/** Hidden from everyone (not just from sight, like sr-only text), or part of the site's navigation. */
+function hiddenOrNav(el: Node): boolean {
+  for (let n: Node | null = el; n && n.tagName; n = n.parentNode as Node | null) {
+    const tag = n.tagName.toLowerCase();
+    if (tag === 'nav' || n.getAttribute('role') === 'navigation') return true;
+    if (n.getAttribute('aria-hidden') === 'true' || n.hasAttribute('hidden')) return true;
+    if (/(display\s*:\s*none|visibility\s*:\s*hidden)/i.test(n.getAttribute('style') ?? '')) return true;
+    if (HIDDEN_CLASS.test(n.getAttribute('class') ?? '')) return true;
+  }
+  return false;
+}
+
+function zoneOf(el: Node): 'header' | 'nav' | 'footer' | 'main' {
+  let zone: 'header' | 'nav' | 'footer' | 'main' = 'main';
+  for (let n: Node | null = el; n && n.tagName; n = n.parentNode as Node | null) {
+    const tag = n.tagName.toLowerCase();
+    const role = n.getAttribute('role');
+    if (tag === 'footer' || role === 'contentinfo' || /(^|[\s_-])footer([\s_-]|$)/i.test(n.getAttribute('id') ?? '')) return 'footer';
+    if (tag === 'header' || role === 'banner' || /(^|[\s_-])(site-)?header([\s_-]|$)/i.test(n.getAttribute('id') ?? '')) return 'header';
+    if (zone === 'main' && (tag === 'nav' || role === 'navigation')) zone = 'nav';
+  }
+  return zone;
+}
+
+const BUILDERS: [string, RegExp][] = [
+  ['e4education', /e4education|e4e\.co\.uk/i],
+  ['Juniper Websites', /juniperwebsites|junipereducation/i],
+  ['School Website (FSE)', /schoolwebsite\.co\.uk|fse\.co\.uk/i],
+  ['Webanywhere', /webanywhere|schooljotter/i],
+  ['Schudio', /schudio/i],
+  ['Cleverbox', /cleverbox/i],
+  ['Greenhouse School Websites', /greenhouseschoolwebsites/i],
+  ['Firefly', /fireflycloud/i],
+  ['Squarespace', /squarespace/i],
+  ['Wix', /wix\.com|wixstatic/i],
+  ['Weebly', /weebly/i],
+  ['Google Sites', /sites\.google\.com|gstatic\.com\/atari/i],
+  ['Drupal', /drupal/i],
+  ['Joomla', /joomla/i],
+  ['WordPress', /wp-content|wp-includes|wordpress/i]
+];
+
+/** Which website builder or CMS made the page, from the generator tag and the addresses of its assets. */
+export function detectBuilder(html: string, generator: string | null): string {
+  const g = generator ?? '';
+  for (const [name, re] of BUILDERS) if (re.test(g)) return name;
+  const head = html.slice(0, 60000);
+  for (const [name, re] of BUILDERS) if (re.test(head)) return name;
+  return g.split(/[\s;]/)[0] || '';
+}
+
 /** The page's own content, without the furniture, so a date in a sidebar is not read as the page's date. */
 function contentText(root: ReturnType<typeof parse>): string {
   const main = root.querySelector('main, [role="main"], article, .entry-content, #content, .content') ?? root.querySelector('body') ?? root;
@@ -59,13 +114,18 @@ export function parsePage(html: string, url: string, status = 200, finalUrl = ur
   const viewport = root.querySelector('meta[name="viewport" i]');
 
   const headings: number[] = [];
+  const h1All: string[] = [];
   const h1: string[] = [];
   const subheadings: string[] = [];
   for (const h of root.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
     const level = Number(h.tagName.slice(1));
     headings.push(level);
-    if (level === 1) h1.push(clean(h.text));
-    else if (level <= 3 && subheadings.length < 40) subheadings.push(clean(h.text));
+    if (level === 1) {
+      const t = clean(h.text);
+      h1All.push(t);
+      // Menus and mobile copies of the heading are not what a visitor sees as the page heading.
+      if (!hiddenOrNav(h) && !h1.some((x) => x.toLowerCase() === t.toLowerCase())) h1.push(t);
+    } else if (level <= 3 && subheadings.length < 40) subheadings.push(clean(h.text));
   }
 
   const images = root.querySelectorAll('img').map((i) => ({
@@ -79,8 +139,15 @@ export function parsePage(html: string, url: string, status = 200, finalUrl = ur
     const href = normalise(a.getAttribute('href') ?? '', finalUrl);
     if (!href || seen.has(href + '|' + clean(a.text))) continue;
     seen.add(href + '|' + clean(a.text));
-    links.push({ href, text: clean(a.text).slice(0, 100), internal: isSameSite(href, finalUrl) });
+    links.push({ href, text: clean(a.text || a.getAttribute('aria-label') || a.getAttribute('title') || '').slice(0, 100), internal: isSameSite(href, finalUrl), zone: zoneOf(a) });
   }
+  const iframes = root
+    .querySelectorAll('iframe[src], iframe[data-src]')
+    .map((f) => normalise(f.getAttribute('src') || f.getAttribute('data-src') || '', finalUrl))
+    .filter((u): u is string => !!u);
+  const generatorTag = root.querySelector('meta[name="generator" i]');
+  const generator = generatorTag ? clean(generatorTag.getAttribute('content')) : null;
+  const hasScript = /<script/i.test(html);
 
   const types = schemaTypes(root);
   const tel = root.querySelectorAll('a[href^="tel:" i], a[href^="mailto:" i]').map((a) => clean(a.getAttribute('href')));
@@ -110,7 +177,12 @@ export function parsePage(html: string, url: string, status = 200, finalUrl = ur
     // The whole page is kept short: the start and end hold the header and footer, where contact details live.
     text: text.length > 8000 ? `${text.slice(0, 4000)}\n${text.slice(-4000)}` : text,
     mainText: mainText.slice(0, 24000),
-    cookieBanner: COOKIE_SIGNALS.test(html)
+    cookieBanner: COOKIE_SIGNALS.test(html),
+    iframes,
+    h1All,
+    generator,
+    builder: detectBuilder(html, generator),
+    thin: hasScript && mainText.length < 200
   };
 }
 

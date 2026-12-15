@@ -3,9 +3,9 @@ import { accessibility } from '../../src/checks/audit/accessibility';
 import { contactDetails } from '../../src/checks/audit/contact-details';
 import { contentChecks } from '../../src/checks/audit/content-item';
 import { cookieBanner } from '../../src/checks/audit/cookie-banner';
-import { documentCandidates } from '../../src/checks/audit/matcher';
+import { documentCandidates, nextDocuments } from '../../src/checks/audit/matcher';
 import { auditItems } from '../../src/checks/registry';
-import { ctxOf, fixture, page } from '../helpers';
+import { ctxOf, fixture, page, readDoc } from '../helpers';
 
 const checks = contentChecks(auditItems);
 const get = (id: string) => checks.find((c) => c.id === id)!;
@@ -13,7 +13,13 @@ const get = (id: string) => checks.find((c) => c.id === id)!;
 const home = page('<html><body><h1>Home</h1><a href="/policies">Policies</a><a href="/safeguarding">Safeguarding</a></body></html>');
 const policies = page(fixture('policies.html'), 'https://school.example/policies');
 const safeguarding = page(fixture('safeguarding.html'), 'https://school.example/safeguarding');
-const site = (over = {}) => ctxOf([home, policies, safeguarding], over);
+const BEH = 'https://school.example/policies/behaviour-policy-2023-24.pdf';
+const SAFE = 'https://school.example/policies/safeguarding-and-child-protection-policy.pdf';
+const opened = {
+  [BEH]: readDoc(BEH, 'Behaviour policy. Our expectations, rewards and sanctions, and how we use detentions and suspensions.'),
+  [SAFE]: readDoc(SAFE, 'Safeguarding and child protection policy. The designated safeguarding lead (DSL) follows Keeping children safe in education.')
+};
+const site = (over = {}) => ctxOf([home, policies, safeguarding], { documents: opened, ...over });
 
 describe('published checks', () => {
   it('finds a policy by link text and document', async () => {
@@ -45,8 +51,11 @@ describe('published checks', () => {
     expect(r.summary).toMatch(/not found/);
   });
   it('fails when a document does not open', async () => {
-    const docs = { 'https://school.example/policies/behaviour-policy-2023-24.pdf': { url: 'https://school.example/policies/behaviour-policy-2023-24.pdf', status: 404, contentType: '', lastModified: null, pdfDate: null } };
-    expect((await get('audit.behaviour').run(site({ documents: docs }))).status).toBe('fail');
+    const docs = { [BEH]: { url: BEH, status: 404, contentType: '', lastModified: null, pdfDate: null } };
+    const r = await get('audit.behaviour').run(site({ documents: docs }));
+    expect(r.status).toBe('fail');
+    expect(r.outcome).toBe('not_found');
+    expect(r.summary).toMatch(/only link to it is broken/);
   });
 });
 
@@ -73,26 +82,48 @@ describe('currency checks', () => {
     expect(r.summary).toContain('2024-09-03');
   });
   it('accepts a future review date', async () => {
-    const c = ctxOf([home, page('<html><head><title>Complaints procedure</title></head><body><h1>Complaints</h1><p>Reviewed 14 October 2025. Next review 14 October 2027.</p></body></html>', 'https://school.example/complaints')]);
+    const c = ctxOf([home, page('<html><head><title>Complaints procedure</title></head><body><h1>Complaints</h1><p>Our complaints procedure has an informal stage and a formal stage. Reviewed 14 October 2025. Next review 14 October 2027.</p></body></html>', 'https://school.example/complaints')]);
     expect((await get('audit.complaints.current').run(c)).status).toBe('pass');
   });
   it('uses the PDF date when the page has none', async () => {
     const url = 'https://school.example/policies/safeguarding-and-child-protection-policy.pdf';
     const p = page('<html><head><title>Policies</title></head><body><h1>Policies</h1><a href="/policies/safeguarding-and-child-protection-policy.pdf">Safeguarding policy</a></body></html>', 'https://school.example/p');
-    const fresh = { [url]: { url, status: 200, contentType: 'application/pdf', lastModified: null, pdfDate: '2026-09-10' } };
-    expect((await get('audit.safeguarding.current').run(ctxOf([p], { documents: fresh }))).status).toBe('pass');
-    const old = { [url]: { url, status: 200, contentType: 'application/pdf', lastModified: null, pdfDate: '2024-01-10' } };
+    const body = 'Safeguarding policy. Our designated safeguarding lead deals with every concern.';
+    const fresh = { [url]: readDoc(url, body, { pdfDate: '2026-09-10' }) };
+    const r = await get('audit.safeguarding.current').run(ctxOf([p], { documents: fresh }));
+    expect(r.status).toBe('pass');
+    expect(r.evidence?.date_source).toBe('pdf_meta');
+    const old = { [url]: readDoc(url, body, { pdfDate: '2024-01-10' }) };
     expect((await get('audit.safeguarding.current').run(ctxOf([p], { documents: old }))).status).toBe('fail');
   });
   it('warns when no date can be read', async () => {
-    const p = page('<html><head><title>Charging and remissions</title></head><body><h1>Charging</h1><p>We do not charge.</p></body></html>', 'https://school.example/charging');
-    expect((await get('audit.charging.current').run(ctxOf([p]))).status).toBe('warn');
+    const p = page('<html><head><title>Charging and remissions</title></head><body><h1>Charging</h1><p>We do not charge for activities in school time. Remissions are set out below.</p></body></html>', 'https://school.example/charging');
+    const r = await get('audit.charging.current').run(ctxOf([p]));
+    expect(r.status).toBe('warn');
+    expect(r.evidence?.date_source).toBe('none');
   });
   it('is not applicable without a review period', async () => {
     expect((await get('audit.ethos.current').run(site())).status).toBe('na');
   });
-  it('lists the documents worth fetching', () => {
-    expect(documentCandidates(site(), auditItems)).toContain('https://school.example/policies/behaviour-policy-2023-24.pdf');
+  it('lists the documents worth fetching, but not links to official services', () => {
+    const list = documentCandidates(site(), auditItems);
+    expect(list).toContain(BEH);
+    expect(list.some((u) => u.includes('ofsted.gov.uk'))).toBe(false);
+  });
+  it('opens one document per item first, and no more for an item once it is found', () => {
+    const links = ['behaviour-policy', 'behaviour-policy-2019', 'whistleblowing-policy', 'whistleblowing-procedure', 'charging-policy', 'uniform-policy']
+      .map((n) => `<a href="/docs/${n}.pdf">${n.replace(/-/g, ' ')}</a>`).join('');
+    const pol = page(`<html><head><title>Policies</title></head><body><main><h1>Policies</h1>${links}</main></body></html>`, 'https://school.example/policies');
+    const ctx = ctxOf([home, pol]);
+    const first = nextDocuments(ctx, auditItems, {}, 60);
+    expect(first.filter((u) => u.includes('behaviour')).length).toBe(1);
+    expect(first).toEqual(expect.arrayContaining(['https://school.example/docs/whistleblowing-policy.pdf', 'https://school.example/docs/uniform-policy.pdf']));
+    // Behaviour is found in the first document, so the second round opens the next whistleblowing candidate, not the 2019 copy.
+    const opened = Object.fromEntries(first.map((u) => [u, readDoc(u, u.includes('behaviour') ? 'Behaviour policy. Our behaviour policy sets out rewards and sanctions, exclusions and how we prevent bullying.' : 'Unrelated text about something else entirely, long enough to read. '.repeat(4))]));
+    const second = nextDocuments(ctx, auditItems, opened, 60);
+    expect(second).toContain('https://school.example/docs/whistleblowing-procedure.pdf');
+    expect(second.some((u) => u.includes('behaviour'))).toBe(false);
+    expect(nextDocuments(ctx, auditItems, {}, 2)).toHaveLength(2);
   });
 });
 

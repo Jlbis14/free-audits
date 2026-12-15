@@ -7,7 +7,7 @@ import { https } from '../../src/checks/seo/https';
 import { imageAlt } from '../../src/checks/seo/image-alt';
 import { metaDescription } from '../../src/checks/seo/meta-description';
 import { metaDuplicates } from '../../src/checks/seo/meta-duplicates';
-import { openGraph } from '../../src/checks/seo/open-graph';
+import { ogDescription, ogImage, ogTitle } from '../../src/checks/seo/open-graph';
 import { robotsMeta } from '../../src/checks/seo/robots-meta';
 import { robotsTxt } from '../../src/checks/seo/robots-txt';
 import { sitemap } from '../../src/checks/seo/sitemap';
@@ -32,7 +32,9 @@ describe('page level checks', () => {
     ['h1', h1],
     ['heading order', headingOrder],
     ['canonical', canonical],
-    ['open graph', openGraph],
+    ['og:image', ogImage],
+    ['og:title', ogTitle],
+    ['og:description', ogDescription],
     ['twitter card', twitterCard],
     ['viewport', viewport],
     ['image alt', imageAlt]
@@ -40,13 +42,15 @@ describe('page level checks', () => {
     expect((await check.run(good)).status).toBe('pass');
   });
 
+  // The bad page is the only page, so it is the home page. A tag that is there but poor (a 2 character title, two H1s) warns;
+  // a tag the home page lacks fails (brief P0.1).
   it.each([
-    ['title', title, 'fail'],
+    ['title', title, 'warn'],
     ['meta description', metaDescription, 'fail'],
-    ['h1', h1, 'fail'],
+    ['h1', h1, 'warn'],
     ['heading order', headingOrder, 'fail'],
     ['canonical', canonical, 'fail'],
-    ['open graph', openGraph, 'fail'],
+    ['og:image', ogImage, 'fail'],
     ['twitter card', twitterCard, 'fail'],
     ['viewport', viewport, 'fail'],
     ['image alt', imageAlt, 'fail']
@@ -55,6 +59,34 @@ describe('page level checks', () => {
     expect(r.status).toBe(status);
     expect(r.urls?.[0]?.url).toBe('https://school.example/bad');
     expect(r.fix).toBeTruthy();
+  });
+
+  it('reports og:image on the home page and across key pages separately (brief P0.1 acceptance)', async () => {
+    const withImage = (u: string) => page('<html><head><meta property="og:image" content="https://school.example/a.jpg"></head><body><h1>x</h1></body></html>', u);
+    const without = (u: string) => page('<html><head></head><body><h1>x</h1></body></html>', u);
+    const pages = [withImage('https://school.example/'), withImage('https://school.example/a'), without('https://school.example/b'), without('https://school.example/c')];
+    const r = await ogImage.run(ctxOf(pages));
+    expect(r.metrics).toEqual({ home_present: true, pages_checked: 4, pages_present: 2, rate_all_pages: 0.5 });
+    expect(r.status).toBe('warn');
+    expect(r.home_value).toBe('https://school.example/a.jpg');
+    // Missing on the home page fails, even when other pages have it.
+    const r2 = await ogImage.run(ctxOf([without('https://school.example/'), withImage('https://school.example/a')]));
+    expect(r2.status).toBe('fail');
+    expect(r2.metrics?.home_present).toBe(false);
+    // On the home page and on at least 90% of pages passes.
+    expect((await ogImage.run(ctxOf([withImage('https://school.example/'), withImage('https://school.example/a')]))).status).toBe('pass');
+  });
+
+  it('ignores H1s in menus, hidden panels and mobile copies (brief P2)', async () => {
+    const home = page(`<html><body>
+      <nav><h1>Home</h1></nav>
+      <div class="mobile-menu"><h1>Creating the best</h1></div>
+      <header><h1>Creating the best</h1></header>
+      <div aria-hidden="true"><h1>Old banner</h1></div>
+      <main><h2>Welcome</h2></main></body></html>`);
+    expect(home.h1).toEqual(['Creating the best']);
+    expect(home.h1All?.length).toBe(4);
+    expect((await h1.run(ctxOf([home]))).status).toBe('pass');
   });
 
   it('treats an empty alt as decorative', () => {

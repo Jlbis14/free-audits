@@ -99,11 +99,23 @@ const SEO: Record<string, Plain> = {
     why: 'Google can show them neatly in search results and on maps.',
     todo: 'Ask your website provider to add school details (schema) to the home page.'
   },
-  'seo.open-graph': {
-    name: 'Previews on Facebook and WhatsApp',
-    what: 'The picture and title that appear when someone shares a link.',
-    why: 'A good preview gets more clicks when parents share your news.',
-    todo: 'Set a sharing picture and title for each page. Many editors have a "social" tab for this.'
+  'seo.og-image': {
+    name: 'Sharing picture on Facebook and WhatsApp',
+    what: 'The picture that appears when someone shares a link to your site.',
+    why: 'Without it, shared links show no picture, and parents are less likely to tap them.',
+    todo: 'Set a sharing picture for the home page first, then for each page. Many editors have a "social" tab for this.'
+  },
+  'seo.og-title': {
+    name: 'Sharing title',
+    what: 'The title that appears when someone shares a link.',
+    why: 'A clear title tells people what they are about to open.',
+    todo: 'Set a sharing title for each page, usually in the same "social" settings as the picture.'
+  },
+  'seo.og-description': {
+    name: 'Sharing description',
+    what: 'The short summary that appears under a shared link.',
+    why: 'It tells people why the page is worth opening.',
+    todo: 'Write a one-line summary for each page in the "social" settings.'
   },
   'seo.twitter-card': {
     name: 'Previews on X',
@@ -129,6 +141,12 @@ const SEO: Record<string, Plain> = {
     why: 'UK law requires consent before most cookies are set.',
     todo: 'Add a cookie message with Accept and Reject buttons. Most website systems have a plugin for this.'
   },
+  'audit.broken-policy-links': {
+    name: 'Links to policies that do not open',
+    what: 'Links to policies or required pages that lead nowhere.',
+    why: 'Parents and inspectors who follow an old link think the policy is missing.',
+    todo: 'Update or remove each link listed, usually old copies of a policy.'
+  },
   'audit.accessibility': {
     name: 'Easy to use for disabled visitors',
     what: 'An automatic test of common problems such as low contrast text or unlabelled buttons.',
@@ -137,11 +155,34 @@ const SEO: Record<string, Plain> = {
   }
 };
 
+const SOCIAL_NAMES: Record<string, string> = { youtube: 'YouTube', facebook: 'Facebook', x: 'X (Twitter)', instagram: 'Instagram', linkedin: 'LinkedIn', tiktok: 'TikTok' };
+
+function socialPlain(checkId: string): Plain | null {
+  const m = /^social\.([a-z]+)\.(channel|page|profile|embed)$/.exec(checkId);
+  const name = m && SOCIAL_NAMES[m[1]];
+  if (!m || !name) return null;
+  if (m[2] === 'embed') {
+    return {
+      name: `${name} posts or videos on your site`,
+      what: `Whether your pages show ${name} posts or videos.`,
+      why: 'This is for information only. It does not count towards the score.',
+      todo: 'Nothing to do.'
+    };
+  }
+  return {
+    name: `Link to your ${name} ${m[2]}`,
+    what: `Whether your header or footer links to the school's own ${name} ${m[2]}. A shared video or a share button does not count.`,
+    why: 'Parents look for your social accounts from the website. This does not count towards the score.',
+    todo: `If the school has a ${name} ${m[2]}, add a link to it in the footer.`
+  };
+}
+
 const ITEM_WHY = 'Schools must publish this on their website. Ofsted and parents look for it.';
 
 /** Plain wording for any check, including the statutory items from config. */
 export function plainFor(checkId: string): Plain | null {
   if (SEO[checkId]) return SEO[checkId];
+  if (checkId.startsWith('social.')) return socialPlain(checkId);
   const m = /^audit\.([a-z0-9-]+)(\.current)?$/.exec(checkId);
   const item = m && auditItems.find((i) => i.id === m[1]);
   if (!item) return null;

@@ -7,9 +7,12 @@ export interface RobotsRules {
   disallow: string[];
 }
 
-export const BOT_TOKEN = 'schoolauditbot';
+/** Our product token, and the one used before version 2, so rules written for either are obeyed. */
+export const BOT_TOKEN = 'schoolwebsiteaudit';
+export const BOT_TOKENS = [BOT_TOKEN, 'schoolauditbot'];
 
-export function parseRobots(text: string, token: string = BOT_TOKEN): RobotsRules {
+export function parseRobots(text: string, tokens: string | string[] = BOT_TOKENS): RobotsRules {
+  const mineTokens = (Array.isArray(tokens) ? tokens : [tokens]).map((t) => t.toLowerCase());
   const groups: { agents: string[]; allow: string[]; disallow: string[] }[] = [];
   let current: (typeof groups)[number] | null = null;
   let lastWasAgent = false;
@@ -33,7 +36,7 @@ export function parseRobots(text: string, token: string = BOT_TOKEN): RobotsRule
     if (key === 'allow' && value) current.allow.push(value);
     if (key === 'disallow' && value) current.disallow.push(value);
   }
-  const mine = groups.filter((g) => g.agents.some((a) => a !== '*' && token.includes(a)));
+  const mine = groups.filter((g) => g.agents.some((a) => a !== '*' && a !== '' && mineTokens.some((t) => t.includes(a.replace(/\/.*$/, '')))));
   const chosen = mine.length ? mine : groups.filter((g) => g.agents.includes('*'));
   return { allow: chosen.flatMap((g) => g.allow), disallow: chosen.flatMap((g) => g.disallow) };
 }

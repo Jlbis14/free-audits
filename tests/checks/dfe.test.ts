@@ -16,7 +16,7 @@ const home = page(
 );
 const send = page('<html><head><title>SEND</title></head><body><main><h1>SEND</h1><p>Our SENCO is Mrs A Smith.</p></main></body></html>', 'https://school.example/send');
 const day = page('<html><head><title>Our day</title></head><body><main><h1>Timetable</h1><p>Pupils are in school for 32.5 hours per week.</p></main></body></html>', 'https://school.example/day');
-const uniform = page('<html><head><title>Uniform</title></head><body><h1>Uniform</h1></body></html>', 'https://school.example/uniform');
+const uniform = page('<html><head><title>Uniform</title></head><body><h1>Uniform</h1><p>Navy jumper and white polo shirt, from our supplier or any shop.</p></body></html>', 'https://school.example/uniform');
 
 async function run(sector: 'maintained' | 'academy' | 'all') {
   const ctx = ctxOf([home, send, day, uniform], school(sector));

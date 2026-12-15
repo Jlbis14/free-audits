@@ -1986,7 +1986,7 @@ var require_lib4 = __commonJS({
       "track",
       "wbr"
     ]);
-    function render(node, options) {
+    function render2(node, options) {
       if (options === void 0) {
         options = {};
       }
@@ -1997,12 +1997,12 @@ var require_lib4 = __commonJS({
       }
       return output;
     }
-    exports.render = render;
-    exports.default = render;
+    exports.render = render2;
+    exports.default = render2;
     function renderNode(node, options) {
       switch (node.type) {
         case ElementType.Root:
-          return render(node.children, options);
+          return render2(node.children, options);
         // @ts-expect-error We don't use `Doctype` yet
         case ElementType.Doctype:
         case ElementType.Directive:
@@ -2060,7 +2060,7 @@ var require_lib4 = __commonJS({
       } else {
         tag += ">";
         if (elem.children.length > 0) {
-          tag += render(elem.children, opts);
+          tag += render2(elem.children, opts);
         }
         if (opts.xmlMode || !singleTag.has(elem.name)) {
           tag += "</".concat(elem.name, ">");
@@ -2712,8 +2712,8 @@ var require_feeds = __commonJS({
       "height",
       "width"
     ];
-    function getMediaElements(where) {
-      return (0, legacy_js_1.getElementsByTagName)("media:content", where).map(function(elem) {
+    function getMediaElements(where2) {
+      return (0, legacy_js_1.getElementsByTagName)("media:content", where2).map(function(elem) {
         var attribs = elem.attribs;
         var media = {
           medium: attribs["medium"],
@@ -2740,17 +2740,17 @@ var require_feeds = __commonJS({
     function getOneElement(tagName, node) {
       return (0, legacy_js_1.getElementsByTagName)(tagName, node, true, 1)[0];
     }
-    function fetch2(tagName, where, recurse) {
+    function fetch2(tagName, where2, recurse) {
       if (recurse === void 0) {
         recurse = false;
       }
-      return (0, stringify_js_1.textContent)((0, legacy_js_1.getElementsByTagName)(tagName, where, recurse, 1)).trim();
+      return (0, stringify_js_1.textContent)((0, legacy_js_1.getElementsByTagName)(tagName, where2, recurse, 1)).trim();
     }
-    function addConditionally(obj, prop, tagName, where, recurse) {
+    function addConditionally(obj, prop, tagName, where2, recurse) {
       if (recurse === void 0) {
         recurse = false;
       }
-      var val = fetch2(tagName, where, recurse);
+      var val = fetch2(tagName, where2, recurse);
       if (val)
         obj[prop] = val;
     }
@@ -4130,12 +4130,12 @@ var require_subselects = __commonJS({
           // Used as a placeholder. Will be replaced with the actual element.
           [exports.PLACEHOLDER_ELEMENT]
         ) : void 0;
-        var compiled = compileToken(subselect, opts, context);
-        if (compiled === boolbase_1.default.falseFunc)
+        var compiled2 = compileToken(subselect, opts, context);
+        if (compiled2 === boolbase_1.default.falseFunc)
           return boolbase_1.default.falseFunc;
-        var hasElement = ensureIsTag(compiled, adapter);
-        if (context && compiled !== boolbase_1.default.trueFunc) {
-          var _a = compiled.shouldTestNextSiblings, shouldTestNextSiblings_1 = _a === void 0 ? false : _a;
+        var hasElement = ensureIsTag(compiled2, adapter);
+        if (context && compiled2 !== boolbase_1.default.trueFunc) {
+          var _a = compiled2.shouldTestNextSiblings, shouldTestNextSiblings_1 = _a === void 0 ? false : _a;
           return function(elem) {
             if (!next(elem))
               return false;
@@ -5391,7 +5391,7 @@ var require_html = __commonJS({
         };
         HTMLElement2.prototype.getElementsByTagName = function(tagName) {
           var upperCasedTagName = tagName.toUpperCase();
-          var re = [];
+          var re2 = [];
           var stack = [];
           var currentNodeReference = this;
           var index = 0;
@@ -5407,7 +5407,7 @@ var require_html = __commonJS({
             }
             if (child.nodeType === type_1.default.ELEMENT_NODE) {
               if (tagName === "*" || child.tagName === upperCasedTagName)
-                re.push(child);
+                re2.push(child);
               if (child.childNodes.length > 0) {
                 stack.push(index);
                 currentNodeReference = child;
@@ -5415,7 +5415,7 @@ var require_html = __commonJS({
               }
             }
           }
-          return re;
+          return re2;
         };
         HTMLElement2.prototype.getElementById = function(id) {
           var stack = [];
@@ -5562,9 +5562,9 @@ var require_html = __commonJS({
             }
             var attrs = {};
             if (this.rawAttrs) {
-              var re = /([a-zA-Z()[\]#@$.?:][a-zA-Z0-9-_:()[\]#]*)(?:\s*=\s*((?:'[^']*')|(?:"[^"]*")|\S+))?/g;
+              var re2 = /([a-zA-Z()[\]#@$.?:][a-zA-Z0-9-_:()[\]#]*)(?:\s*=\s*((?:'[^']*')|(?:"[^"]*")|\S+))?/g;
               var match = void 0;
-              while (match = re.exec(this.rawAttrs)) {
+              while (match = re2.exec(this.rawAttrs)) {
                 var key = match[1];
                 var val = match[2] || null;
                 if (val && (val[0] === "'" || val[0] === '"'))
@@ -5646,34 +5646,34 @@ var require_html = __commonJS({
           }).join(" ");
           return this;
         };
-        HTMLElement2.prototype.insertAdjacentHTML = function(where, html3) {
+        HTMLElement2.prototype.insertAdjacentHTML = function(where2, html3) {
           var _a, _b, _c;
           var _this = this;
           if (arguments.length < 2) {
             throw new Error("2 arguments required");
           }
           var p = parse3(html3, this._parseOptions);
-          if (where === "afterend") {
+          if (where2 === "afterend") {
             var idx = this.parentNode.childNodes.findIndex(function(child) {
               return child === _this;
             });
             resetParent(p.childNodes, this.parentNode);
             (_a = this.parentNode.childNodes).splice.apply(_a, __spreadArray([idx + 1, 0], p.childNodes, false));
-          } else if (where === "afterbegin") {
+          } else if (where2 === "afterbegin") {
             resetParent(p.childNodes, this);
             (_b = this.childNodes).unshift.apply(_b, p.childNodes);
-          } else if (where === "beforeend") {
+          } else if (where2 === "beforeend") {
             p.childNodes.forEach(function(n) {
               _this.appendChild(n);
             });
-          } else if (where === "beforebegin") {
+          } else if (where2 === "beforebegin") {
             var idx = this.parentNode.childNodes.findIndex(function(child) {
               return child === _this;
             });
             resetParent(p.childNodes, this.parentNode);
             (_c = this.parentNode.childNodes).splice.apply(_c, __spreadArray([idx, 0], p.childNodes, false));
           } else {
-            throw new Error("The value provided ('".concat(where, "') is not one of 'beforebegin', 'afterbegin', 'beforeend', or 'afterend'"));
+            throw new Error("The value provided ('".concat(where2, "') is not one of 'beforebegin', 'afterbegin', 'beforeend', or 'afterend'"));
           }
           return this;
         };
@@ -6147,6 +6147,9 @@ CREATE TABLE scores (
 );
 `;
 
+// migrations/0002_national.sql
+var national_default = "-- Engine v2: every result is traceable to a school (URN), an engine version and a check version.\n\n-- Schools from GIAS. urn is NULL for schools added by hand.\nALTER TABLE schools ADD COLUMN urn INTEGER;\nALTER TABLE schools ADD COLUMN la_code TEXT NOT NULL DEFAULT '';\nALTER TABLE schools ADD COLUMN type TEXT NOT NULL DEFAULT '';\nALTER TABLE schools ADD COLUMN trust_uid TEXT NOT NULL DEFAULT '';\n-- The trust's own website, where trust-wide policies may live.\nALTER TABLE schools ADD COLUMN trust_url TEXT NOT NULL DEFAULT '';\n-- 'maintained', 'academy' or 'all' (not known).\nALTER TABLE schools ADD COLUMN sector TEXT NOT NULL DEFAULT 'all';\n-- The website exactly as GIAS gives it, before it was cleaned up.\nALTER TABLE schools ADD COLUMN gias_website TEXT NOT NULL DEFAULT '';\n-- Several URNs on one website (federations, trusts): audited once, results attached to each.\nALTER TABLE schools ADD COLUMN shared_site INTEGER NOT NULL DEFAULT 0;\nCREATE UNIQUE INDEX idx_schools_owner_urn ON schools(owner_id, urn) WHERE urn IS NOT NULL;\n\n-- One national (or county) run is one batch.\nCREATE TABLE batches (\n  id TEXT PRIMARY KEY,\n  label TEXT NOT NULL DEFAULT '',\n  created_at TEXT NOT NULL DEFAULT (datetime('now')),\n  engine_version TEXT NOT NULL DEFAULT '',\n  gias_extract_date TEXT NOT NULL DEFAULT '',\n  random_seed TEXT NOT NULL DEFAULT '',\n  note TEXT NOT NULL DEFAULT ''\n);\n\nALTER TABLE runs ADD COLUMN engine_version TEXT NOT NULL DEFAULT '';\nALTER TABLE runs ADD COLUMN batch_id TEXT;\n-- ok, redirect_offsite, dns_fail, tls_error, timeout, connect_error, http_4xx, http_5xx, blocked,\n-- robots_disallow, robots_unreachable, parked, no_website, opted_out. Empty until classified.\nALTER TABLE runs ADD COLUMN reach_status TEXT NOT NULL DEFAULT '';\n-- JSON: every attempt with its HTTP code, error text and final address.\nALTER TABLE runs ADD COLUMN reach_evidence TEXT NOT NULL DEFAULT '';\nALTER TABLE runs ADD COLUMN pages_attempted INTEGER NOT NULL DEFAULT 0;\nALTER TABLE runs ADD COLUMN pages_ok INTEGER NOT NULL DEFAULT 0;\nALTER TABLE runs ADD COLUMN pages_failed INTEGER NOT NULL DEFAULT 0;\nALTER TABLE runs ADD COLUMN user_agent TEXT NOT NULL DEFAULT '';\n-- SHA-256 of the sorted list of page addresses, so two runs can be compared.\nALTER TABLE runs ADD COLUMN page_list_hash TEXT NOT NULL DEFAULT '';\n-- JSON: which key page slots were filled, and which were not found.\nALTER TABLE runs ADD COLUMN key_pages TEXT NOT NULL DEFAULT '';\n-- Builder or CMS detected on the home page.\nALTER TABLE runs ADD COLUMN builder TEXT NOT NULL DEFAULT '';\nCREATE INDEX idx_runs_batch ON runs(batch_id);\n\nALTER TABLE pages ADD COLUMN fetch_error TEXT NOT NULL DEFAULT '';\n-- Which key page slot the page fills, for example 'home' or 'policies'.\nALTER TABLE pages ADD COLUMN slot TEXT NOT NULL DEFAULT '';\nCREATE INDEX idx_pages_run_url ON pages(run_id, url);\n\nALTER TABLE results ADD COLUMN check_version INTEGER NOT NULL DEFAULT 1;\n-- found, not_found, not_determined or partial for statutory items, empty for other checks.\nALTER TABLE results ADD COLUMN outcome TEXT NOT NULL DEFAULT '';\nALTER TABLE results ADD COLUMN confidence TEXT NOT NULL DEFAULT '';\n-- school, trust, la, gov or other.\nALTER TABLE results ADD COLUMN found_on TEXT NOT NULL DEFAULT '';\nALTER TABLE results ADD COLUMN evidence TEXT NOT NULL DEFAULT '';\n-- Page level checks: the home page value and the share of key pages that have it.\nALTER TABLE results ADD COLUMN home_value TEXT;\nALTER TABLE results ADD COLUMN pages_checked INTEGER;\nALTER TABLE results ADD COLUMN pages_present INTEGER;\nALTER TABLE results ADD COLUMN rate_all_pages REAL;\n-- 0 for checks that never count towards the score (social presence, optional heavy checks).\nALTER TABLE results ADD COLUMN scored INTEGER NOT NULL DEFAULT 1;\nCREATE INDEX idx_results_check ON results(check_id, status);\n\n-- Hand verification of a random sample after every batch (brief P1.5).\nCREATE TABLE verification (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  batch_id TEXT NOT NULL,\n  urn INTEGER,\n  run_id INTEGER,\n  check_id TEXT NOT NULL,\n  engine_status TEXT NOT NULL,\n  hand_status TEXT NOT NULL DEFAULT '',\n  reviewer TEXT NOT NULL DEFAULT '',\n  note TEXT NOT NULL DEFAULT '',\n  checked_at TEXT\n);\nCREATE INDEX idx_verification_batch ON verification(batch_id, check_id);\n\n-- Sites that asked not to be audited. Matched on host, without www.\nCREATE TABLE opt_out (\n  host TEXT PRIMARY KEY,\n  note TEXT NOT NULL DEFAULT '',\n  created_at TEXT NOT NULL DEFAULT (datetime('now'))\n);\n";
+
 // src/api/auth.ts
 var b64 = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 var json = (s) => JSON.parse(new TextDecoder().decode(b64(s)));
@@ -6268,8 +6271,29 @@ var cell = (v) => {
 };
 var toCsv = (rows) => rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
 function resultsCsv(school, runId, results) {
-  const head = ["school", "run", "check", "module", "category", "title", "severity", "status", "summary", "fix", "urls"];
-  const body = results.map((r) => [school, runId, r.check_id, r.module, r.category, r.title, r.severity, r.status, r.summary, r.fix, JSON.parse(r.urls).map((u) => u.url).join(" ")]);
+  const head = ["school", "run", "check", "check_version", "module", "category", "title", "severity", "status", "outcome", "confidence", "found_on", "home_value", "pages_checked", "pages_present", "rate_all_pages", "scored", "summary", "fix", "urls"];
+  const body = results.map((r) => [
+    school,
+    runId,
+    r.check_id,
+    r.check_version ?? 1,
+    r.module,
+    r.category,
+    r.title,
+    r.severity,
+    r.status,
+    r.outcome ?? "",
+    r.confidence ?? "",
+    r.found_on ?? "",
+    r.home_value ?? "",
+    r.pages_checked ?? "",
+    r.pages_present ?? "",
+    r.rate_all_pages ?? "",
+    r.scored ?? 1,
+    r.summary,
+    r.fix,
+    JSON.parse(r.urls).map((u) => u.url).join(" ")
+  ]);
   return toCsv([head, ...body]);
 }
 function checklistCsv(school, runId, rows) {
@@ -6326,6 +6350,17 @@ var audit_items_default = [
       "how to apply",
       "oversubscription"
     ],
+    content: [
+      "admission",
+      "arrangements|oversubscription|published admission number|\\bPAN\\b|in-?year|how to apply|application"
+    ],
+    negative: [
+      "admissions? (news|open evening)",
+      "sixth form admissions? (open|event)"
+    ],
+    allowOn: [
+      "la"
+    ],
     dfe: {
       maintained: "must",
       academy: "must"
@@ -6338,9 +6373,17 @@ var audit_items_default = [
     severity: "critical",
     maxAgeMonths: 12,
     keywords: [
-      "behaviou?r (policy|for learning|principles)",
-      "behaviou?r and (discipline|conduct)",
-      "anti-?bullying"
+      "behaviou?r( (policy|for learning|principles|management|and (discipline|conduct|relationships)))?",
+      "positive relationships policy",
+      "relationships and behaviour"
+    ],
+    content: [
+      "behaviou?r",
+      "sanction|reward|consequence|detention|suspension|exclusion|expectations|de-?escalat|restorative"
+    ],
+    negative: [
+      "^(?!.*behaviou?r).*anti-?bullying",
+      "bullying policy"
     ],
     dfe: {
       maintained: "must",
@@ -6359,6 +6402,16 @@ var audit_items_default = [
     keywords: [
       "careers?( programme| strategy| education)?",
       "gatsby"
+    ],
+    content: [
+      "careers?",
+      "gatsby|careers (leader|lead|adviser|advisor|programme|education|guidance)|work experience|destinations|apprenticeship"
+    ],
+    negative: [
+      "vacanc(y|ies)",
+      "jobs",
+      "work for us",
+      "recruitment"
     ],
     dfe: {
       maintained: "must",
@@ -6379,6 +6432,9 @@ var audit_items_default = [
       "baker clause",
       "access for (education and training|technical education|apprenticeship) providers"
     ],
+    content: [
+      "provider access|baker clause|(education|training|apprenticeship) providers?|technical education"
+    ],
     dfe: {
       maintained: "must",
       academy: "must"
@@ -6394,6 +6450,10 @@ var audit_items_default = [
       "charging",
       "remissions?"
     ],
+    content: [
+      "charg(e|es|ing)",
+      "remission|voluntary contribution|free of charge|board and lodging|optional extras"
+    ],
     dfe: {
       maintained: "must",
       academy: "should"
@@ -6407,6 +6467,18 @@ var audit_items_default = [
     maxAgeMonths: 24,
     keywords: [
       "complaints?"
+    ],
+    content: [
+      "complain",
+      "stage (1|one|2|two|3|three)|informal|formal|panel|governors?|trustees?|appeal|procedure"
+    ],
+    negative: [
+      "exams?( and assessment)? complaints?",
+      "examinations? complaints?",
+      "complaints? (about|regarding|relating to) exam",
+      "internal appeals",
+      "enquiries about results",
+      "jcq"
     ],
     dfe: {
       maintained: "must",
@@ -6425,6 +6497,9 @@ var audit_items_default = [
     keywords: [
       "whistle-?blowing"
     ],
+    content: [
+      "whistle-?blow|public interest disclosure|protected disclosure|raising concerns"
+    ],
     dfe: {
       academy: "must"
     },
@@ -6436,11 +6511,20 @@ var audit_items_default = [
     severity: "high",
     maxAgeMonths: null,
     keywords: [
-      "senco"
+      "sen(d)?co",
+      "sen(d)? (co-?ordinator|information|report)",
+      "special educational needs",
+      "inclusion",
+      "local offer",
+      "send"
     ],
     textKeywords: [
-      "senco",
-      "special educational needs (and disabilit(y|ies) )?co-?ordinator"
+      "sen(d)?co",
+      "sen(d)? co-?ordinator",
+      "special educational needs (and disabilit(y|ies) )?co-?ordinator",
+      "inclusion (lead|leader|manager|co-?ordinator)",
+      "head of (send|sen|inclusion)",
+      "director of inclusion"
     ],
     dfe: {
       maintained: "must",
@@ -6455,6 +6539,13 @@ var audit_items_default = [
     maxAgeMonths: 12,
     keywords: [
       "curriculum"
+    ],
+    content: [
+      "curriculum",
+      "subjects?|key stage|intent|implementation|year \\d|ks[1-5]|eyfs|sequenc"
+    ],
+    negative: [
+      "^curriculum vitae"
     ],
     dfe: {
       maintained: "must",
@@ -6479,6 +6570,9 @@ var audit_items_default = [
       "phonics",
       "reading schemes?"
     ],
+    content: [
+      "phonics|reading scheme|early reading|read write inc|little wandle|letters and sounds|essential letters|floppy|bug club"
+    ],
     dfe: {
       maintained: "must",
       academy: "should"
@@ -6500,6 +6594,9 @@ var audit_items_default = [
       "options (booklet|evening|process|information)",
       "year 9 options"
     ],
+    content: [
+      "gcse|key stage 4|ks4|options|btec|vocational|tech award"
+    ],
     dfe: {
       maintained: "must",
       academy: "should"
@@ -6519,6 +6616,10 @@ var audit_items_default = [
       "right to withdraw",
       "withdraw\\w* (\\w+ ){0,5}from (\\w+ ){0,4}(religious education|re)"
     ],
+    content: [
+      "withdraw",
+      "religious education|\\bRE\\b|collective worship"
+    ],
     dfe: {
       maintained: "must",
       academy: "should"
@@ -6537,6 +6638,10 @@ var audit_items_default = [
     textKeywords: [
       "music development plan"
     ],
+    content: [
+      "music",
+      "plan|development|summary|curriculum|co-curricular|enrichment"
+    ],
     dfe: {
       maintained: "should",
       academy: "should"
@@ -6553,6 +6658,10 @@ var audit_items_default = [
       "\\brse\\b",
       "pshe"
     ],
+    content: [
+      "relationships",
+      "sex education|health education|rshe|pshe|puberty"
+    ],
     dfe: {
       maintained: "must",
       academy: "must",
@@ -6566,8 +6675,17 @@ var audit_items_default = [
     severity: "high",
     maxAgeMonths: 36,
     keywords: [
-      "accessibility plan",
-      "accessibility policy"
+      "access(ibility)? (plan|policy|strategy)",
+      "school access plan",
+      "single equalit(y|ies).{0,40}access(ibility)?"
+    ],
+    content: [
+      "access(ibility|ible)?",
+      "disab|physical environment|curriculum|plan"
+    ],
+    negative: [
+      "accessibility statement",
+      "website accessibility"
     ],
     dfe: {
       maintained: "must",
@@ -6585,6 +6703,9 @@ var audit_items_default = [
       "our values",
       "vision and values",
       "mission"
+    ],
+    content: [
+      "values|ethos|vision|mission|aims"
     ],
     dfe: {
       maintained: "should",
@@ -6607,6 +6728,9 @@ var audit_items_default = [
       "\xA3 ?100,?000",
       "\xA3100k"
     ],
+    content: [
+      "\xA3 ?100,?000|\xA3100k|100,000"
+    ],
     dfe: {
       maintained: "must",
       academy: "must"
@@ -6624,6 +6748,9 @@ var audit_items_default = [
     keywords: [
       "financial benchmarking",
       "benchmarking (service|tool|website)"
+    ],
+    allowOn: [
+      "gov"
     ],
     linkHosts: [
       "financial-benchmarking-and-insights-tool.education.gov.uk",
@@ -6647,6 +6774,17 @@ var audit_items_default = [
       "(audited|financial) (accounts|statements)",
       "report (and|&) accounts"
     ],
+    content: [
+      "annual report|financial statements|accounts",
+      "trustees?|statement of financial activities|balance sheet|auditor|governance statement|income|expenditure"
+    ],
+    negative: [
+      "bulletin",
+      "newsletter"
+    ],
+    allowOn: [
+      "gov"
+    ],
     linkHosts: [
       "schools-financial-benchmarking.service.gov.uk",
       "financial-benchmarking-and-insights-tool.education.gov.uk"
@@ -6666,6 +6804,13 @@ var audit_items_default = [
       "trustees?",
       "governors?",
       "local governing"
+    ],
+    content: [
+      "governors?|trustees?|governing (body|board)|local (governing|academy) (body|board|committee)"
+    ],
+    negative: [
+      "^governance (news|vacanc)",
+      "governor vacanc"
     ],
     dfe: {
       maintained: "must",
@@ -6687,6 +6832,9 @@ var audit_items_default = [
       "funding agreements?",
       "members (and|&) trustees"
     ],
+    content: [
+      "articles of association|funding agreement|memorandum|company (number|limited by guarantee)"
+    ],
     dfe: {
       academy: "must"
     },
@@ -6701,6 +6849,10 @@ var audit_items_default = [
       "(register|declarations?) of (business |pecuniary )?interests?",
       "(business|pecuniary) interests"
     ],
+    content: [
+      "interest",
+      "governor|trustee|member|business|pecuniary|declar|appointed"
+    ],
     dfe: {
       maintained: "should",
       academy: "must"
@@ -6714,6 +6866,13 @@ var audit_items_default = [
     maxAgeMonths: null,
     keywords: [
       "ofsted"
+    ],
+    content: [
+      "ofsted",
+      "report|inspection|judgement|grade|rating|outstanding|good|requires improvement"
+    ],
+    allowOn: [
+      "gov"
     ],
     linkHosts: [
       "reports.ofsted.gov.uk",
@@ -6732,6 +6891,13 @@ var audit_items_default = [
     maxAgeMonths: 12,
     keywords: [
       "gender pay( gap)?"
+    ],
+    content: [
+      "gender pay|pay gap",
+      "mean|median|quartile|bonus"
+    ],
+    allowOn: [
+      "gov"
     ],
     linkHosts: [
       "gender-pay-gap.service.gov.uk"
@@ -6755,6 +6921,10 @@ var audit_items_default = [
       "(pe|sports?) (and sports? )?premium",
       "primary pe"
     ],
+    content: [
+      "sports? premium|pe (and|&) sports?|primary pe",
+      "spend|allocation|\xA3|impact|swimming|funding"
+    ],
     dfe: {
       maintained: "must",
       academy: "must"
@@ -6776,6 +6946,10 @@ var audit_items_default = [
       "25 ?(metres|meters|m)",
       "self-?rescue"
     ],
+    content: [
+      "swim",
+      "25 ?(metres|meters|m)|self-?rescue|strokes|%"
+    ],
     dfe: {
       maintained: "must",
       academy: "must"
@@ -6788,8 +6962,16 @@ var audit_items_default = [
     severity: "medium",
     maxAgeMonths: 48,
     keywords: [
-      "equality (objectives|information|policy|duty)",
-      "public sector equality"
+      "equalit(y|ies)( (and (diversity|inclusion)|objectives|information|policy|duty|analysis|scheme|statement|plan))?",
+      "public sector equality",
+      "single equalit(y|ies)",
+      "equality,? diversity (and|&) inclusion",
+      "\\bedi\\b( policy)?",
+      "diversity (and|&) inclusion"
+    ],
+    content: [
+      "equalit",
+      "objective|public sector equality duty|\\bPSED\\b|equality act( 2010)?|protected characteristic"
     ],
     dfe: {
       maintained: "must",
@@ -6805,6 +6987,10 @@ var audit_items_default = [
     keywords: [
       "pupil premium"
     ],
+    content: [
+      "pupil premium",
+      "strategy|disadvantaged|allocation|funding|spend|barriers|outcomes"
+    ],
     dfe: {
       maintained: "must",
       academy: "must"
@@ -6819,6 +7005,9 @@ var audit_items_default = [
     keywords: [
       "remote (education|learning)",
       "online learning (offer|provision)"
+    ],
+    content: [
+      "remote (education|learning)|online learning|home learning"
     ],
     dfe: {
       maintained: "should",
@@ -6841,6 +7030,9 @@ var audit_items_default = [
       "\\d{2}(\\.\\d+)? hours (per|a|each) week",
       "hours (per|a|each) week"
     ],
+    content: [
+      "\\d{1,2}[:.]\\d{2}|\\d{1,2} ?(am|pm)|hours"
+    ],
     dfe: {
       maintained: "should",
       academy: "should"
@@ -6854,6 +7046,10 @@ var audit_items_default = [
     maxAgeMonths: null,
     keywords: [
       "uniform"
+    ],
+    content: [
+      "uniform",
+      "blazer|tie|jumper|skirt|trousers|shoes|polo|sweatshirt|supplier|logo|cost|pe kit|cardigan"
     ],
     dfe: {
       maintained: "should",
@@ -6874,6 +7070,13 @@ var audit_items_default = [
       "special educational needs",
       "local offer"
     ],
+    content: [
+      "special educational needs|\\bsend\\b|\\bsen\\b",
+      "sen(d)?co|provision|support|ehcp|education,? health and care|graduated approach|local offer|information report"
+    ],
+    allowOn: [
+      "la"
+    ],
     dfe: {
       maintained: "must",
       academy: "must"
@@ -6892,6 +7095,12 @@ var audit_items_default = [
       "key stage [0-9]",
       "ks[245] (results|data)",
       "school performance"
+    ],
+    content: [
+      "results|progress 8|attainment 8|key stage|ks2|ks4|gcse|scaled score|expected standard|performance"
+    ],
+    allowOn: [
+      "gov"
     ],
     linkHosts: [
       "compare-school-performance.service.gov.uk",
@@ -6912,6 +7121,9 @@ var audit_items_default = [
       "allerg(y|ies)( safety| awareness)?( policy)?",
       "anaphylaxis"
     ],
+    content: [
+      "allerg|anaphyla"
+    ],
     dfe: {
       maintained: "must",
       academy: "must",
@@ -6926,6 +7138,13 @@ var audit_items_default = [
     maxAgeMonths: 12,
     keywords: [
       "attendance( policy| matters| and punctuality)?"
+    ],
+    content: [
+      "attendance",
+      "absence|punctual|late|authori[sz]ed|leave of absence|penalt|persistent"
+    ],
+    negative: [
+      "attendance (news|award|certificate)"
     ],
     dfe: {
       maintained: "should",
@@ -6942,6 +7161,10 @@ var audit_items_default = [
     keywords: [
       "safeguarding",
       "child protection"
+    ],
+    content: [
+      "safeguard|child protection",
+      "designated safeguarding|\\bDSL\\b|keeping children safe|kcsie|concern|abuse|welfare"
     ],
     dfe: {
       maintained: "should",
@@ -6960,6 +7183,10 @@ var audit_items_default = [
       "data protection",
       "gdpr"
     ],
+    content: [
+      "privacy|personal data|personal information|data protection",
+      "lawful|data controller|your rights|gdpr|retain|retention|processing|collect"
+    ],
     dfe: {
       maintained: "must",
       academy: "must",
@@ -6975,6 +7202,9 @@ var audit_items_default = [
     keywords: [
       "cookies?( policy| notice)?"
     ],
+    content: [
+      "cookie"
+    ],
     fix: "Publish a cookie policy that lists the cookies used and links to the consent settings."
   },
   {
@@ -6987,9 +7217,88 @@ var audit_items_default = [
       "school calendar",
       "school year dates"
     ],
+    content: [
+      "term|half[- ]term|inset|holiday|bank holiday",
+      "(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|\\d{1,2}[/.]\\d{1,2}"
+    ],
+    allowOn: [
+      "la"
+    ],
     fix: "Publish term dates for the current and next academic year."
   }
 ];
+
+// src/crawler/url.ts
+var SKIP_EXT = /\.(pdf|docx?|xlsx?|pptx?|zip|jpe?g|png|gif|webp|svg|ico|mp[34]|mov|avi|css|js|json|xml|txt|woff2?)$/i;
+var TRACKING = /^(utm_|fbclid|gclid|mc_|_ga|replytocom$)/i;
+var JUNK_PATH = /\/(tag|category|author|feed|comments|wp-json|wp-admin|wp-login\.php|xmlrpc\.php|search)(\/|$)|\/page\/\d+\/?$/i;
+var JUNK_QUERY = /^(s|q|search|paged|share|print|format|amp|lang|orderby|order|date|day|week|month|year|view|ical|outlook|tribe-bar-date|eventdisplay)$/i;
+var CALENDAR_PATH = /\/(calendar|events?|diary|whats-on)\/(.*\/)?(\d{4}[-/]\d{1,2}([-/]\d{1,2})?|list|month|week|day|ical)\/?$/i;
+function hostKey(u) {
+  try {
+    return new URL(u).hostname.toLowerCase().replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
+function isSameSite(a, b) {
+  const x = hostKey(a);
+  return x !== "" && x === hostKey(b);
+}
+function normalise(href, base) {
+  let u;
+  try {
+    u = new URL(href, base);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+  u.hash = "";
+  for (const k of [...u.searchParams.keys()]) if (TRACKING.test(k) || u.searchParams.get(k) === "") u.searchParams.delete(k);
+  u.hostname = u.hostname.toLowerCase();
+  if (u.pathname.length > 1 && u.pathname.endsWith("/")) u.pathname = u.pathname.slice(0, -1);
+  return u.href;
+}
+function pageKey(u, origin) {
+  const n = normalise(u, origin);
+  if (!n) return u;
+  const x = new URL(n);
+  if (isSameSite(n, origin)) {
+    const o = new URL(origin);
+    x.protocol = o.protocol;
+    x.host = o.host;
+  }
+  x.searchParams.sort();
+  return x.href;
+}
+function isCrawlable(u) {
+  try {
+    const x = new URL(u);
+    if (SKIP_EXT.test(x.pathname) || JUNK_PATH.test(x.pathname) || CALENDAR_PATH.test(x.pathname)) return false;
+    return ![...x.searchParams.keys()].some((k) => JUNK_QUERY.test(k));
+  } catch {
+    return false;
+  }
+}
+function isPlaceholderPage(url, title2) {
+  let path2 = "";
+  try {
+    path2 = new URL(url).pathname.toLowerCase();
+  } catch {
+    return false;
+  }
+  if (/(^|\/)(template|sample|test|dummy|draft|lorem)[-_]?(page|post)?s?(\/|$)|lorem-ipsum|placeholder/.test(path2)) return true;
+  const first = (title2 ?? "").split(/\s[–|-]\s/)[0].trim();
+  return /^(template|sample|test|dummy|draft|placeholder)( page| post)?$/i.test(first);
+}
+function isDocument(u) {
+  try {
+    const p = new URL(u).pathname;
+    return /\.(pdf|docx?)$/i.test(p) || /\/(documents?|downloads?)\/[^/]+\/?$/i.test(p);
+  } catch {
+    return false;
+  }
+}
 
 // src/checks/helpers.ts
 var livePages = (ctx) => ctx.pages.filter((p) => p.isHtml && p.status >= 200 && p.status < 300);
@@ -7021,6 +7330,40 @@ function duplicates(pages, pick) {
   }
   return new Map([...seen].filter(([, urls]) => urls.length > 1));
 }
+function homePage(pages, schoolUrl) {
+  const isRoot = (u) => {
+    try {
+      return new URL(u).pathname === "/" || new URL(u).pathname === "";
+    } catch {
+      return false;
+    }
+  };
+  return pages.find((p) => p.slot === "home") ?? pages.find((p) => p.isHtml && isSameSite(p.url, schoolUrl) && isRoot(p.url)) ?? pages.find((p) => p.isHtml && p.status >= 200 && p.status < 300);
+}
+function twoLevel(ctx, test, labels2) {
+  const pages = livePages(ctx);
+  if (!pages.length) return na("No pages were read.");
+  const home = homePage(pages, ctx.school.url);
+  const read = (p) => {
+    const r = test(p);
+    return typeof r === "string" ? { state: r, note: void 0 } : r;
+  };
+  const results = pages.map((p) => ({ p, ...read(p) }));
+  const present = results.filter((r) => r.state !== "absent");
+  const homeR = home ? read(home) : { state: "absent", note: "No home page was read" };
+  const rate = present.length / pages.length;
+  const metrics = { home_present: !!home && homeR.state !== "absent", pages_checked: pages.length, pages_present: present.length, rate_all_pages: Math.round(rate * 1e3) / 1e3 };
+  const home_value = home ? labels2.homeValue ? labels2.homeValue(home) : String(homeR.state !== "absent") : null;
+  const bad = results.filter((r) => r.state !== "present").map((r) => ({ url: r.p.url, note: r.note ?? (r.state === "absent" ? `No ${labels2.what}` : `${labels2.what}: needs attention`) })).slice(0, 100);
+  const pct = Math.round(rate * 100);
+  const across = `${present.length} of ${pages.length} key pages (${pct}%)`;
+  if (!metrics.home_present) return { ...fail(`The home page has no ${labels2.what}. Found on ${across}.`, labels2.fix, bad), metrics, home_value };
+  if (homeR.state === "poor") return { ...warn(`The home page has ${labels2.what}, but ${homeR.note ?? "it needs attention"}. Found on ${across}.`, labels2.poorFix ?? labels2.fix, bad), metrics, home_value };
+  if (rate < 0.9) return { ...warn(`The home page has ${labels2.what}. Found on ${across}.`, labels2.fix, bad), metrics, home_value };
+  const poorCount = results.filter((r) => r.state === "poor").length;
+  const extra = poorCount ? ` ${poorCount} need${poorCount === 1 ? "s" : ""} attention.` : "";
+  return { status: "pass", summary: `The home page has ${labels2.what}, and so do ${across}.${extra}`, urls: poorCount ? bad : [], metrics, home_value };
+}
 
 // src/checks/audit/accessibility.ts
 var accessibility = {
@@ -7029,6 +7372,8 @@ var accessibility = {
   category: "accessibility",
   title: "Accessibility scan",
   severity: "high",
+  // Optional: runs only where a browser is available, so it never counts towards the score (brief P0.7).
+  scored: false,
   run: (ctx) => {
     if (!ctx.axe) return na("The accessibility scan was not run.");
     const serious = ctx.axe.flatMap((r) => r.violations.filter((v) => v.impact === "critical" || v.impact === "serious").map((v) => ({ url: r.url, note: `${v.help} (${v.nodes} elements)` })));
@@ -7115,7 +7460,7 @@ var MONTH_YEAR_NUM = /\b(\d{1,2})[/.-](20\d{2})\b/g;
 var SHORT_DMY = /\b(\d{1,2})[/.](\d{1,2})[/.](\d{2})\b(?![/.]?\d)/g;
 var MONTH_SHORT_YEAR = new RegExp(`\\b${MONTH}\\.?[\\s'\u2019-]+(\\d{2})\\b(?![\\d:])`, "gi");
 var ACADEMIC = /\b(20\d{2})\s*[-/]\s*(?:20)?(\d{2})\b/g;
-var BARE_YEAR = /\b(20\d{2})\b/g;
+var yearOnly = /* @__PURE__ */ new WeakSet();
 function looseDates(text2, end) {
   const full = extractDates(text2);
   if (full.length) return full;
@@ -7136,14 +7481,17 @@ function looseDates(text2, end) {
     if (2e3 + +m[2] === y + 1) out.push(end ? at(y + 1, 7) : at(y, 8));
   }
   if (out.length) return out.filter(valid);
-  const first = BARE_YEAR.exec(text2.slice(0, 30));
-  BARE_YEAR.lastIndex = 0;
-  if (first) out.push(end ? at(+first[1], 11) : at(+first[1], 0));
+  const first = /^[^0-9]{0,12}?\b(20\d{2})\b/.exec(text2.slice(0, 20));
+  if (first) {
+    const d = new Date(Date.UTC(+first[1], 11, 31));
+    yearOnly.add(d);
+    out.push(d);
+  }
   return out.filter(valid);
 }
-function near(text2, re, end) {
+function near(text2, re2, end) {
   const out = [];
-  for (const m of text2.matchAll(re)) out.push(...looseDates(m[2] ?? "", end));
+  for (const m of text2.matchAll(re2)) out.push(...looseDates(m[2] ?? "", end));
   return out;
 }
 var nextReviewDates = (text2) => near(text2, NEXT_REVIEW, true);
@@ -7191,8 +7539,8 @@ function yearsMentioned(text2) {
 }
 
 // src/checks/audit/freshness.ts
-var latest = (dates) => dates.length ? new Date(Math.max(...dates.map((d) => d.getTime()))) : null;
-var fmt = (d) => d.toISOString().slice(0, 10);
+var latest = (dates) => dates.length ? dates.reduce((a, b) => b.getTime() > a.getTime() ? b : a) : null;
+var fmt = (d) => yearOnly.has(d) ? `${d.getUTCFullYear()} (year only)` : d.toISOString().slice(0, 10);
 var label = (start) => `${start}-${String(start + 1).slice(2)}`;
 function assessFreshness(input) {
   const { maxAgeMonths, text: text2, docs, names, now } = input;
@@ -7204,201 +7552,365 @@ function assessFreshness(input) {
   };
   const nextReview = latest(fromDocs(nextReviewDates));
   if (nextReview && nextReview.getTime() >= now.getTime()) {
-    return { state: "current", reason: `Next review is due ${fmt(nextReview)}.`, date: nextReview };
+    return { state: "current", reason: `Next review is due ${fmt(nextReview)}.`, date: nextReview, source: "next_review" };
   }
   const stated = latest(fromDocs(documentedDates).filter((d) => d.getTime() <= now.getTime() + 31 * 864e5));
-  if (stated && monthsBetween(stated, now) <= maxAgeMonths) return { state: "current", reason: `Dated ${fmt(stated)}.`, date: stated };
+  if (stated && monthsBetween(stated, now) <= maxAgeMonths) return { state: "current", reason: `Dated ${fmt(stated)}.`, date: stated, source: "stated" };
   const nameYears = academicYearStarts(names.join(" "));
   const textYears = academicYearStarts(`${text2.slice(0, 5e3)}
 ${docText}`);
   const newestName = nameYears.length ? Math.max(...nameYears) : null;
   const newestAny = Math.max(-1, ...nameYears, ...textYears);
   if (newestName !== null && newestAny < current2) {
-    return { state: "stale", reason: `The file or link name refers to ${label(newestName)}, not ${label(current2)}.`, date: null };
+    return { state: "stale", reason: `The file or link name refers to ${label(newestName)}, not ${label(current2)}.`, date: null, source: "title_year" };
   }
   if (!stated && newestName !== null && newestName >= current2) {
-    return { state: "current", reason: `The file or link name refers to ${label(newestName)}.`, date: null };
+    return { state: "current", reason: `The file or link name refers to ${label(newestName)}.`, date: null, source: "title_year" };
   }
   const pdf = latest(docs.filter((d) => d.pdfDate).map((d) => new Date(d.pdfDate)));
   const modified = latest(docs.filter((d) => d.lastModified).map((d) => new Date(d.lastModified)).filter((d) => !Number.isNaN(d.getTime())));
   const date = stated ?? pdf ?? modified;
+  const source = stated ? "stated" : pdf ? "pdf_meta" : "last_modified";
+  const how = source === "pdf_meta" ? " (from the PDF file information)" : source === "last_modified" ? " (from the server's last-modified date)" : "";
   if (date) {
     const age = monthsBetween(date, now);
-    if (age > maxAgeMonths) return { state: "stale", reason: `Last dated ${fmt(date)}, which is ${age} months ago.`, date };
-    return { state: "current", reason: `Dated ${fmt(date)}.`, date };
+    if (age > maxAgeMonths) return { state: "stale", reason: `Last dated ${fmt(date)}${how}, which is ${age} months ago.`, date, source };
+    return { state: "current", reason: `Dated ${fmt(date)}${how}.`, date, source };
   }
   const newestText = textYears.length ? Math.max(...textYears) : null;
   if (newestText !== null) {
-    if (newestText < current2) return { state: "stale", reason: `The latest academic year mentioned is ${label(newestText)}.`, date: null };
-    return { state: "current", reason: `Refers to ${label(newestText)}.`, date: null };
+    if (newestText < current2) return { state: "stale", reason: `The latest academic year mentioned is ${label(newestText)}.`, date: null, source: "text_year" };
+    return { state: "current", reason: `Refers to ${label(newestText)}.`, date: null, source: "text_year" };
   }
   const listed = [...extractDates(text2), ...weekdayDates(text2, now)];
   const upcoming = latest(listed.filter((d) => d.getTime() >= now.getTime() && monthsBetween(now, d) <= 24));
-  if (upcoming) return { state: "current", reason: `Lists dates up to ${fmt(upcoming)}.`, date: upcoming };
+  if (upcoming) return { state: "current", reason: `Lists dates up to ${fmt(upcoming)}.`, date: upcoming, source: "listed_dates" };
   const lastListed = latest(listed);
   if (lastListed && monthsBetween(lastListed, now) > maxAgeMonths) {
-    return { state: "stale", reason: `The latest date listed is ${fmt(lastListed)}.`, date: lastListed };
+    return { state: "stale", reason: `The latest date listed is ${fmt(lastListed)}.`, date: lastListed, source: "listed_dates" };
   }
   const years = yearsMentioned(text2.slice(0, 2e4)).filter((y) => y <= now.getUTCFullYear() + 1);
   const newestYear = years.length ? Math.max(...years) : null;
-  if (newestYear !== null && newestYear >= current2) return { state: "current", reason: `Mentions ${newestYear}.`, date: null };
-  return { state: "unknown", reason: "No review date could be read.", date: null };
-}
-
-// src/crawler/url.ts
-var SKIP_EXT = /\.(pdf|docx?|xlsx?|pptx?|zip|jpe?g|png|gif|webp|svg|ico|mp[34]|mov|avi|css|js|json|xml|txt|woff2?)$/i;
-var TRACKING = /^(utm_|fbclid|gclid|mc_|_ga|replytocom$)/i;
-var JUNK_PATH = /\/(tag|category|author|feed|comments|wp-json|wp-admin|wp-login\.php|xmlrpc\.php|search)(\/|$)|\/page\/\d+\/?$/i;
-var JUNK_QUERY = /^(s|q|search|paged|share|print|format|amp|lang|orderby|order|date|day|week|month|year|view|ical|outlook|tribe-bar-date|eventdisplay)$/i;
-var CALENDAR_PATH = /\/(calendar|events?|diary|whats-on)\/(.*\/)?(\d{4}[-/]\d{1,2}([-/]\d{1,2})?|list|month|week|day|ical)\/?$/i;
-function hostKey(u) {
-  try {
-    return new URL(u).hostname.toLowerCase().replace(/^www\./, "");
-  } catch {
-    return "";
-  }
-}
-function isSameSite(a, b) {
-  const x = hostKey(a);
-  return x !== "" && x === hostKey(b);
-}
-function normalise(href, base) {
-  let u;
-  try {
-    u = new URL(href, base);
-  } catch {
-    return null;
-  }
-  if (u.protocol !== "http:" && u.protocol !== "https:") return null;
-  u.hash = "";
-  for (const k of [...u.searchParams.keys()]) if (TRACKING.test(k) || u.searchParams.get(k) === "") u.searchParams.delete(k);
-  u.hostname = u.hostname.toLowerCase();
-  if (u.pathname.length > 1 && u.pathname.endsWith("/")) u.pathname = u.pathname.slice(0, -1);
-  return u.href;
-}
-function pageKey(u, origin) {
-  const n = normalise(u, origin);
-  if (!n) return u;
-  const x = new URL(n);
-  if (isSameSite(n, origin)) {
-    const o = new URL(origin);
-    x.protocol = o.protocol;
-    x.host = o.host;
-  }
-  x.searchParams.sort();
-  return x.href;
-}
-function isCrawlable(u) {
-  try {
-    const x = new URL(u);
-    if (SKIP_EXT.test(x.pathname) || JUNK_PATH.test(x.pathname) || CALENDAR_PATH.test(x.pathname)) return false;
-    return ![...x.searchParams.keys()].some((k) => JUNK_QUERY.test(k));
-  } catch {
-    return false;
-  }
-}
-function isPlaceholderPage(url, title2) {
-  let path2 = "";
-  try {
-    path2 = new URL(url).pathname.toLowerCase();
-  } catch {
-    return false;
-  }
-  if (/(^|\/)(template|sample|test|dummy|draft|lorem)[-_]?(page|post)?s?(\/|$)|lorem-ipsum|placeholder/.test(path2)) return true;
-  const first = (title2 ?? "").split(/\s[–|-]\s/)[0].trim();
-  return /^(template|sample|test|dummy|draft|placeholder)( page| post)?$/i.test(first);
-}
-function isDocument(u) {
-  try {
-    const p = new URL(u).pathname;
-    return /\.(pdf|docx?)$/i.test(p) || /\/(documents?|downloads?)\/[^/]+\/?$/i.test(p);
-  } catch {
-    return false;
-  }
+  if (newestYear !== null && newestYear >= current2) return { state: "current", reason: `Mentions ${newestYear}.`, date: null, source: "year_mentioned" };
+  return { state: "unknown", reason: "No review date could be read.", date: null, source: "none" };
 }
 
 // src/checks/audit/matcher.ts
-var none = { found: false, url: "", kind: "none", broken: null, page: null, docUrls: [], linkText: "" };
 function compile(keywords) {
   return new RegExp("\\b(?:" + keywords.join("|") + ")\\b", "i");
 }
-var pathText = (u) => {
-  try {
-    return decodeURIComponent(new URL(u).pathname).replace(/[-_/.+]+/g, " ");
-  } catch {
-    return u;
-  }
-};
 function appliesTo(item, phase, sector = "all") {
   const phaseOk = !item.phases || phase === "all" || item.phases.includes(phase);
   const sectorOk = !item.sectors || sector === "all" || item.sectors.includes(sector);
   return phaseOk && sectorOk;
 }
-var cache = /* @__PURE__ */ new WeakMap();
-function findEvidence(ctx, item) {
-  let perCtx = cache.get(ctx);
-  if (!perCtx) cache.set(ctx, perCtx = /* @__PURE__ */ new Map());
-  const known = perCtx.get(item.id);
-  if (known) return known;
-  const found = search(ctx, item);
-  perCtx.set(item.id, found);
-  return found;
-}
+var pathText = (u) => {
+  try {
+    return decodeURIComponent(new URL(u).pathname).replace(/[-_/.+%]+/g, " ");
+  } catch {
+    return u;
+  }
+};
 function yearOf(u) {
   const years = [...u.matchAll(/(?:^|[^0-9])(20\d\d)(?![0-9])/g)].map((m) => Number(m[1]));
   return years.length ? Math.max(...years) : 0;
 }
-var docBroken = (ctx, u) => {
-  const d = ctx.documents?.[u];
-  return !!d && !d.blocked && (d.status === 0 || d.status >= 400);
+var FILE_HOSTS = /(^|\.)(drive\.google\.com|docs\.google\.com|1drv\.ms|onedrive\.live\.com|sharepoint\.com|dropbox\.com|dropboxusercontent\.com|amazonaws\.com|cloudfront\.net|blob\.core\.windows\.net|googleusercontent\.com|schudio\.com|e4education\.co\.uk|juniperwebsites\.co\.uk|primarysite\.media|squarespace-cdn\.com|wixstatic\.com|usrfiles\.com)$/i;
+var GOV_HOSTS = /(^|\.)(www\.gov\.uk|service\.gov\.uk|education\.gov\.uk|ofsted\.gov\.uk)$/i;
+var SOCIAL = /(^|\.)(facebook|twitter|x|instagram|youtube|linkedin|tiktok|flickr|vimeo)\.com$/i;
+var TRUSTY = /\b(trust|federation|academies|multi[- ]academy|learning partnership|education partnership|diocese|diocesan)\b|\bmat\b/i;
+var hostOf = (u) => hostKey(u);
+var sameOrSub = (h, base) => !!h && !!base && (h === base || h.endsWith("." + base));
+var trustCache = /* @__PURE__ */ new WeakMap();
+function trustHosts(ctx) {
+  const known = trustCache.get(ctx);
+  if (known) return known;
+  const out = /* @__PURE__ */ new Set();
+  if (ctx.school.trust_url) out.add(hostOf(ctx.school.trust_url.startsWith("http") ? ctx.school.trust_url : "https://" + ctx.school.trust_url));
+  const home = homePage(ctx.pages, ctx.school.url);
+  const group = (ctx.school.group_name ?? "").trim();
+  for (const l of home?.links ?? []) {
+    if (l.internal) continue;
+    const h = hostOf(l.href);
+    if (!h || SOCIAL.test(h) || GOV_HOSTS.test(h) || h.endsWith(".gov.uk") || FILE_HOSTS.test(h)) continue;
+    if (TRUSTY.test(l.text) || TRUSTY.test(h.replace(/[.-]/g, " ")) || group.length > 3 && l.text.toLowerCase().includes(group.toLowerCase())) out.add(h);
+  }
+  const list = [...out].filter(Boolean).sort();
+  trustCache.set(ctx, list);
+  return list;
+}
+function foundOn(url, ctx, item) {
+  const h = hostOf(url);
+  const school = hostOf(ctx.school.url);
+  if (sameOrSub(h, school) || FILE_HOSTS.test(h)) return "school";
+  if (trustHosts(ctx).some((t) => sameOrSub(h, t))) return "trust";
+  if (item?.linkHosts?.some((x) => h.endsWith(x)) || GOV_HOSTS.test(h)) return "gov";
+  if (h.endsWith(".gov.uk")) return "la";
+  return "other";
+}
+function allowedOn(where2, item, url) {
+  if (where2 === "school" || where2 === "trust") return true;
+  if (where2 === "gov") return !!item.allowOn?.includes("gov") || !!item.linkHosts?.some((x) => hostOf(url).endsWith(x));
+  if (where2 === "la") return !!item.allowOn?.includes("la");
+  return false;
+}
+var compiled = /* @__PURE__ */ new Map();
+var re = (p) => {
+  let r = compiled.get(p);
+  if (!r) compiled.set(p, r = new RegExp(p, "i"));
+  return r;
 };
-function search(ctx, item) {
-  const re = compile(item.keywords);
-  const live = livePages(ctx).filter((p) => !isPlaceholderPage(p.url, p.title) && !/noindex/.test(p.robotsMeta ?? ""));
-  const pageHits = live.map((p) => ({ p, score: (re.test(p.title ?? "") ? 2 : 0) + (re.test(p.h1[0] ?? "") ? 2 : 0) + (re.test(pathText(p.url)) ? 1 : 0) + (p.subheadings.some((h) => re.test(h)) ? 1 : 0) })).filter((x) => x.score > 0).sort((a, b) => b.score - a.score || a.p.url.length - b.p.url.length);
-  const best = pageHits[0]?.p ?? null;
-  const linked = /* @__PURE__ */ new Map();
+function contentMatch(item, text2) {
+  if (!item.content?.length || !text2) return null;
+  let phrase = null;
+  for (const p of item.content) {
+    const m = re(p).exec(text2);
+    if (!m) return null;
+    phrase ??= m[0];
+  }
+  return phrase;
+}
+function negated(item, ...labels2) {
+  if (!item.negative?.length) return false;
+  const r = re(item.negative.join("|"));
+  return labels2.some((l) => !!l && r.test(l));
+}
+var ROLE = /\b(sen(d)?co|sen(d)? co-?ordinator|special educational needs( and disabilit(y|ies))? co-?ordinator|inclusion (lead|leader|manager|co-?ordinator)|head of (send|sen|inclusion|learning support)|director of inclusion|(assistant |deputy )?head(teacher)?,? (for |- |of )?(send|inclusion))\b/gi;
+var TITLED_NAME = /\b(Mr|Mrs|Ms|Miss|Mx|Dr)\.?\s+([A-Z]\.?\s+){0,2}[A-Z][A-Za-z'’-]+/;
+var TWO_NAMES = /\b[A-Z][a-z'’-]{1,20}\s+[A-Z][a-z'’-]{2,20}\b/g;
+var NOT_NAMES = /^(Special Educational|Educational Needs|Inclusion (Lead|Leader|Manager)|Head Teacher|Deputy Head|Assistant Head|Local Offer|Information Report|Key Stage|Learning Support|Contact Details|Email Address|Phone Number|Our School|The School|Senior Leadership|Leadership Team|Designated Safeguarding|Pastoral Support|Telephone|Contact Us|Further Information|Head of|Director of|Equality Act|United Kingdom)$/;
+var CONTACT = /[\w.+-]+@[\w-]+\.[\w.-]+|\b0\d{2,4}[\s-]?\d{3,4}[\s-]?\d{3,4}\b/;
+function sencoIn(text2) {
+  let contact = null;
+  for (const m of text2.matchAll(ROLE)) {
+    const from = Math.max(0, (m.index ?? 0) - 80);
+    const win = text2.slice(from, (m.index ?? 0) + m[0].length + 120);
+    const names = [...win.matchAll(TWO_NAMES)].map((x) => x[0]).filter((n) => !NOT_NAMES.test(n) && !ROLE.test(n));
+    ROLE.lastIndex = 0;
+    if (TITLED_NAME.test(win) || names.length) return { state: "named", snippet: win.replace(/\s+/g, " ").trim() };
+    if (!contact && CONTACT.test(win)) contact = { state: "contact", snippet: win.replace(/\s+/g, " ").trim() };
+  }
+  return contact;
+}
+function analyser(items) {
+  return (text2, title2) => {
+    const head = `${title2}
+${text2.slice(0, 300)}`;
+    const matches2 = {};
+    const neg = [];
+    for (const item of items) {
+      const m = contentMatch(item, text2);
+      if (m) matches2[item.id] = m;
+      if (negated(item, head)) neg.push(item.id);
+    }
+    const senco = sencoIn(text2);
+    return { matches: matches2, ...neg.length ? { negated: neg } : {}, ...senco ? { senco } : {} };
+  };
+}
+var candCache = /* @__PURE__ */ new WeakMap();
+var usable = (ctx) => livePages(ctx).filter((p) => !isPlaceholderPage(p.url, p.title) && !/noindex/.test(p.robotsMeta ?? ""));
+function candidates(ctx, item) {
+  let per = candCache.get(ctx);
+  if (!per) candCache.set(ctx, per = /* @__PURE__ */ new Map());
+  const known = per.get(item.id);
+  if (known) return known;
+  const kw = compile(item.keywords);
+  const live = usable(ctx);
+  const byUrl = /* @__PURE__ */ new Map();
+  const rejected = [];
+  const add = (c) => {
+    const prev = byUrl.get(c.url);
+    if (!prev || c.score > prev.score) byUrl.set(c.url, c);
+  };
+  const pageScore = /* @__PURE__ */ new Map();
   for (const p of live) {
+    const score2 = (kw.test(p.title ?? "") ? 2 : 0) + (kw.test(p.h1[0] ?? "") ? 2 : 0) + (kw.test(pathText(p.url)) ? 1 : 0) + (p.subheadings.some((h) => kw.test(h)) ? 1 : 0);
+    if (!score2) continue;
+    if (negated(item, p.title ?? "", p.h1[0] ?? "", pathText(p.url))) {
+      rejected.push({ url: p.url, why: `Not this item: "${p.title ?? p.url}"` });
+      continue;
+    }
+    pageScore.set(p.url, score2);
+    add({ url: p.url, label: p.title ?? p.h1[0] ?? "", score: score2, foundOn: "school", isDoc: false });
+  }
+  for (const p of live) {
+    const fromScore = pageScore.get(p.url) ?? 0;
     for (const l of p.links) {
-      const hostOk = item.linkHosts?.some((h) => hostKey(l.href).endsWith(h)) ?? false;
-      const textOk = re.test(l.text) || re.test(pathText(l.href));
-      if (l.internal && textOk || hostOk || !l.internal && textOk) {
-        const hit = linked.get(l.href) ?? { link: l, from: /* @__PURE__ */ new Set() };
-        hit.from.add(p.url);
-        linked.set(l.href, hit);
+      const listedHost = item.linkHosts?.some((h) => hostOf(l.href).endsWith(h)) ?? false;
+      const textOk = kw.test(l.text);
+      const pathOk = kw.test(pathText(l.href));
+      const onItemPage = fromScore >= 2 && isDocument(l.href);
+      if (!textOk && !pathOk && !listedHost && !onItemPage) continue;
+      if (negated(item, l.text, pathText(l.href))) {
+        rejected.push({ url: l.href, why: `Not this item: "${l.text || pathText(l.href)}"` });
+        continue;
       }
+      const where2 = foundOn(l.href, ctx, item);
+      if (!allowedOn(where2, item, l.href)) {
+        rejected.push({ url: l.href, why: `Off-site (${where2}): ${hostOf(l.href)}` });
+        continue;
+      }
+      const score2 = Math.max((textOk ? 2 : 0) + (pathOk ? 1 : 0) + (listedHost ? 2 : 0), onItemPage ? fromScore - 1 : 0);
+      add({ url: l.href, label: l.text, score: score2, foundOn: where2, isDoc: isDocument(l.href) || !l.internal });
     }
   }
-  const docs = [...linked.values()].filter((h) => isDocument(h.link.href)).map((h) => ({
-    href: h.link.href,
-    score: (best?.links.some((l) => l.href === h.link.href) ? 100 : 0) + (docBroken(ctx, h.link.href) ? -200 : 0) + (h.link.internal ? 5 : 0) + yearOf(h.link.href) / 100 + h.from.size
-  })).sort((a, b) => b.score - a.score);
-  const docUrls = docs.slice(0, 3).map((d) => d.href);
-  if (best) return { found: true, url: best.url, kind: "page", broken: null, page: best, docUrls, linkText: best.title ?? "" };
-  const links = [...linked.values()].map((h) => h.link);
-  const target = (docUrls[0] ? links.find((l) => l.href === docUrls[0]) : void 0) ?? links.find((l) => l.internal) ?? links[0];
-  if (!target) return textHit(live, item);
-  const crawled = ctx.pages.find((p) => p.url === target.href || p.finalUrl === target.href);
-  if (crawled?.blocked) return { found: true, url: target.href, kind: "page", broken: null, page: null, docUrls, linkText: target.text, blocked: true };
-  if (crawled && (crawled.status === 0 || crawled.status >= 400)) {
-    return { found: true, url: target.href, kind: "page", broken: crawled.status, page: null, docUrls, linkText: target.text };
+  const textRe = item.textKeywords?.length ? compile(item.textKeywords) : null;
+  for (const p of live) {
+    if (byUrl.has(p.url)) continue;
+    const t = p.mainText ?? p.text;
+    if (textRe && textRe.test(t) || item.id === "senco" && sencoIn(t)) add({ url: p.url, label: p.title ?? "", score: 0.5, foundOn: "school", isDoc: false, byText: true });
   }
-  const kind = isDocument(target.href) ? "document" : target.internal ? "page" : "external";
-  return { found: true, url: target.href, kind, broken: null, page: crawled && crawled.isHtml ? crawled : null, docUrls, linkText: target.text };
+  const list = [...byUrl.values()].sort(
+    (a, b) => b.score - a.score || Number(a.foundOn !== "school") - Number(b.foundOn !== "school") || yearOf(b.url) - yearOf(a.url) || (a.url < b.url ? -1 : a.url > b.url ? 1 : 0)
+  );
+  const out = { list, rejected };
+  per.set(item.id, out);
+  return out;
 }
-function textHit(live, item) {
-  if (!item.textKeywords?.length) return none;
-  const re = compile(item.textKeywords);
-  const hit = live.filter((p) => re.test(p.mainText ?? p.text)).sort((a, b) => a.url.length - b.url.length)[0];
-  return hit ? { found: true, url: hit.url, kind: "page", broken: null, page: hit, docUrls: [], linkText: hit.title ?? "" } : none;
-}
-function documentCandidates(ctx, items) {
-  const out = /* @__PURE__ */ new Set();
-  for (const item of items) {
-    if (!appliesTo(item, ctx.school.phase, ctx.school.sector) || item.maxAgeMonths === null) continue;
-    for (const d of findEvidence(ctx, item).docUrls) out.add(d);
+var listedGov = (c, item) => c.foundOn === "gov" && !!item.linkHosts?.some((h) => hostOf(c.url).endsWith(h));
+var PER_ITEM = 4;
+var DOC_CAP = 60;
+var SEVERITY_ORDER = { critical: 0, high: 1, medium: 2, low: 3 };
+function documentCandidates(ctx, items, cap = DOC_CAP) {
+  const crawled = new Set(ctx.pages.flatMap((p) => [p.url, p.finalUrl]));
+  const ordered = items.filter((i) => appliesTo(i, ctx.school.phase, ctx.school.sector)).sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || (a.id < b.id ? -1 : 1));
+  const lists = ordered.map((i) => candidates(ctx, i).list.filter((c) => !crawled.has(c.url) && !c.byText && !listedGov(c, i)).slice(0, PER_ITEM));
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (let round2 = 0; round2 < PER_ITEM && out.length < cap; round2++) {
+    for (const l of lists) {
+      const c = l[round2];
+      if (!c || seen.has(c.url)) continue;
+      seen.add(c.url);
+      out.push(c.url);
+      if (out.length >= cap) break;
+    }
   }
-  return [...out];
+  return out;
+}
+function nextDocuments(ctx, items, opened, limit) {
+  if (limit <= 0) return [];
+  const crawled = new Set(ctx.pages.flatMap((p) => [p.url, p.finalUrl]));
+  const view = { pages: ctx.pages, school: ctx.school, documents: opened };
+  const out = [];
+  const seen = new Set(Object.keys(opened));
+  const ordered = items.filter((i) => appliesTo(i, ctx.school.phase, ctx.school.sector)).sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || (a.id < b.id ? -1 : 1));
+  for (const item of ordered) {
+    const list = candidates(ctx, item).list.filter((c) => !crawled.has(c.url) && !c.byText && !listedGov(c, item)).slice(0, PER_ITEM);
+    const next = list.find((c) => !seen.has(c.url));
+    if (!next) continue;
+    if (verdict(view, item).outcome === "found") continue;
+    seen.add(next.url);
+    out.push(next.url);
+    if (out.length >= limit) break;
+  }
+  if (!out.length) return documentCandidates(ctx, items, DOC_CAP).filter((u) => !seen.has(u)).slice(0, limit);
+  return out;
+}
+var RANK = { high: 3, medium: 2, low: 1 };
+var PLACE = { school: 0, trust: 1, gov: 2, la: 3, other: 4 };
+var READABLE = 150;
+var evCache = /* @__PURE__ */ new WeakMap();
+var mostlyBlocked = (ctx) => {
+  const blocked = ctx.pages.filter((p) => p.blocked).length;
+  return blocked > 0 && blocked / Math.max(ctx.pages.length, 1) > 0.2;
+};
+function findEvidence(ctx, item) {
+  let per = evCache.get(ctx);
+  if (!per) evCache.set(ctx, per = /* @__PURE__ */ new Map());
+  const known = per.get(item.id);
+  if (known) return known;
+  const e = verdict(ctx, item);
+  per.set(item.id, e);
+  return e;
+}
+function verdict(ctx, item) {
+  const { list, rejected: preRejected } = candidates(ctx, item);
+  const rejected = [...preRejected];
+  const broken = [];
+  const undetermined = [];
+  const hits = [];
+  for (const c of list) {
+    const page2 = ctx.pages.find((p) => p.url === c.url || p.finalUrl === c.url) ?? null;
+    const doc = ctx.documents?.[c.url] ?? null;
+    const status = page2?.status ?? doc?.status;
+    const blocked = page2?.blocked || doc?.blocked;
+    if (listedGov(c, item) && (status === void 0 || blocked)) {
+      hits.push({ c, confidence: "high", phrase: c.label, title: c.label, page: null, doc: null });
+      continue;
+    }
+    if (status === void 0) {
+      if (c.score >= 2) undetermined.push({ url: c.url, why: "Not opened (we reached the limit on documents for one check)" });
+      continue;
+    }
+    if (blocked) {
+      undetermined.push({ url: c.url, why: doc?.robots ? `robots.txt for ${hostKey(c.url)} does not allow us to open it` : "The site refused the request" });
+      continue;
+    }
+    if (status === 0 || status >= 400) {
+      broken.push({ url: c.url, status });
+      continue;
+    }
+    const isHtmlPage = !!page2 && page2.isHtml;
+    const text2 = isHtmlPage ? page2.mainText || page2.text : doc?.text ?? "";
+    const length = isHtmlPage ? (page2.mainText || page2.text).length : doc?.textLength ?? 0;
+    const title2 = (isHtmlPage ? page2.title : doc?.title) ?? c.label;
+    if (doc?.negated?.includes(item.id) || isHtmlPage && negated(item, page2.title ?? "", page2.h1[0] ?? "")) {
+      rejected.push({ url: c.url, why: `Not this item: "${title2}"` });
+      continue;
+    }
+    const where2 = c.foundOn;
+    if (item.id === "senco") {
+      const s = isHtmlPage ? sencoIn(text2) : doc?.senco ?? null;
+      if (s?.state === "named") hits.push({ c, confidence: "high", phrase: s.snippet.slice(0, 160), title: title2, page: isHtmlPage ? page2 : null, doc: isHtmlPage ? null : doc });
+      else if (s?.state === "contact") hits.push({ c, confidence: "medium", phrase: s.snippet.slice(0, 160), title: title2, page: isHtmlPage ? page2 : null, doc: isHtmlPage ? null : doc, partial: "Contact details for SEND are given, but no person is named." });
+      else if (isHtmlPage ? page2.thin : length < READABLE) undetermined.push({ url: c.url, why: "Text could not be read" });
+      else rejected.push({ url: c.url, why: "No SENCO named" });
+      continue;
+    }
+    if (!item.content?.length) {
+      if (where2 === "gov" || c.score >= 2) hits.push({ c, confidence: where2 === "gov" ? "high" : "medium", phrase: c.label, title: title2, page: isHtmlPage ? page2 : null, doc: isHtmlPage ? null : doc });
+      continue;
+    }
+    const phrase = isHtmlPage ? contentMatch(item, text2) : doc?.matches?.[item.id] ?? null;
+    if (phrase) {
+      hits.push({ c, confidence: c.score >= 2 || c.byText ? "high" : "medium", phrase, title: title2, page: isHtmlPage ? page2 : null, doc: isHtmlPage ? null : doc });
+    } else if (where2 === "gov" && item.linkHosts?.some((h) => hostOf(c.url).endsWith(h))) {
+      hits.push({ c, confidence: "high", phrase: c.label, title: title2, page: null, doc });
+    } else if (isHtmlPage ? page2.thin : length < READABLE) {
+      if (c.score >= 2) hits.push({ c, confidence: "low", phrase: "", title: title2, page: isHtmlPage ? page2 : null, doc: isHtmlPage ? null : doc });
+      else undetermined.push({ url: c.url, why: "Text could not be read" });
+    } else {
+      rejected.push({ url: c.url, why: `Text does not match ${item.title}` });
+    }
+  }
+  const strong = hits.filter((h) => h.confidence !== "low");
+  const best = strong.sort(
+    (a, b) => Number(!!a.partial) - Number(!!b.partial) || RANK[b.confidence] - RANK[a.confidence] || b.c.score - a.c.score || PLACE[a.c.foundOn] - PLACE[b.c.foundOn] || Number(!!a.page) - Number(!!b.page) || yearOf(b.c.url) - yearOf(a.c.url) || (a.c.url < b.c.url ? -1 : 1)
+  )[0];
+  for (const h of hits.filter((x) => x.confidence === "low")) undetermined.push({ url: h.c.url, why: "Title matches but the text could not be read" });
+  const base = { broken, rejected: rejected.slice(0, 20), undetermined: undetermined.slice(0, 20) };
+  if (best) {
+    const isDoc = !best.page;
+    return {
+      outcome: best.partial ? "partial" : "found",
+      found: true,
+      confidence: best.confidence,
+      url: best.c.url,
+      foundOn: best.c.foundOn,
+      title: best.title,
+      phrase: best.phrase,
+      kind: isDoc ? "document" : "page",
+      page: best.page,
+      doc: best.doc,
+      linkText: best.c.label,
+      docUrls: isDoc ? [best.c.url] : [],
+      ...best.partial ? { partialNote: best.partial } : {},
+      ...base
+    };
+  }
+  const outcome = undetermined.length || mostlyBlocked(ctx) ? "not_determined" : "not_found";
+  return { outcome, found: false, confidence: null, url: "", foundOn: null, title: "", phrase: "", kind: "none", page: null, doc: null, linkText: "", docUrls: [], ...base };
 }
 
 // src/checks/audit/dfe.ts
@@ -7411,26 +7923,42 @@ function basisFor(item, sector = "all") {
 }
 
 // src/checks/audit/content-item.ts
-var mostlyBlocked = (ctx) => {
-  const blocked = ctx.pages.filter((p) => p.blocked).length;
-  return blocked > 0 && blocked / Math.max(ctx.pages.length, 1) > 0.2;
-};
+var STATUTORY_VERSION = 2;
+var where = (e) => e.foundOn === "trust" ? " on the trust website" : e.foundOn === "la" ? " on the local authority website" : e.foundOn === "gov" ? " on GOV.UK" : "";
+function evidenceOf(e) {
+  return {
+    outcome: e.outcome,
+    url: e.url || void 0,
+    title: e.title || void 0,
+    phrase: e.phrase || void 0,
+    kind: e.kind,
+    broken: e.broken.length ? e.broken : void 0,
+    rejected: e.rejected.length ? e.rejected : void 0,
+    undetermined: e.undetermined.length ? e.undetermined : void 0
+  };
+}
 function published(item, ctx) {
   if (!appliesTo(item, ctx.school.phase, ctx.school.sector)) return na("Does not apply to this kind of school.");
   const e = findEvidence(ctx, item);
-  if (!e.found && mostlyBlocked(ctx)) return na(`${item.title} was not found, but the site blocked many pages, so it may exist.`);
-  if (!e.found) {
-    if (item.dfe?.condition) return warn(`${item.title} was not found. ${item.dfe.condition}.`, item.fix);
-    if (basisFor(item, ctx.school.sector) === "should") return warn(`${item.title} was not found. DfE guidance says schools should publish it.`, item.fix);
-    return fail(`${item.title} was not found.`, item.fix);
+  const evidence = evidenceOf(e);
+  const meta = { outcome: e.outcome, evidence, ...e.confidence ? { confidence: e.confidence } : {}, ...e.foundOn ? { found_on: e.foundOn } : {} };
+  const brokenNotes = e.broken.map((b) => ({ url: b.url, note: `Broken link (status ${b.status || "no reply"})` }));
+  if (e.outcome === "found") {
+    const extra = e.broken.length ? ` ${e.broken.length === 1 ? "One other link to it is" : `${e.broken.length} other links to it are`} broken.` : "";
+    return { status: "pass", summary: `Found${where(e)}: "${e.title || e.linkText || e.url}".${extra}`, urls: [{ url: e.url, note: e.phrase ? `Matched "${e.phrase.slice(0, 80)}"` : void 0 }, ...brokenNotes], ...meta };
   }
-  if (e.blocked) return na(`The site blocked the request, so ${item.title} could not be confirmed.`, [{ url: e.url, note: "Blocked" }]);
-  if (e.broken !== null) return fail(`The link to ${item.title} is broken (status ${e.broken || "no reply"}).`, `Repair the link or republish the document. ${item.fix}`, [{ url: e.url, note: `Status ${e.broken || "no reply"}` }]);
-  const docBad = e.docUrls.map((u) => ctx.documents[u]).filter((d) => d && !d.blocked && (d.status === 0 || d.status >= 400));
-  if (docBad.length && docBad.length === e.docUrls.length) {
-    return fail(`A document for ${item.title} does not open.`, `Re-upload the document and update the link. ${item.fix}`, docBad.map((d) => ({ url: d.url, note: `Status ${d.status || "no reply"}` })));
+  if (e.outcome === "partial") {
+    return { status: "warn", summary: `${item.title}: only partly published. ${e.partialNote ?? ""}`.trim(), fix: item.fix, urls: [{ url: e.url, note: e.phrase.slice(0, 120) }], ...meta };
   }
-  return { status: "pass", summary: `Found at ${e.url}`, urls: [{ url: e.url }] };
+  if (e.outcome === "not_determined") {
+    const why = e.undetermined[0]?.why ?? "The site blocked many pages";
+    return { status: "na", summary: `${item.title} could not be checked. ${why}.`, urls: e.undetermined.slice(0, 5).map((u) => ({ url: u.url, note: u.why })), ...meta };
+  }
+  const lead = e.broken.length ? `${item.title} was not found: the only link to it is broken.` : `${item.title} was not found.`;
+  const fixText = e.broken.length ? `Repair the link or republish the document. ${item.fix}` : item.fix;
+  if (item.dfe?.condition) return { ...warn(`${lead} ${item.dfe.condition}.`, fixText, brokenNotes), ...meta };
+  if (basisFor(item, ctx.school.sector) === "should") return { ...warn(`${lead} DfE guidance says schools should publish it.`, fixText, brokenNotes), ...meta };
+  return { ...fail(lead, fixText, brokenNotes), ...meta };
 }
 var bulkDays = /* @__PURE__ */ new WeakMap();
 function bulkModifiedDays(ctx) {
@@ -7449,21 +7977,40 @@ function current(item, ctx) {
   if (!appliesTo(item, ctx.school.phase, ctx.school.sector)) return na("Does not apply to this kind of school.");
   if (item.maxAgeMonths === null) return na("No review period applies.");
   const e = findEvidence(ctx, item);
-  if (!e.found || e.broken !== null) return na("Not found, so not assessed.");
-  if (e.blocked) return na("Blocked by the site, so not assessed.");
+  if (e.outcome === "not_found") return na("Not found, so not assessed.");
+  if (e.outcome === "not_determined") return na("Could not be checked, so not assessed.");
   const bulk = bulkModifiedDays(ctx);
-  const docs = e.docUrls.map((u) => ctx.documents[u]).filter((d) => d && d.status >= 200 && d.status < 300).map((d) => d.lastModified && bulk.has(new Date(d.lastModified).toISOString().slice(0, 10)) ? { ...d, lastModified: null } : d);
-  const names = [e.url, e.linkText, ...e.docUrls];
+  const docs = e.doc && e.doc.status >= 200 && e.doc.status < 300 ? [e.doc.lastModified && bulk.has(new Date(e.doc.lastModified).toISOString().slice(0, 10)) ? { ...e.doc, lastModified: null } : e.doc] : [];
+  const names = [e.url, e.linkText, e.title];
   const f = assessFreshness({ maxAgeMonths: item.maxAgeMonths, text: e.page?.mainText ?? e.page?.text ?? "", docs, names, now: ctx.now });
-  const urls = [{ url: e.docUrls[0] ?? e.url, note: f.reason }];
-  if (f.state === "stale") return fail(`${item.title} is out of date. ${f.reason}`, `Review and republish. ${item.fix}`, urls);
-  if (f.state === "unknown") return warn(`${item.title} has no readable date. ${f.reason}`, "Add the review date and the next review date to the document or the page.", urls);
-  return pass(f.reason);
+  const urls = [{ url: e.url, note: f.reason }];
+  const meta = { evidence: { date_source: f.source, date: f.date ? f.date.toISOString().slice(0, 10) : null, url: e.url }, ...e.foundOn ? { found_on: e.foundOn } : {} };
+  if (f.state === "stale") return { ...fail(`${item.title} is published but out of date. ${f.reason}`, `Review and republish. ${item.fix}`, urls), ...meta };
+  if (f.state === "unknown") return { ...warn(`${item.title} has no readable date. ${f.reason}`, "Add the review date and the next review date to the document or the page.", urls), ...meta };
+  return { status: "pass", summary: f.reason, urls, ...meta };
 }
+var brokenPolicyLinks = (items) => ({
+  id: "audit.broken-policy-links",
+  module: "audit",
+  category: "documents",
+  title: "Broken links to policies",
+  severity: "medium",
+  version: 1,
+  run: (ctx) => {
+    const seen = /* @__PURE__ */ new Map();
+    for (const item of items) {
+      if (!appliesTo(item, ctx.school.phase, ctx.school.sector)) continue;
+      for (const b of findEvidence(ctx, item).broken) if (!seen.has(b.url)) seen.set(b.url, { url: b.url, note: `${item.title}: status ${b.status || "no reply"}` });
+    }
+    const list = [...seen.values()].sort((a, b) => a.url < b.url ? -1 : 1);
+    if (!list.length) return { status: "pass", summary: "Every link to a policy or statutory page opens." };
+    return warn(`${list.length} link${list.length === 1 ? "" : "s"} to policies or statutory pages do${list.length === 1 ? "es" : ""} not open.`, "Update or remove each link listed.", list);
+  }
+});
 function contentChecks(items) {
   return items.flatMap((item) => [
-    { id: `audit.${item.id}`, module: "audit", category: "statutory", title: item.title, severity: item.severity, run: (ctx) => published(item, ctx) },
-    { id: `audit.${item.id}.current`, module: "audit", category: "documents", title: `${item.title}: up to date`, severity: item.severity === "critical" ? "high" : item.severity, run: (ctx) => current(item, ctx) }
+    { id: `audit.${item.id}`, module: "audit", category: "statutory", title: item.title, severity: item.severity, version: STATUTORY_VERSION, run: (ctx) => published(item, ctx) },
+    { id: `audit.${item.id}.current`, module: "audit", category: "documents", title: `${item.title}: up to date`, severity: item.severity === "critical" ? "high" : item.severity, version: STATUTORY_VERSION, run: (ctx) => current(item, ctx) }
   ]);
 }
 
@@ -7485,7 +8032,7 @@ var cookieBanner = {
 
 // src/checks/audit/index.ts
 function auditChecks(items) {
-  return [...contentChecks(items), contactDetails, cookieBanner, accessibility];
+  return [...contentChecks(items), brokenPolicyLinks(items), contactDetails, cookieBanner, accessibility];
 }
 
 // src/checks/seo/broken-links.ts
@@ -7518,17 +8065,17 @@ var canonical = {
   category: "technical",
   title: "Canonical links",
   severity: "medium",
-  run: (ctx) => perPage(
+  version: 2,
+  run: (ctx) => twoLevel(
     ctx,
     (p) => {
-      if (!p.canonical) return "No canonical link";
-      const c = normalise(p.canonical, p.finalUrl);
-      return c ? null : "Canonical link is not a valid address";
+      if (!p.canonical) return "absent";
+      return normalise(p.canonical, p.finalUrl) ? "present" : { state: "poor", note: "the canonical link is not a valid address" };
     },
     {
-      ok: "Every page declares a canonical link.",
-      bad: (n, t) => `Canonical link missing or invalid on ${n} of ${t} pages.`,
-      fix: "Add a canonical link element that points to the preferred address of each page."
+      what: "a canonical link",
+      fix: "Add a canonical link element that points to the preferred address of each page.",
+      homeValue: (p) => p.canonical || null
     }
   )
 };
@@ -7540,13 +8087,19 @@ var h1 = {
   category: "structure",
   title: "One H1 per page",
   severity: "high",
-  run: (ctx) => perPage(
+  // Version 2: hidden headings, menus and mobile copies are ignored (brief P2), and the home page is reported on its own (P0.1).
+  version: 2,
+  run: (ctx) => twoLevel(
     ctx,
-    (p) => p.h1.length === 0 ? "No H1" : p.h1.length > 1 ? `${p.h1.length} H1 headings` : null,
+    (p) => {
+      if (p.h1.length === 0) return "absent";
+      if (p.h1.length > 1) return { state: "poor", note: `${p.h1.length} visible H1 headings (${p.h1.slice(0, 3).map((h) => `"${h.slice(0, 40)}"`).join(", ")})` };
+      return "present";
+    },
     {
-      ok: "Every page has exactly one H1.",
-      bad: (n, t) => `Not exactly one H1 on ${n} of ${t} pages.`,
-      fix: "Use a single H1 that names the page. Use H2 and below for sections."
+      what: "a visible H1 heading",
+      fix: "Use a single H1 that names the page. Use H2 and below for sections.",
+      homeValue: (p) => p.h1.join(" | ") || null
     }
   )
 };
@@ -7599,20 +8152,21 @@ var imageAlt = {
   category: "structure",
   title: "Image alt text",
   severity: "high",
-  run: (ctx) => {
-    const pages = livePages(ctx);
-    let total = 0;
-    const bad = [];
-    for (const p of pages) {
+  version: 2,
+  run: (ctx) => twoLevel(
+    ctx,
+    (p) => {
       const missing = p.images.filter((i) => i.alt === null).length;
-      total += p.images.length;
-      if (missing) bad.push({ url: p.url, note: plural(missing, "image") + " without alt text" });
+      if (!missing) return "present";
+      if (missing / Math.max(p.images.length, 1) > 0.1) return { state: "absent", note: `${missing} of ${p.images.length} images have no alt attribute` };
+      return { state: "poor", note: `${missing} of ${p.images.length} images have no alt attribute` };
+    },
+    {
+      what: "alt text on its images",
+      fix: "Describe each informative image in the alt attribute. Use an empty alt for purely decorative images.",
+      homeValue: (p) => `${p.images.filter((i) => i.alt !== null).length}/${p.images.length}`
     }
-    if (!bad.length) return pass("Every image has an alt attribute.");
-    const count = bad.reduce((n, b) => n + Number(b.note.split(" ")[0]), 0);
-    const result = count / Math.max(total, 1) > 0.1 ? fail : warn;
-    return result(`${plural(count, "image")} on ${plural(bad.length, "page")} lack${count === 1 ? "s" : ""} an alt attribute.`, "Describe each informative image in the alt attribute. Use an empty alt for purely decorative images.", bad.slice(0, 100));
-  }
+  )
 };
 
 // src/checks/seo/meta-description.ts
@@ -7622,18 +8176,21 @@ var metaDescription = {
   category: "metadata",
   title: "Meta descriptions",
   severity: "medium",
-  run: (ctx) => perPage(
+  version: 2,
+  run: (ctx) => twoLevel(
     ctx,
     (p) => {
-      if (!p.metaDescription) return "No meta description";
-      if (p.metaDescription.length < 70) return `Too short (${p.metaDescription.length} characters)`;
-      if (p.metaDescription.length > 165) return `Too long (${p.metaDescription.length} characters)`;
-      return null;
+      const d = p.metaDescription?.trim();
+      if (!d) return "absent";
+      if (d.length < 70) return { state: "poor", note: `too short (${d.length} characters)` };
+      if (d.length > 165) return { state: "poor", note: `too long (${d.length} characters)` };
+      return "present";
     },
     {
-      ok: "Every page has a meta description of a sensible length.",
-      bad: (n, t) => `Meta description missing or badly sized on ${n} of ${t} pages.`,
-      fix: "Add a meta description of 70 to 165 characters that says what the page offers a parent or pupil."
+      what: "a meta description",
+      fix: "Add a meta description of 70 to 165 characters that says what the page offers a parent or pupil.",
+      poorFix: "Rewrite the description at 70 to 165 characters.",
+      homeValue: (p) => p.metaDescription?.trim() || null
     }
   )
 };
@@ -7655,25 +8212,22 @@ var metaDuplicates = {
 };
 
 // src/checks/seo/open-graph.ts
-var openGraph = {
-  id: "seo.open-graph",
+var og = (key, title2, what, fix, severity) => ({
+  id: `seo.${key.replace(":", "-")}`,
   module: "seo",
   category: "social",
-  title: "Open Graph tags",
-  severity: "low",
-  run: (ctx) => perPage(
-    ctx,
-    (p) => {
-      const missing = ["og:title", "og:description", "og:image"].filter((k) => !p.og[k]);
-      return missing.length ? `Missing ${missing.join(", ")}` : null;
-    },
-    {
-      ok: "Open Graph title, description and image are present on every page.",
-      bad: (n, t) => `Open Graph tags incomplete on ${n} of ${t} pages.`,
-      fix: "Add og:title, og:description and og:image so links look right when shared on social media."
-    }
-  )
-};
+  title: title2,
+  severity,
+  version: 2,
+  run: (ctx) => twoLevel(ctx, (p) => p.og[key] ? "present" : "absent", {
+    what,
+    fix,
+    homeValue: (p) => p.og[key] || null
+  })
+});
+var ogImage = og("og:image", "Sharing preview image (og:image)", "a sharing preview image (og:image)", "Add an og:image tag (1200 by 630 pixels) so links show a picture when shared on social media and messaging apps.", "medium");
+var ogTitle = og("og:title", "Sharing title (og:title)", "an og:title tag", "Add an og:title tag so shared links show the right page title.", "low");
+var ogDescription = og("og:description", "Sharing description (og:description)", "an og:description tag", "Add an og:description tag so shared links show a short summary.", "low");
 
 // src/checks/seo/robots-meta.ts
 var robotsMeta = {
@@ -7744,18 +8298,21 @@ var title = {
   category: "metadata",
   title: "Page titles",
   severity: "high",
-  run: (ctx) => perPage(
+  version: 2,
+  run: (ctx) => twoLevel(
     ctx,
     (p) => {
-      if (!p.title) return "No title";
-      if (p.title.length < 20) return `Too short (${p.title.length} characters)`;
-      if (p.title.length > 65) return `Too long (${p.title.length} characters)`;
-      return null;
+      const t = p.title?.trim();
+      if (!t) return "absent";
+      if (t.length < 20) return { state: "poor", note: `too short (${t.length} characters)` };
+      if (t.length > 65) return { state: "poor", note: `too long (${t.length} characters)` };
+      return "present";
     },
     {
-      ok: "Every page has a title of a sensible length.",
-      bad: (n, t) => `Title missing or badly sized on ${n} of ${t} pages.`,
-      fix: "Give each page a unique title of 20 to 65 characters that starts with what the page is about."
+      what: "a page title",
+      fix: "Give each page a unique title of 20 to 65 characters that starts with what the page is about.",
+      poorFix: "Rewrite the title at 20 to 65 characters.",
+      homeValue: (p) => p.title?.trim() || null
     }
   )
 };
@@ -7783,10 +8340,11 @@ var twitterCard = {
   category: "social",
   title: "Twitter card tags",
   severity: "low",
-  run: (ctx) => perPage(ctx, (p) => p.twitter["twitter:card"] ? null : "No twitter:card", {
-    ok: "Every page declares a Twitter card.",
-    bad: (n, t) => `Twitter card missing on ${n} of ${t} pages.`,
-    fix: "Add a twitter:card tag, normally summary_large_image."
+  version: 2,
+  run: (ctx) => twoLevel(ctx, (p) => p.twitter["twitter:card"] ? "present" : "absent", {
+    what: "a twitter:card tag",
+    fix: "Add a twitter:card tag, normally summary_large_image.",
+    homeValue: (p) => p.twitter["twitter:card"] || null
   })
 };
 
@@ -7797,10 +8355,11 @@ var viewport = {
   category: "technical",
   title: "Mobile viewport",
   severity: "high",
-  run: (ctx) => perPage(ctx, (p) => p.viewport && /width\s*=\s*device-width/i.test(p.viewport) ? null : "No mobile viewport", {
-    ok: "Every page declares a mobile viewport.",
-    bad: (n, t) => `Mobile viewport missing on ${n} of ${t} pages.`,
-    fix: 'Add <meta name="viewport" content="width=device-width, initial-scale=1"> to the page head.'
+  version: 2,
+  run: (ctx) => twoLevel(ctx, (p) => p.viewport && /width\s*=\s*device-width/i.test(p.viewport) ? "present" : "absent", {
+    what: "a mobile viewport tag",
+    fix: 'Add <meta name="viewport" content="width=device-width, initial-scale=1"> to the page head.',
+    homeValue: (p) => p.viewport || null
   })
 };
 
@@ -7811,6 +8370,8 @@ var webVitals = {
   category: "performance",
   title: "Core Web Vitals",
   severity: "high",
+  // Optional: runs only with a PageSpeed Insights key, so it never counts towards the score (brief P0.7).
+  scored: false,
   run: (ctx) => {
     const v = ctx.vitals;
     if (!v) return na("PageSpeed Insights was not run.");
@@ -7836,7 +8397,9 @@ var seoChecks = [
   headingOrder,
   canonical,
   robotsMeta,
-  openGraph,
+  ogImage,
+  ogTitle,
+  ogDescription,
   twitterCard,
   imageAlt,
   brokenLinks,
@@ -7848,11 +8411,1006 @@ var seoChecks = [
   webVitals
 ];
 
+// src/checks/social/index.ts
+var seg = (u) => u.pathname.split("/").filter(Boolean);
+var PLATFORMS = [
+  {
+    id: "youtube",
+    name: "YouTube",
+    hosts: /(^|\.)(youtube\.com|youtube-nocookie\.com|youtu\.be)$/i,
+    profileWord: "channel",
+    embeds: true,
+    classify: (u) => {
+      const s = seg(u);
+      if (/youtu\.be$/i.test(u.hostname)) return "embed";
+      if (/youtube-nocookie/i.test(u.hostname)) return "embed";
+      if (/^@/.test(s[0] ?? "") || ["channel", "c", "user"].includes(s[0] ?? "")) return "profile";
+      if (["watch", "embed", "shorts", "playlist", "live", "v"].includes(s[0] ?? "")) return "embed";
+      if (["share", "sharer"].includes(s[0] ?? "")) return "share";
+      if (s.length === 1 && !["results", "feed", "redirect", "account", "signin", "logout", "about", "premium"].includes(s[0])) return "profile";
+      return "other";
+    }
+  },
+  {
+    id: "facebook",
+    name: "Facebook",
+    hosts: /(^|\.)(facebook\.com|fb\.com|fb\.me)$/i,
+    profileWord: "page",
+    embeds: true,
+    classify: (u) => {
+      const s = seg(u);
+      const first = (s[0] ?? "").toLowerCase();
+      if (["sharer", "sharer.php", "share.php", "share", "dialog", "login", "login.php", "l.php", "tr", "recover", "privacy", "policies", "help"].includes(first)) return "share";
+      if (first === "plugins") return "embed";
+      if (s.length >= 3 && ["posts", "videos", "photos"].includes((s[1] ?? "").toLowerCase())) return "embed";
+      if (first === "watch" || first === "events") return "embed";
+      if (first === "profile.php" && u.searchParams.get("id")) return "profile";
+      if (first === "groups" && s[1]) return "profile";
+      if (first === "pages" && s[1]) return "profile";
+      if (s.length >= 1 && /^[\w.-]+$/.test(s[0])) return "profile";
+      return "other";
+    }
+  },
+  {
+    id: "x",
+    name: "X (Twitter)",
+    hosts: /(^|\.)(twitter\.com|x\.com)$/i,
+    profileWord: "profile",
+    embeds: true,
+    classify: (u) => {
+      const s = seg(u);
+      const first = (s[0] ?? "").toLowerCase();
+      if (/^platform\./i.test(u.hostname)) return "embed";
+      if (["intent", "share", "home", "login", "i", "search", "hashtag", "compose", "privacy", "tos", "settings"].includes(first)) return "share";
+      if (s[1] === "status") return "embed";
+      if (s.length >= 1 && /^\w{1,15}$/.test(s[0])) return "profile";
+      return "other";
+    }
+  },
+  {
+    id: "instagram",
+    name: "Instagram",
+    hosts: /(^|\.)(instagram\.com|instagr\.am)$/i,
+    profileWord: "profile",
+    embeds: true,
+    classify: (u) => {
+      const s = seg(u);
+      const first = (s[0] ?? "").toLowerCase();
+      if (["p", "reel", "reels", "tv"].includes(first)) return "embed";
+      if (["accounts", "explore", "about", "legal", "direct"].includes(first)) return "share";
+      if (s.length >= 1 && /^[\w.]+$/.test(s[0])) return "profile";
+      return "other";
+    }
+  },
+  {
+    id: "linkedin",
+    name: "LinkedIn",
+    hosts: /(^|\.)linkedin\.com$/i,
+    profileWord: "page",
+    embeds: false,
+    classify: (u) => {
+      const first = (seg(u)[0] ?? "").toLowerCase();
+      if (["company", "school", "showcase"].includes(first)) return "profile";
+      if (["sharing", "shareArticle", "cws", "login", "signup"].map((x) => x.toLowerCase()).includes(first)) return "share";
+      return "other";
+    }
+  },
+  {
+    id: "tiktok",
+    name: "TikTok",
+    hosts: /(^|\.)tiktok\.com$/i,
+    profileWord: "profile",
+    embeds: true,
+    classify: (u) => {
+      const s = seg(u);
+      if (s[1] === "video" || s[0] === "embed" || s[0] === "v") return "embed";
+      if (/^@/.test(s[0] ?? "")) return "profile";
+      return "other";
+    }
+  }
+];
+var RANK2 = { "home-header": 0, "home-footer": 1, "home-nav": 2, "home-main": 3, "key-page": 4 };
+var cache = /* @__PURE__ */ new WeakMap();
+function sightings(ctx, p) {
+  let per = cache.get(ctx);
+  if (!per) cache.set(ctx, per = /* @__PURE__ */ new Map());
+  const known = per.get(p.id);
+  if (known) return known;
+  const pages = livePages(ctx);
+  const home = homePage(pages, ctx.school.url);
+  const out = [];
+  const look = (page2, isHome) => {
+    const add = (href, zone, frame) => {
+      let u;
+      try {
+        u = new URL(href);
+      } catch {
+        return;
+      }
+      if (!p.hosts.test(u.hostname)) return;
+      const kind = frame ? p.classify(u) === "share" ? "share" : "embed" : p.classify(u);
+      out.push({ url: href, page: page2.url, where: isHome ? `home-${zone}` : "key-page", kind });
+    };
+    for (const l of page2.links) add(l.href, l.zone ?? "main", false);
+    for (const f of page2.iframes ?? []) add(f, "main", true);
+  };
+  if (home) look(home, true);
+  for (const page2 of pages) if (page2 !== home) look(page2, false);
+  const sorted = out.sort((a, b) => RANK2[a.where] - RANK2[b.where] || (a.url < b.url ? -1 : a.url > b.url ? 1 : 0));
+  per.set(p.id, sorted);
+  return sorted;
+}
+var label2 = (w) => ({ "home-header": "in the home page header", "home-footer": "in the home page footer", "home-nav": "in the home page menu", "home-main": "on the home page", "key-page": "on another key page" })[w] ?? w;
+function profileCheck(p) {
+  return {
+    id: `social.${p.id}.${p.profileWord}`,
+    module: "social",
+    category: "social-presence",
+    title: `${p.name} ${p.profileWord}`,
+    severity: "low",
+    version: 1,
+    scored: false,
+    run: (ctx) => {
+      const all = sightings(ctx, p);
+      const best = all.find((s) => s.kind === "profile");
+      const embeds = all.filter((s) => s.kind === "embed").length;
+      const shares = all.filter((s) => s.kind === "share").length;
+      const evidence = { profile: !!best, embed: embeds > 0, share_or_login_links: shares, where: best?.where ?? null, url: best?.url ?? null };
+      if (best) return { status: "pass", summary: `Links to a ${p.name} ${p.profileWord} ${label2(best.where)}.`, urls: [{ url: best.url, note: `Linked from ${best.page}` }], evidence, home_value: String(best.where.startsWith("home")) };
+      const why = embeds ? ` The site embeds ${p.name} content, but does not link to a ${p.profileWord}.` : shares ? ` Only share or sign-in links were found, which do not count.` : "";
+      return { status: "warn", summary: `No link to a ${p.name} ${p.profileWord} was found on the key pages.${why}`, fix: `If the school has a ${p.name} ${p.profileWord}, link to it from the header or footer.`, evidence, home_value: "false" };
+    }
+  };
+}
+function embedCheck(p) {
+  return {
+    id: `social.${p.id}.embed`,
+    module: "social",
+    category: "social-presence",
+    title: `${p.name} content embedded`,
+    severity: "low",
+    version: 1,
+    scored: false,
+    run: (ctx) => {
+      const e = sightings(ctx, p).filter((s) => s.kind === "embed");
+      const evidence = { embed: e.length > 0, count: e.length, where: e[0]?.where ?? null };
+      if (e.length) return { status: "pass", summary: `${e.length} embedded ${p.name} item${e.length === 1 ? "" : "s"} or link${e.length === 1 ? "" : "s"} to single posts or videos, first ${label2(e[0].where)}.`, urls: e.slice(0, 10).map((s) => ({ url: s.url, note: s.page })), evidence, home_value: String(e.some((s) => s.where.startsWith("home"))) };
+      return { status: "warn", summary: `No embedded ${p.name} content on the key pages.`, evidence, home_value: "false" };
+    }
+  };
+}
+var socialChecks = PLATFORMS.flatMap((p) => [profileCheck(p), ...p.embeds ? [embedCheck(p)] : []]);
+
 // src/checks/registry.ts
 var onlyModule = typeof ONLY_MODULE === "undefined" ? "" : ONLY_MODULE;
 var auditItems = audit_items_default;
 function allChecks(extra = auditItems) {
-  return onlyModule === "audit" ? auditChecks(extra) : [...seoChecks, ...auditChecks(extra)];
+  return onlyModule === "audit" ? auditChecks(extra) : [...seoChecks, ...auditChecks(extra), ...socialChecks];
+}
+
+// src/crawler/docx-text.ts
+var u16 = (b, at) => b[at] | b[at + 1] << 8;
+var u32 = (b, at) => (b[at] | b[at + 1] << 8 | b[at + 2] << 16 | b[at + 3] << 24) >>> 0;
+async function inflateRaw(data) {
+  const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function zipEntry(bytes, name) {
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+    if (u32(bytes, i) === 101010256) {
+      eocd = i;
+      break;
+    }
+  }
+  if (eocd < 0) return null;
+  const count = u16(bytes, eocd + 10);
+  let at = u32(bytes, eocd + 16);
+  const dec = new TextDecoder();
+  for (let n = 0; n < count && at + 46 <= bytes.length; n++) {
+    if (u32(bytes, at) !== 33639248) return null;
+    const method = u16(bytes, at + 10);
+    const size = u32(bytes, at + 20);
+    const nameLen = u16(bytes, at + 28);
+    const extraLen = u16(bytes, at + 30);
+    const commentLen = u16(bytes, at + 32);
+    const local = u32(bytes, at + 42);
+    const entry = dec.decode(bytes.subarray(at + 46, at + 46 + nameLen));
+    if (entry === name) {
+      if (u32(bytes, local) !== 67324752) return null;
+      const start = local + 30 + u16(bytes, local + 26) + u16(bytes, local + 28);
+      const data = bytes.subarray(start, start + size);
+      if (method === 0) return data;
+      if (method === 8) return inflateRaw(data);
+      return null;
+    }
+    at += 46 + nameLen + extraLen + commentLen;
+  }
+  return null;
+}
+var ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+async function docxText(bytes) {
+  try {
+    const xml = await zipEntry(bytes, "word/document.xml");
+    if (!xml) return null;
+    const s = new TextDecoder().decode(xml);
+    return s.replace(/<w:tab\/>/g, "	").replace(/<\/w:p>/g, "\n").replace(/<[^>]+>/g, "").replace(/&(amp|lt|gt|quot|apos);/g, (_, e) => ENTITIES[e]).replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d))).replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
+  } catch {
+    return null;
+  }
+}
+
+// src/crawler/parse.ts
+var import_node_html_parser = __toESM(require_dist(), 1);
+var COOKIE_SIGNALS = /cookiebot|onetrust|cookieyes|civiccookie|civic-cookie|cookie-?consent|cookie-?notice|cookie-?banner|cookie_law|cookielaw|gdpr-cookie|complianz|iubenda|termly|osano|quantcast/i;
+var clean = (s) => (s ?? "").replace(/\s+/g, " ").trim();
+function metaMap(root, attr, prefix) {
+  const out = {};
+  for (const m of root.querySelectorAll("meta")) {
+    const key = (m.getAttribute(attr) ?? "").toLowerCase();
+    if (key.startsWith(prefix)) out[key] = clean(m.getAttribute("content"));
+  }
+  return out;
+}
+function schemaTypes(root) {
+  const found = /* @__PURE__ */ new Set();
+  const walk = (node) => {
+    if (Array.isArray(node)) return node.forEach(walk);
+    if (!node || typeof node !== "object") return;
+    const obj = node;
+    const t = obj["@type"];
+    if (typeof t === "string") found.add(t);
+    if (Array.isArray(t)) t.forEach((x) => typeof x === "string" && found.add(x));
+    Object.values(obj).forEach(walk);
+  };
+  for (const s of root.querySelectorAll('script[type="application/ld+json"]')) {
+    try {
+      walk(JSON.parse(s.rawText));
+    } catch {
+      found.add("invalid-json-ld");
+    }
+  }
+  return [...found];
+}
+var FURNITURE = 'header, footer, nav, aside, form, [role="navigation"], [role="banner"], [role="contentinfo"], [role="complementary"], .widget, .sidebar, #sidebar, .site-header, .site-footer, .menu, .breadcrumb, .breadcrumbs, [class*="archive"], [id*="archive"], [class*="cookie"], [id*="cookie"], [class*="related"], [class*="share"]';
+var HIDDEN_CLASS = /(^|\s)(d-none|hidden|is-hidden|hide|invisible|mobile-?(menu|nav|navigation)|off-?canvas|mm-menu|slicknav[\w-]*|responsive-menu|menu-mobile|nav-mobile)(\s|$)/i;
+function hiddenOrNav(el) {
+  for (let n = el; n && n.tagName; n = n.parentNode) {
+    const tag = n.tagName.toLowerCase();
+    if (tag === "nav" || n.getAttribute("role") === "navigation") return true;
+    if (n.getAttribute("aria-hidden") === "true" || n.hasAttribute("hidden")) return true;
+    if (/(display\s*:\s*none|visibility\s*:\s*hidden)/i.test(n.getAttribute("style") ?? "")) return true;
+    if (HIDDEN_CLASS.test(n.getAttribute("class") ?? "")) return true;
+  }
+  return false;
+}
+function zoneOf(el) {
+  let zone = "main";
+  for (let n = el; n && n.tagName; n = n.parentNode) {
+    const tag = n.tagName.toLowerCase();
+    const role = n.getAttribute("role");
+    if (tag === "footer" || role === "contentinfo" || /(^|[\s_-])footer([\s_-]|$)/i.test(n.getAttribute("id") ?? "")) return "footer";
+    if (tag === "header" || role === "banner" || /(^|[\s_-])(site-)?header([\s_-]|$)/i.test(n.getAttribute("id") ?? "")) return "header";
+    if (zone === "main" && (tag === "nav" || role === "navigation")) zone = "nav";
+  }
+  return zone;
+}
+var BUILDERS = [
+  ["e4education", /e4education|e4e\.co\.uk/i],
+  ["Juniper Websites", /juniperwebsites|junipereducation/i],
+  ["School Website (FSE)", /schoolwebsite\.co\.uk|fse\.co\.uk/i],
+  ["Webanywhere", /webanywhere|schooljotter/i],
+  ["Schudio", /schudio/i],
+  ["Cleverbox", /cleverbox/i],
+  ["Greenhouse School Websites", /greenhouseschoolwebsites/i],
+  ["Firefly", /fireflycloud/i],
+  ["Squarespace", /squarespace/i],
+  ["Wix", /wix\.com|wixstatic/i],
+  ["Weebly", /weebly/i],
+  ["Google Sites", /sites\.google\.com|gstatic\.com\/atari/i],
+  ["Drupal", /drupal/i],
+  ["Joomla", /joomla/i],
+  ["WordPress", /wp-content|wp-includes|wordpress/i]
+];
+function detectBuilder(html3, generator) {
+  const g = generator ?? "";
+  for (const [name, re2] of BUILDERS) if (re2.test(g)) return name;
+  const head = html3.slice(0, 6e4);
+  for (const [name, re2] of BUILDERS) if (re2.test(head)) return name;
+  return g.split(/[\s;]/)[0] || "";
+}
+function contentText(root) {
+  const main = root.querySelector('main, [role="main"], article, .entry-content, #content, .content') ?? root.querySelector("body") ?? root;
+  for (const el of main.querySelectorAll(FURNITURE)) el.remove();
+  return clean(main.text);
+}
+function parsePage(html3, url, status = 200, finalUrl = url) {
+  const root = (0, import_node_html_parser.parse)(html3);
+  const title2 = root.querySelector("title");
+  const desc = root.querySelector('meta[name="description" i]');
+  const canonical2 = root.querySelector('link[rel="canonical" i]');
+  const robots = root.querySelector('meta[name="robots" i]');
+  const viewport2 = root.querySelector('meta[name="viewport" i]');
+  const headings = [];
+  const h1All = [];
+  const h12 = [];
+  const subheadings = [];
+  for (const h of root.querySelectorAll("h1, h2, h3, h4, h5, h6")) {
+    const level = Number(h.tagName.slice(1));
+    headings.push(level);
+    if (level === 1) {
+      const t = clean(h.text);
+      h1All.push(t);
+      if (!hiddenOrNav(h) && !h12.some((x) => x.toLowerCase() === t.toLowerCase())) h12.push(t);
+    } else if (level <= 3 && subheadings.length < 40) subheadings.push(clean(h.text));
+  }
+  const images = root.querySelectorAll("img").map((i) => ({
+    src: normalise(i.getAttribute("src") ?? "", finalUrl) ?? clean(i.getAttribute("src")),
+    alt: i.hasAttribute("alt") ? clean(i.getAttribute("alt")) : null
+  }));
+  const seen = /* @__PURE__ */ new Set();
+  const links = [];
+  for (const a of root.querySelectorAll("a[href]")) {
+    const href = normalise(a.getAttribute("href") ?? "", finalUrl);
+    if (!href || seen.has(href + "|" + clean(a.text))) continue;
+    seen.add(href + "|" + clean(a.text));
+    links.push({ href, text: clean(a.text || a.getAttribute("aria-label") || a.getAttribute("title") || "").slice(0, 100), internal: isSameSite(href, finalUrl), zone: zoneOf(a) });
+  }
+  const iframes = root.querySelectorAll("iframe[src], iframe[data-src]").map((f) => normalise(f.getAttribute("src") || f.getAttribute("data-src") || "", finalUrl)).filter((u) => !!u);
+  const generatorTag = root.querySelector('meta[name="generator" i]');
+  const generator = generatorTag ? clean(generatorTag.getAttribute("content")) : null;
+  const hasScript = /<script/i.test(html3);
+  const types = schemaTypes(root);
+  const tel = root.querySelectorAll('a[href^="tel:" i], a[href^="mailto:" i]').map((a) => clean(a.getAttribute("href")));
+  for (const body of root.querySelectorAll("script, style, noscript")) body.remove();
+  const text2 = clean(root.text) + (tel.length ? " " + tel.join(" ") : "");
+  const mainText = contentText(root);
+  return {
+    url,
+    finalUrl,
+    status,
+    isHtml: true,
+    title: title2 ? clean(title2.text) : null,
+    metaDescription: desc ? clean(desc.getAttribute("content")) : null,
+    h1: h12,
+    subheadings,
+    headings,
+    canonical: canonical2 ? clean(canonical2.getAttribute("href")) : null,
+    robotsMeta: robots ? clean(robots.getAttribute("content")).toLowerCase() : null,
+    viewport: viewport2 ? clean(viewport2.getAttribute("content")) : null,
+    lang: root.querySelector("html")?.getAttribute("lang") ?? null,
+    og: metaMap(root, "property", "og:"),
+    twitter: metaMap(root, "name", "twitter:"),
+    images,
+    links,
+    schemaTypes: types,
+    // The whole page is kept short: the start and end hold the header and footer, where contact details live.
+    text: text2.length > 8e3 ? `${text2.slice(0, 4e3)}
+${text2.slice(-4e3)}` : text2,
+    mainText: mainText.slice(0, 24e3),
+    cookieBanner: COOKIE_SIGNALS.test(html3),
+    iframes,
+    h1All,
+    generator,
+    builder: detectBuilder(html3, generator),
+    thin: hasScript && mainText.length < 200
+  };
+}
+function emptyPage(url, status, finalUrl = url, isHtml = false) {
+  return {
+    url,
+    finalUrl,
+    status,
+    isHtml,
+    title: null,
+    metaDescription: null,
+    h1: [],
+    subheadings: [],
+    headings: [],
+    canonical: null,
+    robotsMeta: null,
+    viewport: null,
+    lang: null,
+    og: {},
+    twitter: {},
+    images: [],
+    links: [],
+    schemaTypes: [],
+    text: "",
+    mainText: "",
+    cookieBanner: false
+  };
+}
+
+// src/crawler/pdf-text.ts
+var CHUNK = 8192;
+var MAX_OBJECTS = 4e3;
+var MAX_STREAM = 4e6;
+var MAX_TEXT = 2e4;
+function toBinary(bytes) {
+  let s = "";
+  for (let i = 0; i < bytes.length; i += CHUNK) s += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
+  return s;
+}
+var toBytes = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0));
+var hex = (s) => s.replace(/\s+/g, "");
+function utf16(h) {
+  let r = "";
+  for (let z = 0; z + 4 <= h.length; z += 4) r += String.fromCharCode(parseInt(h.slice(z, z + 4), 16));
+  return r;
+}
+async function inflate(data) {
+  try {
+    const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate"));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  } catch {
+    return null;
+  }
+}
+function readObjects(bin) {
+  const objects = [];
+  const re2 = /(\d+)\s+\d+\s+obj\b/g;
+  let m;
+  while ((m = re2.exec(bin)) && objects.length < MAX_OBJECTS) {
+    const start = re2.lastIndex;
+    const end = bin.indexOf("endobj", start);
+    if (end < 0) break;
+    const body = bin.slice(start, end);
+    const k = body.indexOf("stream");
+    let dict = body;
+    let data = null;
+    if (k >= 0 && /^\s*<</.test(body)) {
+      dict = body.slice(0, k);
+      let a = k + 6;
+      if (body[a] === "\r") a++;
+      if (body[a] === "\n") a++;
+      let b = body.lastIndexOf("endstream");
+      if (b < a) b = body.length;
+      data = body.slice(a, b).replace(/\r?\n$/, "");
+    }
+    objects.push({ id: m[1], dict, data });
+    re2.lastIndex = end + 6;
+  }
+  return objects;
+}
+async function decode(o) {
+  if (o.decoded !== void 0) return o.decoded;
+  if (o.data === null || /\/(Image|FontFile|FontFile2|FontFile3)\b|\/Length1/.test(o.dict) || o.data.length > MAX_STREAM) return o.decoded = null;
+  let bytes = toBytes(o.data);
+  if (/FlateDecode/.test(o.dict)) bytes = await inflate(bytes);
+  else if (/ASCII85Decode|LZWDecode|DCTDecode/.test(o.dict)) bytes = null;
+  return o.decoded = bytes ? toBinary(bytes) : null;
+}
+async function expandObjectStreams(objects, byId) {
+  for (const o of objects.slice()) {
+    if (!/\/ObjStm\b/.test(o.dict)) continue;
+    const t = await decode(o);
+    if (!t) continue;
+    const n = Number(/\/N\s+(\d+)/.exec(o.dict)?.[1] ?? 0);
+    const first = Number(/\/First\s+(\d+)/.exec(o.dict)?.[1] ?? 0);
+    const head = t.slice(0, first).trim().split(/\s+/).map(Number);
+    for (let q = 0; q < n && q < 2e3; q++) {
+      const id = String(head[q * 2]);
+      const off = head[q * 2 + 1];
+      const next = head[q * 2 + 3];
+      const body = t.slice(first + off, next !== void 0 && !Number.isNaN(next) ? first + next : t.length);
+      if (!byId.has(id)) {
+        const inner = { id, dict: body, data: null, decoded: null };
+        objects.push(inner);
+        byId.set(id, inner);
+      }
+    }
+  }
+}
+async function readCMap(o) {
+  const t = await decode(o);
+  if (!t) return null;
+  const map = {};
+  let width = 1;
+  for (const block of t.match(/beginbfchar[\s\S]*?endbfchar/g) ?? []) {
+    for (const q of block.matchAll(/<([0-9A-Fa-f\s]+)>\s*<([0-9A-Fa-f\s]+)>/g)) {
+      const a = hex(q[1]);
+      width = Math.max(width, a.length / 2);
+      map[parseInt(a, 16)] = utf16(hex(q[2]));
+    }
+  }
+  for (const block of t.match(/beginbfrange[\s\S]*?endbfrange/g) ?? []) {
+    for (const q of block.matchAll(/<([0-9A-Fa-f\s]+)>\s*<([0-9A-Fa-f\s]+)>\s*(\[[^\]]*\]|<[0-9A-Fa-f\s]+>)/g)) {
+      const lo = parseInt(hex(q[1]), 16);
+      const hi = parseInt(hex(q[2]), 16);
+      width = Math.max(width, hex(q[1]).length / 2);
+      if (hi - lo > 7e4) continue;
+      if (q[3][0] === "[") {
+        const list = [...q[3].matchAll(/<([0-9A-Fa-f\s]+)>/g)].map((e) => hex(e[1]));
+        for (let c = lo; c <= hi && c - lo < list.length; c++) map[c] = utf16(list[c - lo]);
+      } else {
+        const b = hex(q[3].slice(1, -1));
+        const base = parseInt(b.slice(-4), 16);
+        const prefix = b.length > 4 ? utf16(b.slice(0, -4)) : "";
+        for (let c = lo; c <= hi; c++) map[c] = prefix + String.fromCharCode(base + c - lo);
+      }
+    }
+  }
+  return Object.keys(map).length ? { map, width } : null;
+}
+function unescape(s) {
+  return s.replace(/\\([nrtbf()\\]|[0-7]{1,3}|\r?\n)/g, (_, c) => {
+    if (c === "n") return "\n";
+    if (c === "t") return " ";
+    if (c === "r" || c === "b" || c === "f" || /^\r?\n$/.test(c)) return "";
+    if (/^[0-7]+$/.test(c)) return String.fromCharCode(parseInt(c, 8));
+    return c;
+  });
+}
+function show(token, cmap) {
+  let raw2 = "";
+  if (token[0] === "(") raw2 = unescape(token.slice(1, -1));
+  else {
+    const h = hex(token.slice(1, -1));
+    for (let i = 0; i < h.length; i += 2) raw2 += String.fromCharCode(parseInt(h.slice(i, i + 2) || "0", 16));
+  }
+  if (!cmap) return raw2;
+  let out = "";
+  if (cmap.width >= 2) {
+    for (let i = 0; i < raw2.length; i += 2) out += cmap.map[raw2.charCodeAt(i) << 8 | (raw2.charCodeAt(i + 1) || 0)] ?? "";
+  } else {
+    for (let i = 0; i < raw2.length; i++) out += cmap.map[raw2.charCodeAt(i)] ?? raw2[i];
+  }
+  return out;
+}
+var TEXT_OPS = /\/([\w+.-]+)\s+[\d.]+\s+Tf|(\[(?:\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]*>|[^\]()<])*\])\s*TJ|(\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]*>)\s*(?:Tj|'|")|T\*|[-\d.]+\s+[-\d.]+\s+T[dD]|(?:[-\d.]+\s+){6}Tm/g;
+async function pdfText(bytes) {
+  try {
+    const objects = readObjects(toBinary(bytes));
+    const byId = new Map(objects.map((o) => [o.id, o]));
+    await expandObjectStreams(objects, byId);
+    const fontMaps = /* @__PURE__ */ new Map();
+    const cache2 = /* @__PURE__ */ new Map();
+    for (const o of objects) {
+      const ref = /\/ToUnicode\s+(\d+)\s+\d+\s+R/.exec(o.dict)?.[1];
+      const target = ref ? byId.get(ref) : void 0;
+      if (!ref || !target) continue;
+      if (!cache2.has(ref)) cache2.set(ref, await readCMap(target));
+      fontMaps.set(o.id, cache2.get(ref) ?? null);
+    }
+    const byName = /* @__PURE__ */ new Map();
+    for (const o of objects) {
+      for (const q of o.dict.matchAll(/\/([\w+.-]+)\s+(\d+)\s+\d+\s+R/g)) {
+        const cm = fontMaps.get(q[2]);
+        if (cm && !byName.has(q[1])) byName.set(q[1], cm);
+      }
+    }
+    const lines = [];
+    for (const o of objects) {
+      if (lines.length > 6e3 || o.data === null) continue;
+      const t = await decode(o);
+      if (!t || !t.includes("BT")) continue;
+      for (const block of t.match(/BT[\s\S]*?ET/g) ?? []) {
+        let line = "";
+        let cmap = null;
+        for (const q of block.matchAll(TEXT_OPS)) {
+          if (q[1]) cmap = byName.get(q[1]) ?? null;
+          else if (q[2]) {
+            for (const e of q[2].matchAll(/\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]*>|-?\d+(?:\.\d+)?/g)) {
+              line += /^[(<]/.test(e[0]) ? show(e[0], cmap) : parseFloat(e[0]) < -200 ? " " : "";
+            }
+          } else if (q[3]) line += show(q[3], cmap) + " ";
+          else line += "\n";
+        }
+        lines.push(line);
+      }
+    }
+    const text2 = lines.join("\n").replace(/[ \t]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+    const readable = (text2.match(/[\p{L}\p{N}\p{P}\s£$€]/gu) ?? []).length / Math.max(text2.length, 1);
+    return text2.length > 60 && readable > 0.85 ? text2.slice(0, MAX_TEXT) : "";
+  } catch {
+    return "";
+  }
+}
+
+// src/crawler/fetch.ts
+var AGENT_NAME = "SchoolWebsiteAudit/2.0";
+var DEFAULT_INFO_URL = "https://github.com/Jlbis14/free-audits";
+var config = { infoUrl: DEFAULT_INFO_URL, minGapMs: 1e3, retryDelays: [2e3, 4e3] };
+function configureFetch(c) {
+  if (c.infoUrl) config.infoUrl = c.infoUrl;
+  if (typeof c.minGapMs === "number" && c.minGapMs >= 0) config.minGapMs = c.minGapMs;
+  if (c.retryDelays) config.retryDelays = c.retryDelays;
+}
+var userAgent = () => `${AGENT_NAME} (+${config.infoUrl})`;
+var USER_AGENT = `${AGENT_NAME} (+${DEFAULT_INFO_URL})`;
+var MAX_RETRY_AFTER_MS = 2e4;
+var BLOCK_STATUS = /* @__PURE__ */ new Set([403, 406, 429]);
+var RETRY_STATUS = /* @__PURE__ */ new Set([429, 503]);
+var CHALLENGE = /<title>\s*(just a moment|attention required|access denied|request rejected|security check|sucuri website firewall|ddos protection)/i;
+var BUST = "_cb";
+var DOC_READ_BYTES = 6e6;
+var DOC_TAIL_BYTES = 131072;
+var sleep = (ms) => ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve();
+function bust(url) {
+  try {
+    const u = new URL(url);
+    u.searchParams.set(BUST, Math.random().toString(36).slice(2, 10));
+    return u.href;
+  } catch {
+    return url;
+  }
+}
+function unbust(url) {
+  try {
+    const u = new URL(url);
+    if (!u.searchParams.has(BUST)) return url;
+    u.searchParams.delete(BUST);
+    return u.href;
+  } catch {
+    return url;
+  }
+}
+var hostQueue = /* @__PURE__ */ new Map();
+async function pace(url) {
+  let host2 = "";
+  try {
+    host2 = new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return;
+  }
+  const gap = config.minGapMs;
+  if (gap <= 0) return;
+  const prev = hostQueue.get(host2) ?? Promise.resolve(0);
+  const mine = prev.then(async (last) => {
+    const wait = last + gap - Date.now();
+    if (wait > 0) await sleep(wait);
+    return Date.now();
+  });
+  hostQueue.set(host2, mine);
+  await mine;
+}
+function init(extra = {}, redirect3 = "manual", timeout = 15e3) {
+  const headers = {
+    "User-Agent": userAgent(),
+    Accept: "text/html,application/xhtml+xml,application/pdf,*/*;q=0.8",
+    "Accept-Language": "en-GB,en;q=0.9",
+    "Cache-Control": "no-cache",
+    Pragma: "no-cache",
+    ...extra
+  };
+  return { headers, redirect: redirect3, signal: AbortSignal.timeout(timeout), cf: { cacheTtl: 0, cacheEverything: false } };
+}
+var isBlockedStatus = (status) => BLOCK_STATUS.has(status);
+function classifyError(err) {
+  const e = err;
+  const message2 = [e?.name, e?.message, e?.cause?.code, e?.cause?.message].filter(Boolean).join(": ").slice(0, 300) || String(err);
+  if (/timeout|timed? ?out|aborterror|etimedout/i.test(message2)) return { kind: "timeout", message: message2 };
+  if (/enotfound|eai_again|getaddrinfo|dns|name not resolved|nxdomain|could not resolve/i.test(message2)) return { kind: "dns", message: message2 };
+  if (/certificate|ssl|tls|cert_|self.signed|handshake|unable to verify/i.test(message2)) return { kind: "tls", message: message2 };
+  return { kind: "network", message: message2 };
+}
+function retryAfterMs(res) {
+  const h = res.headers.get("retry-after");
+  if (!h) return null;
+  const secs = Number(h);
+  if (Number.isFinite(secs)) return secs * 1e3;
+  const at = Date.parse(h);
+  return Number.isNaN(at) ? null : Math.max(0, at - Date.now());
+}
+async function fetchOnce(url, fetcher, opts, extra, redirect3, timeout) {
+  const delays = opts.retryDelays ?? config.retryDelays;
+  let last = { res: null };
+  let networkRetried = false;
+  for (let i = 0; i <= delays.length; i++) {
+    await pace(url);
+    try {
+      last = { res: await fetcher(bust(url), init(extra, redirect3, timeout)) };
+    } catch (err) {
+      last = { res: null, error: classifyError(err) };
+      if (!networkRetried && i < delays.length && (last.error?.kind === "timeout" || last.error?.kind === "network")) {
+        networkRetried = true;
+        await sleep(delays[i]);
+        continue;
+      }
+      return last;
+    }
+    const res = last.res;
+    if (!RETRY_STATUS.has(res.status) || i === delays.length) return last;
+    const wait = Math.min(retryAfterMs(res) ?? delays[i], MAX_RETRY_AFTER_MS);
+    await res.body?.cancel().catch(() => void 0);
+    await sleep(wait);
+  }
+  return last;
+}
+async function fetchFollow(url, fetcher = fetch, withBody = true, opts = {}) {
+  let current2 = url;
+  let firstStatus = 0;
+  for (let hop = 0; hop <= 5; hop++) {
+    const { res, error } = await fetchOnce(current2, fetcher, opts);
+    if (!res) return { status: 0, finalUrl: current2, contentType: "", body: "", hops: hop, firstStatus, blocked: false, error: error?.message ?? "No response", errorKind: error?.kind ?? "network" };
+    if (hop === 0) firstStatus = res.status;
+    const loc = res.headers.get("location");
+    if (res.status >= 300 && res.status < 400 && loc) {
+      await res.body?.cancel();
+      current2 = unbust(new URL(loc, current2).href);
+      continue;
+    }
+    const contentType = (res.headers.get("content-type") ?? "").toLowerCase();
+    let body = "";
+    try {
+      body = withBody && /html|xml|text|json/.test(contentType) ? await res.text() : "";
+    } catch (err) {
+      const e = classifyError(err);
+      return { status: 0, finalUrl: current2, contentType, body: "", hops: hop, firstStatus, blocked: false, error: e.message, errorKind: e.kind };
+    }
+    if (!withBody || !body) await res.body?.cancel().catch(() => void 0);
+    const blocked = isBlockedStatus(res.status) || /html/.test(contentType) && CHALLENGE.test(body.slice(0, 4e3));
+    const ra = retryAfterMs(res);
+    return { status: res.status, finalUrl: current2, contentType, body, hops: hop, firstStatus, blocked, ...ra !== null ? { retryAfter: Math.round(ra / 1e3) } : {} };
+  }
+  return { status: 0, finalUrl: current2, contentType: "", body: "", hops: 6, firstStatus, blocked: false, error: "Too many redirects", errorKind: "network" };
+}
+async function readUpTo(res, limit) {
+  const reader = res.body?.getReader();
+  if (!reader) return { bytes: new Uint8Array(), truncated: false };
+  const parts = [];
+  let total = 0;
+  let truncated = false;
+  for (; ; ) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+    total += value.length;
+    if (total >= limit) {
+      truncated = true;
+      await reader.cancel().catch(() => void 0);
+      break;
+    }
+  }
+  const bytes = new Uint8Array(Math.min(total, limit));
+  let at = 0;
+  for (const p of parts) {
+    const take = Math.min(p.length, bytes.length - at);
+    bytes.set(p.subarray(0, take), at);
+    at += take;
+    if (at >= bytes.length) break;
+  }
+  return { bytes, truncated };
+}
+var isPdf = (bytes) => bytes[0] === 37 && bytes[1] === 80 && bytes[2] === 68 && bytes[3] === 70;
+var isZip = (bytes) => bytes[0] === 80 && bytes[1] === 75 && bytes[2] === 3 && bytes[3] === 4;
+var clip = (text2) => text2.length <= 6e3 ? text2 : `${text2.slice(0, 4500)}
+${text2.slice(-1500)}`;
+function directDocUrl(url) {
+  try {
+    const u = new URL(url);
+    const drive = /^\/file\/d\/([^/]+)/.exec(u.pathname);
+    if (u.hostname === "drive.google.com" && drive) return `https://drive.google.com/uc?export=download&id=${drive[1]}`;
+    if (u.hostname === "drive.google.com" && u.pathname === "/open" && u.searchParams.get("id")) return `https://drive.google.com/uc?export=download&id=${u.searchParams.get("id")}`;
+    const gdoc = /^\/document\/d\/([^/]+)/.exec(u.pathname);
+    if (u.hostname === "docs.google.com" && gdoc) return `https://docs.google.com/document/d/${gdoc[1]}/export?format=txt`;
+    if ((u.hostname === "1drv.ms" || u.hostname.endsWith("sharepoint.com") || u.hostname === "onedrive.live.com") && !u.searchParams.has("download")) {
+      u.searchParams.set("download", "1");
+      return u.href;
+    }
+  } catch {
+  }
+  return url;
+}
+var firstLine = (text2) => text2.trim().split(/\n|\s{3,}/)[0]?.slice(0, 160) ?? "";
+async function fetchDocMeta(url, fetcher = fetch, opts = {}, analyse) {
+  const { res, error } = await fetchOnce(directDocUrl(url), fetcher, opts, {}, "follow", 3e4);
+  if (!res) return { url, status: 0, contentType: "", lastModified: null, pdfDate: null, error: error?.message ?? "No response", kind: "other", textLength: 0 };
+  const contentType = (res.headers.get("content-type") ?? "").toLowerCase();
+  const meta = { url, status: res.status, contentType, lastModified: res.headers.get("last-modified"), pdfDate: null, kind: "other", textLength: 0 };
+  if (res.url && res.url !== directDocUrl(url)) meta.finalUrl = unbust(res.url);
+  if (isBlockedStatus(res.status)) meta.blocked = true;
+  if (!res.ok) {
+    await res.body?.cancel().catch(() => void 0);
+    return meta;
+  }
+  const finish = (text2, title2) => {
+    const t = text2.replace(/[ \t]+/g, " ").trim();
+    meta.textLength = t.length;
+    if (t) {
+      meta.text = clip(t);
+      meta.title = title2 || firstLine(t);
+      if (analyse) Object.assign(meta, analyse(t, meta.title));
+    }
+    return meta;
+  };
+  try {
+    if (/html/.test(contentType)) {
+      const body = await res.text();
+      if (CHALLENGE.test(body.slice(0, 4e3))) {
+        meta.blocked = true;
+        return meta;
+      }
+      const page2 = parsePage(body, url, res.status, meta.finalUrl ?? url);
+      meta.kind = "html";
+      return finish(page2.mainText || page2.text, page2.title ?? "");
+    }
+    if (/^text\/plain/.test(contentType)) {
+      meta.kind = "html";
+      return finish(await res.text(), "");
+    }
+    const { bytes, truncated } = await readUpTo(res, DOC_READ_BYTES);
+    if (isPdf(bytes)) {
+      meta.contentType = "application/pdf";
+      meta.kind = "pdf";
+      meta.pdfDate = pdfInfoDate(bytes.subarray(0, 262144)) ?? pdfInfoDate(bytes.subarray(-65536));
+      if (!meta.pdfDate && truncated) {
+        const tail = await fetchOnce(directDocUrl(url), fetcher, opts, { Range: `bytes=-${DOC_TAIL_BYTES}` }, "follow", 2e4);
+        if (tail.res && tail.res.status === 206) meta.pdfDate = pdfInfoDate(new Uint8Array(await tail.res.arrayBuffer()));
+        else await tail.res?.body?.cancel().catch(() => void 0);
+      }
+      return finish(await pdfText(bytes), "");
+    }
+    if (isZip(bytes) && !truncated) {
+      const text2 = await docxText(bytes);
+      if (text2 !== null) {
+        meta.kind = "docx";
+        meta.contentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+        return finish(text2, "");
+      }
+    }
+  } catch {
+  }
+  return meta;
+}
+
+// src/crawler/robots.ts
+var BOT_TOKEN = "schoolwebsiteaudit";
+var BOT_TOKENS = [BOT_TOKEN, "schoolauditbot"];
+function parseRobots(text2, tokens = BOT_TOKENS) {
+  const mineTokens = (Array.isArray(tokens) ? tokens : [tokens]).map((t) => t.toLowerCase());
+  const groups = [];
+  let current2 = null;
+  let lastWasAgent = false;
+  for (const raw2 of text2.split(/\r?\n/)) {
+    const line = raw2.replace(/#.*$/, "").trim();
+    const m = /^([a-z-]+)\s*:\s*(.*)$/i.exec(line);
+    if (!m) continue;
+    const key = m[1].toLowerCase();
+    const value = m[2].trim();
+    if (key === "user-agent") {
+      if (!current2 || !lastWasAgent) {
+        current2 = { agents: [], allow: [], disallow: [] };
+        groups.push(current2);
+      }
+      current2.agents.push(value.toLowerCase());
+      lastWasAgent = true;
+      continue;
+    }
+    lastWasAgent = false;
+    if (!current2) continue;
+    if (key === "allow" && value) current2.allow.push(value);
+    if (key === "disallow" && value) current2.disallow.push(value);
+  }
+  const mine = groups.filter((g) => g.agents.some((a) => a !== "*" && a !== "" && mineTokens.some((t) => t.includes(a.replace(/\/.*$/, "")))));
+  const chosen = mine.length ? mine : groups.filter((g) => g.agents.includes("*"));
+  return { allow: chosen.flatMap((g) => g.allow), disallow: chosen.flatMap((g) => g.disallow) };
+}
+function matches(pattern, path2) {
+  const anchored = pattern.endsWith("$");
+  const body = anchored ? pattern.slice(0, -1) : pattern;
+  const re2 = new RegExp("^" + body.split("*").map((p) => p.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*") + (anchored ? "$" : ""));
+  return re2.test(path2) ? pattern.length : -1;
+}
+function isAllowed(url, rules) {
+  if (!rules || !rules.allow.length && !rules.disallow.length) return true;
+  let path2;
+  try {
+    const u = new URL(url);
+    path2 = u.pathname + u.search;
+  } catch {
+    return true;
+  }
+  if (path2 === "/robots.txt") return true;
+  const allow = Math.max(-1, ...rules.allow.map((p) => matches(p, path2)));
+  const disallow = Math.max(-1, ...rules.disallow.map((p) => matches(p, path2)));
+  return allow >= disallow;
+}
+
+// src/crawler/reach.ts
+var TRANSIENT = /* @__PURE__ */ new Set(["timeout", "connect_error", "dns_fail", "http_5xx", "blocked", "robots_unreachable"]);
+var REACH_ATTEMPTS = 3;
+var REACH_RETRY_MS = 5 * 6e4;
+var PARKED = /(this domain (name )?(is|may be) (for sale|parked)|domain (is )?for sale|buy this domain|parked (free|domain)|sedoparking|parkingcrew|bodis\.com|dan\.com\/buy|hugedomains|domain has expired|renew (this|your) domain|this site can.t be reached|future home of something quite cool|website coming soon|domain is not configured|godaddy\.com\/domainsearch)/i;
+var CHALLENGE_TITLE = /(just a moment|attention required|access denied|request rejected|security check|sucuri website firewall|ddos protection|checking your browser)/i;
+var titleOf = (html3) => (/<title[^>]*>([^<]*)<\/title>/i.exec(html3)?.[1] ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
+function classifyHome(r, startUrl) {
+  if (r.status === 0) {
+    if (r.errorKind === "dns") return "dns_fail";
+    if (r.errorKind === "tls") return "tls_error";
+    if (r.errorKind === "timeout") return "timeout";
+    return "connect_error";
+  }
+  if (r.status === 525 || r.status === 526) return "tls_error";
+  if (r.status === 522 || r.status === 524) return "timeout";
+  if (r.status === 530 && /1016|origin dns/i.test(r.body)) return "dns_fail";
+  if (r.blocked || r.status === 403 || r.status === 429 || CHALLENGE_TITLE.test(titleOf(r.body))) return "blocked";
+  if (r.status >= 500) return "http_5xx";
+  if (r.status >= 400) return "http_4xx";
+  if (PARKED.test(r.body.slice(0, 2e4)) && r.body.length < 6e4) return "parked";
+  if (hostKey(r.finalUrl) && hostKey(r.finalUrl) !== hostKey(startUrl)) return "redirect_offsite";
+  return "ok";
+}
+async function reachOnce(schoolUrl, opts = {}) {
+  const fetcher = opts.fetcher ?? fetch;
+  const at = (opts.now ?? /* @__PURE__ */ new Date()).toISOString();
+  if (!schoolUrl.trim()) return { status: "no_website", finalUrl: "", origin: "", attempts: [{ at, via: "fetch", status: 0, finalUrl: "", outcome: "no_website" }] };
+  const origin = new URL(schoolUrl).origin;
+  const polite2 = opts.respectRobots !== false;
+  const readRules = async (o) => {
+    const r = await fetchFollow(o + "/robots.txt", fetcher);
+    if (r.status === 0 && (r.errorKind === "dns" || r.errorKind === "tls")) return { state: "unknown", status: 0, error: r.error };
+    if (r.status === 0 || r.status >= 500) return { state: "unreachable", status: r.status, error: r.error };
+    if (r.status === 200 && !/<html/i.test(r.body.slice(0, 500))) return { state: "rules", rules: parseRobots(r.body), status: 200 };
+    return { state: "none", status: r.status };
+  };
+  let robots = polite2 ? await readRules(origin) : { state: "none", status: 0 };
+  const attempt = { at, via: "fetch", robotsStatus: robots.status, status: 0, finalUrl: "", outcome: "ok" };
+  if (robots.error) attempt.robotsError = robots.error;
+  if (robots.state === "rules" && !isAllowed(origin + "/", robots.rules)) {
+    attempt.outcome = "robots_disallow";
+    return { status: "robots_disallow", finalUrl: origin + "/", origin, attempts: [attempt], rules: robots.rules };
+  }
+  const home = await fetchFollow(origin + "/", fetcher);
+  let status = classifyHome(home, origin);
+  Object.assign(attempt, { status: home.status, finalUrl: home.finalUrl, outcome: status, title: titleOf(home.body) });
+  if (home.error) Object.assign(attempt, { error: home.error, errorKind: home.errorKind });
+  const attempts = [attempt];
+  let body = home.body;
+  let finalUrl = home.finalUrl;
+  let rendered = false;
+  if ((status === "blocked" || status === "http_5xx" || status === "timeout" || status === "connect_error") && opts.render) {
+    const r = await opts.render(origin + "/").catch(() => null);
+    if (r) {
+      const viaBrowser = classifyHome({ status: r.status || 200, finalUrl: origin + "/", body: r.html, blocked: false }, origin);
+      attempts.push({ at, via: "browser", status: r.status, finalUrl: origin + "/", outcome: viaBrowser, title: titleOf(r.html) });
+      if (viaBrowser === "ok") {
+        status = "ok";
+        body = r.html;
+        rendered = true;
+        finalUrl = origin + "/";
+      }
+    }
+  }
+  if (status !== "ok") return { status, finalUrl, origin, attempts };
+  let auditOrigin = origin;
+  try {
+    auditOrigin = new URL(finalUrl).origin;
+  } catch {
+    auditOrigin = origin;
+  }
+  if (polite2 && auditOrigin !== origin) {
+    robots = await readRules(auditOrigin);
+    attempt.robotsStatus = robots.status;
+    if (robots.error) attempt.robotsError = robots.error;
+  }
+  if (robots.state === "unreachable" || robots.state === "unknown") {
+    attempts[attempts.length - 1].outcome = "robots_unreachable";
+    return { status: "robots_unreachable", finalUrl, origin: auditOrigin, attempts };
+  }
+  if (robots.state === "rules" && !isAllowed(auditOrigin + "/", robots.rules)) {
+    attempts[attempts.length - 1].outcome = "robots_disallow";
+    return { status: "robots_disallow", finalUrl, origin: auditOrigin, attempts, rules: robots.rules };
+  }
+  return { status, finalUrl, origin: auditOrigin, attempts, rules: robots.state === "rules" ? robots.rules : void 0, body, rendered };
+}
+function reachMessage(status) {
+  return {
+    robots_disallow: "The site's robots.txt asks automated tools not to visit, so it was not audited.",
+    robots_unreachable: "The site's robots.txt did not answer, so the site was not audited. Try again later.",
+    dns_fail: "The address could not be found (DNS). Check the address and try again.",
+    tls_error: "The site's security certificate could not be checked, so it was not audited.",
+    timeout: "The site took too long to answer. Try again later.",
+    connect_error: "The site did not accept a connection. Try again later.",
+    http_4xx: "The home page could not be read (it returned an error). Check the address and try again.",
+    http_5xx: "The home page could not be read: the server reported an error. Try again later.",
+    blocked: "The site refused automated visits, so it could not be audited.",
+    parked: "The address shows a domain parking page, not a school website.",
+    redirect_offsite: "The address sends visitors to a different website. Audit that website instead.",
+    no_website: "No website address was given.",
+    opted_out: "This site has asked not to be audited."
+  }[status] ?? "The home page could not be read. Check the address and try again.";
 }
 
 // config/scoring.json
@@ -7913,19 +9471,24 @@ var scoring_default = {
       label: "Accessibility",
       module: "audit",
       weight: 2
+    },
+    "social-presence": {
+      label: "Social media",
+      module: "social",
+      weight: 0
     }
   }
 };
 
 // src/scoring/score.ts
 var round = (n) => Math.round(n * 10) / 10;
-function score(results, config) {
+function score(results, config2) {
   const sums = {};
   for (const r of results) {
-    if (r.status === "na") continue;
-    const weight = config.severityWeights[r.severity] ?? 1;
+    if (r.status === "na" || r.scored === false) continue;
+    const weight = config2.severityWeights[r.severity] ?? 1;
     const s = sums[r.category] ??= { got: 0, max: 0 };
-    s.got += weight * config.statusPoints[r.status];
+    s.got += weight * config2.statusPoints[r.status];
     s.max += weight;
   }
   const categories = {};
@@ -7935,7 +9498,7 @@ function score(results, config) {
     if (s.max === 0) continue;
     const pct = s.got / s.max * 100;
     categories[id] = round(pct);
-    const w = config.categories[id]?.weight ?? 1;
+    const w = config2.categories[id]?.weight ?? 1;
     weighted += pct * w;
     total += w;
   }
@@ -8211,11 +9774,23 @@ var SEO = {
     why: "Google can show them neatly in search results and on maps.",
     todo: "Ask your website provider to add school details (schema) to the home page."
   },
-  "seo.open-graph": {
-    name: "Previews on Facebook and WhatsApp",
-    what: "The picture and title that appear when someone shares a link.",
-    why: "A good preview gets more clicks when parents share your news.",
-    todo: 'Set a sharing picture and title for each page. Many editors have a "social" tab for this.'
+  "seo.og-image": {
+    name: "Sharing picture on Facebook and WhatsApp",
+    what: "The picture that appears when someone shares a link to your site.",
+    why: "Without it, shared links show no picture, and parents are less likely to tap them.",
+    todo: 'Set a sharing picture for the home page first, then for each page. Many editors have a "social" tab for this.'
+  },
+  "seo.og-title": {
+    name: "Sharing title",
+    what: "The title that appears when someone shares a link.",
+    why: "A clear title tells people what they are about to open.",
+    todo: 'Set a sharing title for each page, usually in the same "social" settings as the picture.'
+  },
+  "seo.og-description": {
+    name: "Sharing description",
+    what: "The short summary that appears under a shared link.",
+    why: "It tells people why the page is worth opening.",
+    todo: 'Write a one-line summary for each page in the "social" settings.'
   },
   "seo.twitter-card": {
     name: "Previews on X",
@@ -8241,6 +9816,12 @@ var SEO = {
     why: "UK law requires consent before most cookies are set.",
     todo: "Add a cookie message with Accept and Reject buttons. Most website systems have a plugin for this."
   },
+  "audit.broken-policy-links": {
+    name: "Links to policies that do not open",
+    what: "Links to policies or required pages that lead nowhere.",
+    why: "Parents and inspectors who follow an old link think the policy is missing.",
+    todo: "Update or remove each link listed, usually old copies of a policy."
+  },
   "audit.accessibility": {
     name: "Easy to use for disabled visitors",
     what: "An automatic test of common problems such as low contrast text or unlabelled buttons.",
@@ -8248,9 +9829,30 @@ var SEO = {
     todo: "Share the listed problems with your website provider."
   }
 };
+var SOCIAL_NAMES = { youtube: "YouTube", facebook: "Facebook", x: "X (Twitter)", instagram: "Instagram", linkedin: "LinkedIn", tiktok: "TikTok" };
+function socialPlain(checkId) {
+  const m = /^social\.([a-z]+)\.(channel|page|profile|embed)$/.exec(checkId);
+  const name = m && SOCIAL_NAMES[m[1]];
+  if (!m || !name) return null;
+  if (m[2] === "embed") {
+    return {
+      name: `${name} posts or videos on your site`,
+      what: `Whether your pages show ${name} posts or videos.`,
+      why: "This is for information only. It does not count towards the score.",
+      todo: "Nothing to do."
+    };
+  }
+  return {
+    name: `Link to your ${name} ${m[2]}`,
+    what: `Whether your header or footer links to the school's own ${name} ${m[2]}. A shared video or a share button does not count.`,
+    why: "Parents look for your social accounts from the website. This does not count towards the score.",
+    todo: `If the school has a ${name} ${m[2]}, add a link to it in the footer.`
+  };
+}
 var ITEM_WHY = "Schools must publish this on their website. Ofsted and parents look for it.";
 function plainFor(checkId) {
   if (SEO[checkId]) return SEO[checkId];
+  if (checkId.startsWith("social.")) return socialPlain(checkId);
   const m = /^audit\.([a-z0-9-]+)(\.current)?$/.exec(checkId);
   const item = m && auditItems.find((i) => i.id === m[1]);
   if (!item) return null;
@@ -8325,6 +9927,7 @@ var delta = (now, before) => {
   return d === 0 ? raw("") : html`<span class="delta ${d > 0 ? "up" : "down"}">${d > 0 ? "+" : ""}${d}</span>`;
 };
 var PHASES = {
+  reach: ["Checking the site can be reached", 1],
   discover: ["Reading the sitemap", 3],
   crawl: ["Crawling pages", 6],
   documents: ["Reading documents", 70],
@@ -8333,16 +9936,16 @@ var PHASES = {
   evaluate: ["Scoring", 97]
 };
 function runProgress(phase, pages, docsLeft, docsTotal, queued = null) {
-  const [label2, base] = PHASES[phase ?? "discover"] ?? PHASES.discover;
+  const [label3, base] = PHASES[phase ?? "discover"] ?? PHASES.discover;
   if (phase === "crawl") {
     const total = Math.max(1, Math.min(PAGE_CAP, pages + (queued ?? 0)));
-    return { label: queued ? `${label2}, ${pages} of about ${total}` : label2, pct: base + Math.min(64, Math.round(pages / total * 64)) };
+    return { label: queued ? `${label3}, ${pages} of about ${total}` : label3, pct: base + Math.min(64, Math.round(pages / total * 64)) };
   }
   if (phase === "documents" && docsTotal) {
     const done = docsTotal - (docsLeft ?? docsTotal);
-    return { label: `${label2}, ${done} of ${docsTotal}`, pct: base + Math.round(done / docsTotal * 20) };
+    return { label: `${label3}, ${done} of ${docsTotal}`, pct: base + Math.round(done / docsTotal * 20) };
   }
-  return { label: label2, pct: base };
+  return { label: label3, pct: base };
 }
 function homeView(schools, group, tick = false) {
   const groups = [...new Set(schools.map((s) => s.group_name).filter(Boolean))];
@@ -8384,10 +9987,14 @@ function progress(run, tick, recent) {
     st = JSON.parse(run.state ?? "{}");
   } catch {
   }
-  const { label: label2, pct } = runProgress(st.phase ?? null, run.pages_crawled, st.docQueue?.length ?? null, st.docTotal ?? null, st.queue?.length ?? null);
+  if (st.phase === "reach" && st.reach?.tries) {
+    const tries = st.reach.tries;
+    return html`<div class="panel progress"><div class="phase">The site did not answer (attempt ${tries} of 3)</div><div class="note">Trying again in a few minutes, so a short outage is not recorded as a dead site.</div></div>`;
+  }
+  const { label: label3, pct } = runProgress(st.phase ?? null, run.pages_crawled, st.docQueue?.length ?? null, st.docTotal ?? null, st.queue?.length ?? null);
   const docs = st.phase === "documents" ? Object.keys(st.documents ?? {}).slice(-8).reverse() : [];
   const lines = docs.length ? docs.map((u) => ({ url: u, status: 200 })) : st.phase === "crawl" ? recent : [];
-  return html`<div class="panel progress"><div class="row spread"><span class="phase">${label2}</span><span class="muted">${run.pages_crawled} ${run.pages_crawled === 1 ? "page" : "pages"}</span></div>
+  return html`<div class="panel progress"><div class="row spread"><span class="phase">${label3}</span><span class="muted">${run.pages_crawled} ${run.pages_crawled === 1 ? "page" : "pages"}</span></div>
     <div class="track"><div class="fill" style="width:${pct}%"></div></div>
     <div class="note">${tick ? "Keep this page open. Large sites can take 30 minutes or more." : "You can close this page. Large sites can take 30 minutes or more."}</div>
     ${lines.length ? html`<ul class="feed">${lines.map((l) => html`<li class="${l.status >= 400 ? "bad" : ""}">${path(l.url)}</li>`)}</ul>` : raw("")}</div>`;
@@ -8429,12 +10036,12 @@ function schoolView(p) {
       <div class="track"><div class="fill ${band(s)}" style="width:${s}%"></div></div></div>`
   );
   const q = (extra) => run ? `${base}?run=${run.id}${extra}` : base;
-  const link = (key, value, label2, n) => {
+  const link = (key, value, label3, n) => {
     const m = key === "module" ? value : p.module;
     const st = key === "status" ? value : p.status;
     const extra = (m ? `&module=${m}` : "") + (st ? `&status=${st}` : "");
     const on = (key === "module" ? p.module : p.status) === value;
-    return html`<a class="${on ? "on" : ""}" href="${q(extra)}">${label2}${n === void 0 ? "" : html`<span class="n">${n}</span>`}</a>`;
+    return html`<a class="${on ? "on" : ""}" href="${q(extra)}">${label3}${n === void 0 ? "" : html`<span class="n">${n}</span>`}</a>`;
   };
   const items = shown.map(
     (r) => html`<a class="item" href="/runs/${r.run_id}/checks/${encodeURIComponent(r.check_id)}">
@@ -8445,11 +10052,13 @@ function schoolView(p) {
   const history = runs.filter((r) => r.status === "done").map(
     (r) => html`<a class="${run && r.id === run.id ? "on" : ""}" href="${base}?run=${r.id}">${ring(r.overall_score)}${r.finished_at?.slice(0, 10)}</a>`
   );
-  const done = !!run && run.status === "done";
+  const unreachable = !!run && run.status === "done" && !!run.reach_status && run.reach_status !== "ok";
+  const done = !!run && run.status === "done" && !unreachable;
+  const version = run?.engine_version ? ` / engine ${run.engine_version.slice(0, 7)}` : "";
   const body = html`<div class="crumb"><a href="/">Schools</a></div>
-    <div class="row spread"><div><h1>${school.name}</h1><div class="sub"><a href="${school.url}">${school.url.replace(/^https?:\/\//, "")}</a>${done ? ` / ${run.pages_crawled} pages` : ""}${p.access?.blocked ? ` / ${p.access.blocked} blocked` : ""}${done && run.finished_at ? ` / ${run.finished_at.slice(0, 10)}` : ""}</div></div>
+    <div class="row spread"><div><h1>${school.name}</h1><div class="sub"><a href="${school.url}">${school.url.replace(/^https?:\/\//, "")}</a>${done ? ` / ${run.pages_crawled} pages` : ""}${p.access?.blocked ? ` / ${p.access.blocked} blocked` : ""}${done && run.finished_at ? ` / ${run.finished_at.slice(0, 10)}` : ""}${done ? version : ""}</div></div>
       <div class="row">${done ? html`<a class="btn ghost" href="/runs/${run.id}/export.csv">CSV</a>` : raw("")}${run && (run.status === "queued" || run.status === "running") ? raw("") : html`<form method="post" action="${base}/run"><button type="submit">Run audit</button></form>`}</div></div>
-    <div style="margin-top:24px">${!run ? raw('<div class="empty">Not run yet</div>') : done ? raw("") : progress(run, p.tick, p.recent ?? [])}</div>
+    <div style="margin-top:24px">${!run ? raw('<div class="empty">Not run yet</div>') : unreachable ? reachPanel(run) : done ? raw("") : progress(run, p.tick, p.recent ?? [])}</div>
     ${done ? html`<div class="panel hero">${ring(run.overall_score, "big")}<div class="cats">${cats}</div></div>
       <div class="row spread" style="margin:34px 0 12px"><div class="pills">
         <a class="${p.view === "checklist" ? "" : "on"}" href="${q("")}">Results</a>
@@ -8461,6 +10070,16 @@ function schoolView(p) {
       ${history.length > 1 ? html`<h2>History</h2><div class="history">${history}</div>` : raw("")}` : raw("")}`;
   const active = !!run && (run.status === "queued" || run.status === "running");
   return layout(school.name, body, active && run ? p.tick ? `1;url=/runs/${run.id}/tick?back=${encodeURIComponent(base)}` : "6" : null);
+}
+function reachPanel(run) {
+  let attempts = [];
+  try {
+    attempts = JSON.parse(run.reach_evidence || "{}").attempts ?? [];
+  } catch {
+    attempts = [];
+  }
+  return html`<div class="panel failed"><div class="phase">Not audited: ${run.reach_status ?? ""}</div><div class="muted">${reachMessage(run.reach_status ?? "")}</div>
+    ${attempts.length ? html`<ul class="feed">${attempts.map((a) => html`<li>${a.at.slice(0, 16).replace("T", " ")} / ${a.via} / status ${a.status || "none"}${a.robotsStatus !== void 0 ? ` / robots.txt ${a.robotsStatus || "none"}` : ""}${a.error ? ` / ${a.error}` : ""}${a.robotsError ? ` / robots.txt: ${a.robotsError}` : ""}${a.finalUrl ? ` / ${a.finalUrl}` : ""}</li>`)}</ul>` : raw("")}</div>`;
 }
 function checkView(school, run, r) {
   const urls = JSON.parse(r.urls);
@@ -8475,7 +10094,7 @@ function checkView(school, run, r) {
     <h1 style="margin-top:12px">${headline(r.check_id, r.status, r.title)}</h1>
     ${p ? plain : html`<div class="panel" style="margin-top:22px">${technical}</div>`}
     ${urls.length ? html`<h2>Where</h2><div class="addr">${urls.map((u) => html`<div><a href="${u.url}" data-view="${viewUrl(run.id, u.url)}">${u.url}</a>${u.note ? html`<div class="muted" style="font-size:13px">${u.note}</div>` : raw("")}</div>`)}</div>` : raw("")}
-    ${p ? html`<details class="tech"><summary>Technical detail</summary><div class="panel">${technical}<div class="muted" style="margin-top:10px">${r.title} / ${labels[r.category]?.label ?? r.category} / ${r.severity}</div></div></details>` : raw("")}`;
+    ${p ? html`<details class="tech"><summary>Technical detail</summary><div class="panel">${technical}<div class="muted" style="margin-top:10px">${r.title} / ${labels[r.category]?.label ?? r.category} / ${r.severity} / check version ${r.check_version ?? 1}${r.outcome ? ` / ${r.outcome}` : ""}${r.confidence ? ` / ${r.confidence} confidence` : ""}${r.found_on ? ` / found on ${r.found_on}` : ""}${r.rate_all_pages !== null && r.rate_all_pages !== void 0 ? ` / home page ${r.home_value === "false" || r.home_value === null ? "no" : "yes"}, ${r.pages_present} of ${r.pages_checked} key pages` : ""}${r.scored === 0 ? " / not scored" : ""}</div></div></details>` : raw("")}`;
   return layout(r.title, body);
 }
 var notFound = () => layout("Not found", html`<h1>Not found</h1><p class="sub"><a href="/">Schools</a></p>`);
@@ -8507,18 +10126,31 @@ async function addSchool(db, owner, name, url, group, phase) {
   return r?.id ?? 0;
 }
 var removeSchool = (db, id, owner) => db.prepare("UPDATE schools SET active = 0 WHERE id = ? AND owner_id = ?").bind(id, owner).run();
-async function createRun(db, schoolId) {
-  const r = await db.prepare("INSERT INTO runs (school_id, status) VALUES (?, 'queued')").bind(schoolId).run();
+async function createRun(db, schoolId, info = {}) {
+  const r = await db.prepare("INSERT INTO runs (school_id, status, engine_version, user_agent, batch_id) VALUES (?, 'queued', ?, ?, ?)").bind(schoolId, info.engineVersion ?? "", info.userAgent ?? "", info.batchId ?? null).run();
   return r.meta.last_row_id;
+}
+async function isOptedOut(db, host2) {
+  const r = await db.prepare("SELECT 1 AS x FROM opt_out WHERE host = ?").bind(host2.toLowerCase().replace(/^www\./, "")).first();
+  return !!r;
+}
+var setReach = (db, id, status, evidence) => db.prepare("UPDATE runs SET reach_status = ?, reach_evidence = ? WHERE id = ?").bind(status, JSON.stringify(evidence).slice(0, 2e4), id).run();
+var finishUnreachable = (db, id, status, evidence) => db.prepare("UPDATE runs SET status = 'done', reach_status = ?, reach_evidence = ?, overall_score = NULL, finished_at = datetime('now') WHERE id = ?").bind(status, JSON.stringify(evidence).slice(0, 2e4), id).run();
+var setKeyPages = (db, id, keyPages) => db.prepare("UPDATE runs SET key_pages = ? WHERE id = ?").bind(JSON.stringify(keyPages), id).run();
+var countPages = async (db, runId) => (await db.prepare("SELECT COUNT(*) AS n FROM pages WHERE run_id = ?").bind(runId).first())?.n ?? 0;
+async function setRunStats(db, id, stats) {
+  await db.prepare("UPDATE runs SET pages_attempted = ?, pages_ok = ?, pages_failed = ?, pages_crawled = ?, page_list_hash = ?, builder = ? WHERE id = ?").bind(stats.attempted, stats.ok, stats.failed, stats.attempted, stats.hash, stats.builder, id).run();
 }
 var getRun = (db, id) => db.prepare("SELECT * FROM runs WHERE id = ?").bind(id).first();
 var listRuns = async (db, schoolId, limit = 20) => (await db.prepare("SELECT * FROM runs WHERE school_id = ? ORDER BY id DESC LIMIT ?").bind(schoolId, limit).all()).results;
 var setPagesCrawled = (db, id, n) => db.prepare("UPDATE runs SET pages_crawled = ? WHERE id = ?").bind(n, id).run();
 var failRun = (db, id, error) => db.prepare("UPDATE runs SET status = 'failed', error = ?, finished_at = datetime('now') WHERE id = ?").bind(error.slice(0, 500), id).run();
 async function savePages(db, runId, pages) {
-  const stmt = db.prepare("INSERT INTO pages (run_id, url, status_code, data) VALUES (?, ?, ?, ?)");
+  const stmt = db.prepare(
+    "INSERT INTO pages (run_id, url, status_code, data, fetch_error, slot) SELECT ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM pages WHERE run_id = ? AND url = ?)"
+  );
   for (let i = 0; i < pages.length; i += 20) {
-    await db.batch(pages.slice(i, i + 20).map((p) => stmt.bind(runId, p.url, p.status, JSON.stringify(p))));
+    await db.batch(pages.slice(i, i + 20).map((p) => stmt.bind(runId, p.url, p.status, JSON.stringify(p), p.fetchError ?? "", p.slot ?? "", runId, p.url)));
   }
 }
 async function loadPages(db, runId) {
@@ -8544,8 +10176,37 @@ async function loadPages(db, runId) {
   return out;
 }
 async function saveResults(db, runId, results, categories, overall) {
-  const ins = db.prepare("INSERT INTO results (run_id, check_id, module, category, title, severity, status, summary, fix, urls) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-  const statements = results.map((r) => ins.bind(runId, r.checkId, r.module, r.category, r.title, r.severity, r.status, r.summary, r.fix ?? "", JSON.stringify(r.urls ?? [])));
+  await db.prepare("DELETE FROM results WHERE run_id = ?").bind(runId).run();
+  await db.prepare("DELETE FROM scores WHERE run_id = ?").bind(runId).run();
+  const ins = db.prepare(
+    `INSERT INTO results (run_id, check_id, module, category, title, severity, status, summary, fix, urls,
+      check_version, outcome, confidence, found_on, evidence, home_value, pages_checked, pages_present, rate_all_pages, scored)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  );
+  const statements = results.map(
+    (r) => ins.bind(
+      runId,
+      r.checkId,
+      r.module,
+      r.category,
+      r.title,
+      r.severity,
+      r.status,
+      r.summary,
+      r.fix ?? "",
+      JSON.stringify(r.urls ?? []),
+      r.version ?? 1,
+      r.outcome ?? "",
+      r.confidence ?? "",
+      r.found_on ?? "",
+      r.evidence ? JSON.stringify(r.evidence).slice(0, 8e3) : "",
+      r.home_value ?? (r.metrics ? String(r.metrics.home_present) : null),
+      r.metrics?.pages_checked ?? null,
+      r.metrics?.pages_present ?? null,
+      r.metrics?.rate_all_pages ?? null,
+      r.scored === false ? 0 : 1
+    )
+  );
   for (let i = 0; i < statements.length; i += 40) await db.batch(statements.slice(i, i + 40));
   const sc = db.prepare("INSERT INTO scores (run_id, category, score) VALUES (?, ?, ?)");
   const scoreRows = Object.entries(categories).map(([c, s]) => sc.bind(runId, c, s));
@@ -8571,7 +10232,7 @@ async function recentPages(db, runId, n = 8) {
 async function runChecks(checks, ctx) {
   const out = [];
   for (const c of checks) {
-    const base = { checkId: c.id, module: c.module, category: c.category, title: c.title, severity: c.severity };
+    const base = { checkId: c.id, module: c.module, category: c.category, title: c.title, severity: c.severity, version: c.version ?? 1, scored: c.scored !== false };
     try {
       out.push({ ...base, ...await c.run(ctx) });
     } catch (err) {
@@ -8665,471 +10326,22 @@ ${d.text}`).join("")}`;
 var runner = null;
 var getAxe = () => runner;
 
-// src/crawler/pdf-text.ts
-var CHUNK = 8192;
-var MAX_OBJECTS = 4e3;
-var MAX_STREAM = 4e6;
-var MAX_TEXT = 2e4;
-function toBinary(bytes) {
-  let s = "";
-  for (let i = 0; i < bytes.length; i += CHUNK) s += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
-  return s;
-}
-var toBytes = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0));
-var hex = (s) => s.replace(/\s+/g, "");
-function utf16(h) {
-  let r = "";
-  for (let z = 0; z + 4 <= h.length; z += 4) r += String.fromCharCode(parseInt(h.slice(z, z + 4), 16));
-  return r;
-}
-async function inflate(data) {
-  try {
-    const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate"));
-    return new Uint8Array(await new Response(stream).arrayBuffer());
-  } catch {
-    return null;
-  }
-}
-function readObjects(bin) {
-  const objects = [];
-  const re = /(\d+)\s+\d+\s+obj\b/g;
-  let m;
-  while ((m = re.exec(bin)) && objects.length < MAX_OBJECTS) {
-    const start = re.lastIndex;
-    const end = bin.indexOf("endobj", start);
-    if (end < 0) break;
-    const body = bin.slice(start, end);
-    const k = body.indexOf("stream");
-    let dict = body;
-    let data = null;
-    if (k >= 0 && /^\s*<</.test(body)) {
-      dict = body.slice(0, k);
-      let a = k + 6;
-      if (body[a] === "\r") a++;
-      if (body[a] === "\n") a++;
-      let b = body.lastIndexOf("endstream");
-      if (b < a) b = body.length;
-      data = body.slice(a, b).replace(/\r?\n$/, "");
-    }
-    objects.push({ id: m[1], dict, data });
-    re.lastIndex = end + 6;
-  }
-  return objects;
-}
-async function decode(o) {
-  if (o.decoded !== void 0) return o.decoded;
-  if (o.data === null || /\/(Image|FontFile|FontFile2|FontFile3)\b|\/Length1/.test(o.dict) || o.data.length > MAX_STREAM) return o.decoded = null;
-  let bytes = toBytes(o.data);
-  if (/FlateDecode/.test(o.dict)) bytes = await inflate(bytes);
-  else if (/ASCII85Decode|LZWDecode|DCTDecode/.test(o.dict)) bytes = null;
-  return o.decoded = bytes ? toBinary(bytes) : null;
-}
-async function expandObjectStreams(objects, byId) {
-  for (const o of objects.slice()) {
-    if (!/\/ObjStm\b/.test(o.dict)) continue;
-    const t = await decode(o);
-    if (!t) continue;
-    const n = Number(/\/N\s+(\d+)/.exec(o.dict)?.[1] ?? 0);
-    const first = Number(/\/First\s+(\d+)/.exec(o.dict)?.[1] ?? 0);
-    const head = t.slice(0, first).trim().split(/\s+/).map(Number);
-    for (let q = 0; q < n && q < 2e3; q++) {
-      const id = String(head[q * 2]);
-      const off = head[q * 2 + 1];
-      const next = head[q * 2 + 3];
-      const body = t.slice(first + off, next !== void 0 && !Number.isNaN(next) ? first + next : t.length);
-      if (!byId.has(id)) {
-        const inner = { id, dict: body, data: null, decoded: null };
-        objects.push(inner);
-        byId.set(id, inner);
-      }
-    }
-  }
-}
-async function readCMap(o) {
-  const t = await decode(o);
-  if (!t) return null;
-  const map = {};
-  let width = 1;
-  for (const block of t.match(/beginbfchar[\s\S]*?endbfchar/g) ?? []) {
-    for (const q of block.matchAll(/<([0-9A-Fa-f\s]+)>\s*<([0-9A-Fa-f\s]+)>/g)) {
-      const a = hex(q[1]);
-      width = Math.max(width, a.length / 2);
-      map[parseInt(a, 16)] = utf16(hex(q[2]));
-    }
-  }
-  for (const block of t.match(/beginbfrange[\s\S]*?endbfrange/g) ?? []) {
-    for (const q of block.matchAll(/<([0-9A-Fa-f\s]+)>\s*<([0-9A-Fa-f\s]+)>\s*(\[[^\]]*\]|<[0-9A-Fa-f\s]+>)/g)) {
-      const lo = parseInt(hex(q[1]), 16);
-      const hi = parseInt(hex(q[2]), 16);
-      width = Math.max(width, hex(q[1]).length / 2);
-      if (hi - lo > 7e4) continue;
-      if (q[3][0] === "[") {
-        const list = [...q[3].matchAll(/<([0-9A-Fa-f\s]+)>/g)].map((e) => hex(e[1]));
-        for (let c = lo; c <= hi && c - lo < list.length; c++) map[c] = utf16(list[c - lo]);
-      } else {
-        const b = hex(q[3].slice(1, -1));
-        const base = parseInt(b.slice(-4), 16);
-        const prefix = b.length > 4 ? utf16(b.slice(0, -4)) : "";
-        for (let c = lo; c <= hi; c++) map[c] = prefix + String.fromCharCode(base + c - lo);
-      }
-    }
-  }
-  return Object.keys(map).length ? { map, width } : null;
-}
-function unescape(s) {
-  return s.replace(/\\([nrtbf()\\]|[0-7]{1,3}|\r?\n)/g, (_, c) => {
-    if (c === "n") return "\n";
-    if (c === "t") return " ";
-    if (c === "r" || c === "b" || c === "f" || /^\r?\n$/.test(c)) return "";
-    if (/^[0-7]+$/.test(c)) return String.fromCharCode(parseInt(c, 8));
-    return c;
-  });
-}
-function show(token, cmap) {
-  let raw2 = "";
-  if (token[0] === "(") raw2 = unescape(token.slice(1, -1));
-  else {
-    const h = hex(token.slice(1, -1));
-    for (let i = 0; i < h.length; i += 2) raw2 += String.fromCharCode(parseInt(h.slice(i, i + 2) || "0", 16));
-  }
-  if (!cmap) return raw2;
-  let out = "";
-  if (cmap.width >= 2) {
-    for (let i = 0; i < raw2.length; i += 2) out += cmap.map[raw2.charCodeAt(i) << 8 | (raw2.charCodeAt(i + 1) || 0)] ?? "";
-  } else {
-    for (let i = 0; i < raw2.length; i++) out += cmap.map[raw2.charCodeAt(i)] ?? raw2[i];
-  }
-  return out;
-}
-var TEXT_OPS = /\/([\w+.-]+)\s+[\d.]+\s+Tf|(\[(?:\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]*>|[^\]()<])*\])\s*TJ|(\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]*>)\s*(?:Tj|'|")|T\*|[-\d.]+\s+[-\d.]+\s+T[dD]|(?:[-\d.]+\s+){6}Tm/g;
-async function pdfText(bytes) {
-  try {
-    const objects = readObjects(toBinary(bytes));
-    const byId = new Map(objects.map((o) => [o.id, o]));
-    await expandObjectStreams(objects, byId);
-    const fontMaps = /* @__PURE__ */ new Map();
-    const cache2 = /* @__PURE__ */ new Map();
-    for (const o of objects) {
-      const ref = /\/ToUnicode\s+(\d+)\s+\d+\s+R/.exec(o.dict)?.[1];
-      const target = ref ? byId.get(ref) : void 0;
-      if (!ref || !target) continue;
-      if (!cache2.has(ref)) cache2.set(ref, await readCMap(target));
-      fontMaps.set(o.id, cache2.get(ref) ?? null);
-    }
-    const byName = /* @__PURE__ */ new Map();
-    for (const o of objects) {
-      for (const q of o.dict.matchAll(/\/([\w+.-]+)\s+(\d+)\s+\d+\s+R/g)) {
-        const cm = fontMaps.get(q[2]);
-        if (cm && !byName.has(q[1])) byName.set(q[1], cm);
-      }
-    }
-    const lines = [];
-    for (const o of objects) {
-      if (lines.length > 6e3 || o.data === null) continue;
-      const t = await decode(o);
-      if (!t || !t.includes("BT")) continue;
-      for (const block of t.match(/BT[\s\S]*?ET/g) ?? []) {
-        let line = "";
-        let cmap = null;
-        for (const q of block.matchAll(TEXT_OPS)) {
-          if (q[1]) cmap = byName.get(q[1]) ?? null;
-          else if (q[2]) {
-            for (const e of q[2].matchAll(/\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]*>|-?\d+(?:\.\d+)?/g)) {
-              line += /^[(<]/.test(e[0]) ? show(e[0], cmap) : parseFloat(e[0]) < -200 ? " " : "";
-            }
-          } else if (q[3]) line += show(q[3], cmap) + " ";
-          else line += "\n";
-        }
-        lines.push(line);
-      }
-    }
-    const text2 = lines.join("\n").replace(/[ \t]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-    const readable = (text2.match(/[\p{L}\p{N}\p{P}\s£$€]/gu) ?? []).length / Math.max(text2.length, 1);
-    return text2.length > 60 && readable > 0.85 ? text2.slice(0, MAX_TEXT) : "";
-  } catch {
-    return "";
-  }
-}
-
-// src/crawler/fetch.ts
-var USER_AGENT = "SchoolAuditBot/0.1 (website audit for schools)";
-var BROWSER_AGENTS = [
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_6) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15",
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0"
-];
-var DEFAULT_DELAYS = [800, 2e3];
-var BLOCK_STATUS = /* @__PURE__ */ new Set([403, 406, 429, 503]);
-var CHALLENGE = /<title>\s*(just a moment|attention required|access denied|request rejected|security check)/i;
-var BUST = "_cb";
-var DOC_READ_BYTES = 6e6;
-var DOC_TAIL_BYTES = 131072;
-var sleep = (ms) => ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve();
-function bust(url) {
-  try {
-    const u = new URL(url);
-    u.searchParams.set(BUST, Math.random().toString(36).slice(2, 10));
-    return u.href;
-  } catch {
-    return url;
-  }
-}
-function unbust(url) {
-  try {
-    const u = new URL(url);
-    if (!u.searchParams.has(BUST)) return url;
-    u.searchParams.delete(BUST);
-    return u.href;
-  } catch {
-    return url;
-  }
-}
-function init(agent, extra = {}, redirect3 = "manual", timeout = 15e3) {
-  const headers = {
-    "User-Agent": agent,
-    Accept: "text/html,application/xhtml+xml,application/pdf,*/*;q=0.8",
-    "Accept-Language": "en-GB,en;q=0.9",
-    "Cache-Control": "no-cache",
-    Pragma: "no-cache",
-    ...extra
-  };
-  return { headers, redirect: redirect3, signal: AbortSignal.timeout(timeout), cf: { cacheTtl: 0, cacheEverything: false } };
-}
-var isBlockedStatus = (status) => BLOCK_STATUS.has(status);
-async function fetchOnce(url, fetcher, opts, extra, redirect3, timeout) {
-  const delays = opts.retryDelays ?? DEFAULT_DELAYS;
-  const agents = [USER_AGENT, ...BROWSER_AGENTS.slice(0, delays.length)];
-  let last = null;
-  for (let i = 0; i < agents.length; i++) {
-    if (i > 0) await sleep(delays[i - 1]);
-    try {
-      last = await fetcher(bust(url), init(agents[i], extra, redirect3, timeout));
-    } catch {
-      last = null;
-      continue;
-    }
-    if (!isBlockedStatus(last.status) || i === agents.length - 1) return last;
-    await last.body?.cancel().catch(() => void 0);
-  }
-  return last;
-}
-async function fetchFollow(url, fetcher = fetch, withBody = true, opts = {}) {
-  let current2 = url;
-  let firstStatus = 0;
-  for (let hop = 0; hop <= 5; hop++) {
-    const res = await fetchOnce(current2, fetcher, opts);
-    if (!res) return { status: 0, finalUrl: current2, contentType: "", body: "", hops: hop, firstStatus, blocked: false };
-    if (hop === 0) firstStatus = res.status;
-    const loc = res.headers.get("location");
-    if (res.status >= 300 && res.status < 400 && loc) {
-      await res.body?.cancel();
-      current2 = unbust(new URL(loc, current2).href);
-      continue;
-    }
-    const contentType = (res.headers.get("content-type") ?? "").toLowerCase();
-    const body = withBody && /html|xml|text|json/.test(contentType) ? await res.text() : "";
-    if (!withBody || !body) await res.body?.cancel().catch(() => void 0);
-    const blocked = isBlockedStatus(res.status) || /html/.test(contentType) && CHALLENGE.test(body.slice(0, 4e3));
-    return { status: res.status, finalUrl: current2, contentType, body, hops: hop, firstStatus, blocked };
-  }
-  return { status: 0, finalUrl: current2, contentType: "", body: "", hops: 6, firstStatus, blocked: false };
-}
-async function readUpTo(res, limit) {
-  const reader = res.body?.getReader();
-  if (!reader) return { bytes: new Uint8Array(), truncated: false };
-  const parts = [];
-  let total = 0;
-  let truncated = false;
-  for (; ; ) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    parts.push(value);
-    total += value.length;
-    if (total >= limit) {
-      truncated = true;
-      await reader.cancel().catch(() => void 0);
-      break;
-    }
-  }
-  const bytes = new Uint8Array(Math.min(total, limit));
-  let at = 0;
-  for (const p of parts) {
-    const take = Math.min(p.length, bytes.length - at);
-    bytes.set(p.subarray(0, take), at);
-    at += take;
-    if (at >= bytes.length) break;
-  }
-  return { bytes, truncated };
-}
-var isPdf = (bytes) => bytes[0] === 37 && bytes[1] === 80 && bytes[2] === 68 && bytes[3] === 70;
-var clip = (text2) => text2.length <= 4e3 ? text2 : `${text2.slice(0, 2500)}
-${text2.slice(-1500)}`;
-async function fetchDocMeta(url, fetcher = fetch, opts = {}) {
-  const res = await fetchOnce(url, fetcher, opts, {}, "follow", 3e4);
-  if (!res) return { url, status: 0, contentType: "", lastModified: null, pdfDate: null };
-  const contentType = (res.headers.get("content-type") ?? "").toLowerCase();
-  const meta = { url, status: res.status, contentType, lastModified: res.headers.get("last-modified"), pdfDate: null };
-  if (isBlockedStatus(res.status)) meta.blocked = true;
-  if (!res.ok || !/pdf|octet-stream/.test(contentType)) {
-    await res.body?.cancel().catch(() => void 0);
-    return meta;
-  }
-  try {
-    const { bytes, truncated } = await readUpTo(res, DOC_READ_BYTES);
-    if (!isPdf(bytes)) return meta;
-    meta.contentType = "application/pdf";
-    meta.pdfDate = pdfInfoDate(bytes.subarray(0, 262144)) ?? pdfInfoDate(bytes.subarray(-65536));
-    if (!meta.pdfDate && truncated) {
-      const tail = await fetchOnce(url, fetcher, opts, { Range: `bytes=-${DOC_TAIL_BYTES}` }, "follow", 2e4);
-      if (tail && tail.status === 206) meta.pdfDate = pdfInfoDate(new Uint8Array(await tail.arrayBuffer()));
-      else await tail?.body?.cancel().catch(() => void 0);
-    }
-    const text2 = await pdfText(bytes);
-    if (text2) meta.text = clip(text2);
-  } catch {
-  }
-  return meta;
-}
-
-// src/crawler/parse.ts
-var import_node_html_parser = __toESM(require_dist(), 1);
-var COOKIE_SIGNALS = /cookiebot|onetrust|cookieyes|civiccookie|civic-cookie|cookie-?consent|cookie-?notice|cookie-?banner|cookie_law|cookielaw|gdpr-cookie|complianz|iubenda|termly|osano|quantcast/i;
-var clean = (s) => (s ?? "").replace(/\s+/g, " ").trim();
-function metaMap(root, attr, prefix) {
-  const out = {};
-  for (const m of root.querySelectorAll("meta")) {
-    const key = (m.getAttribute(attr) ?? "").toLowerCase();
-    if (key.startsWith(prefix)) out[key] = clean(m.getAttribute("content"));
-  }
-  return out;
-}
-function schemaTypes(root) {
-  const found = /* @__PURE__ */ new Set();
-  const walk = (node) => {
-    if (Array.isArray(node)) return node.forEach(walk);
-    if (!node || typeof node !== "object") return;
-    const obj = node;
-    const t = obj["@type"];
-    if (typeof t === "string") found.add(t);
-    if (Array.isArray(t)) t.forEach((x) => typeof x === "string" && found.add(x));
-    Object.values(obj).forEach(walk);
-  };
-  for (const s of root.querySelectorAll('script[type="application/ld+json"]')) {
-    try {
-      walk(JSON.parse(s.rawText));
-    } catch {
-      found.add("invalid-json-ld");
-    }
-  }
-  return [...found];
-}
-var FURNITURE = 'header, footer, nav, aside, form, [role="navigation"], [role="banner"], [role="contentinfo"], [role="complementary"], .widget, .sidebar, #sidebar, .site-header, .site-footer, .menu, .breadcrumb, .breadcrumbs, [class*="archive"], [id*="archive"], [class*="cookie"], [id*="cookie"], [class*="related"], [class*="share"]';
-function contentText(root) {
-  const main = root.querySelector('main, [role="main"], article, .entry-content, #content, .content') ?? root.querySelector("body") ?? root;
-  for (const el of main.querySelectorAll(FURNITURE)) el.remove();
-  return clean(main.text);
-}
-function parsePage(html3, url, status = 200, finalUrl = url) {
-  const root = (0, import_node_html_parser.parse)(html3);
-  const title2 = root.querySelector("title");
-  const desc = root.querySelector('meta[name="description" i]');
-  const canonical2 = root.querySelector('link[rel="canonical" i]');
-  const robots = root.querySelector('meta[name="robots" i]');
-  const viewport2 = root.querySelector('meta[name="viewport" i]');
-  const headings = [];
-  const h12 = [];
-  const subheadings = [];
-  for (const h of root.querySelectorAll("h1, h2, h3, h4, h5, h6")) {
-    const level = Number(h.tagName.slice(1));
-    headings.push(level);
-    if (level === 1) h12.push(clean(h.text));
-    else if (level <= 3 && subheadings.length < 40) subheadings.push(clean(h.text));
-  }
-  const images = root.querySelectorAll("img").map((i) => ({
-    src: normalise(i.getAttribute("src") ?? "", finalUrl) ?? clean(i.getAttribute("src")),
-    alt: i.hasAttribute("alt") ? clean(i.getAttribute("alt")) : null
-  }));
-  const seen = /* @__PURE__ */ new Set();
-  const links = [];
-  for (const a of root.querySelectorAll("a[href]")) {
-    const href = normalise(a.getAttribute("href") ?? "", finalUrl);
-    if (!href || seen.has(href + "|" + clean(a.text))) continue;
-    seen.add(href + "|" + clean(a.text));
-    links.push({ href, text: clean(a.text).slice(0, 100), internal: isSameSite(href, finalUrl) });
-  }
-  const types = schemaTypes(root);
-  const tel = root.querySelectorAll('a[href^="tel:" i], a[href^="mailto:" i]').map((a) => clean(a.getAttribute("href")));
-  for (const body of root.querySelectorAll("script, style, noscript")) body.remove();
-  const text2 = clean(root.text) + (tel.length ? " " + tel.join(" ") : "");
-  const mainText = contentText(root);
-  return {
-    url,
-    finalUrl,
-    status,
-    isHtml: true,
-    title: title2 ? clean(title2.text) : null,
-    metaDescription: desc ? clean(desc.getAttribute("content")) : null,
-    h1: h12,
-    subheadings,
-    headings,
-    canonical: canonical2 ? clean(canonical2.getAttribute("href")) : null,
-    robotsMeta: robots ? clean(robots.getAttribute("content")).toLowerCase() : null,
-    viewport: viewport2 ? clean(viewport2.getAttribute("content")) : null,
-    lang: root.querySelector("html")?.getAttribute("lang") ?? null,
-    og: metaMap(root, "property", "og:"),
-    twitter: metaMap(root, "name", "twitter:"),
-    images,
-    links,
-    schemaTypes: types,
-    // The whole page is kept short: the start and end hold the header and footer, where contact details live.
-    text: text2.length > 8e3 ? `${text2.slice(0, 4e3)}
-${text2.slice(-4e3)}` : text2,
-    mainText: mainText.slice(0, 24e3),
-    cookieBanner: COOKIE_SIGNALS.test(html3)
-  };
-}
-function emptyPage(url, status, finalUrl = url, isHtml = false) {
-  return {
-    url,
-    finalUrl,
-    status,
-    isHtml,
-    title: null,
-    metaDescription: null,
-    h1: [],
-    subheadings: [],
-    headings: [],
-    canonical: null,
-    robotsMeta: null,
-    viewport: null,
-    lang: null,
-    og: {},
-    twitter: {},
-    images: [],
-    links: [],
-    schemaTypes: [],
-    text: "",
-    mainText: "",
-    cookieBanner: false
-  };
-}
-
 // src/crawler/crawl.ts
 async function crawlOne(url, fetcher = fetch) {
   const r = await fetchFollow(url, fetcher);
-  if (r.status === 0) return emptyPage(url, 0);
+  if (r.status === 0) return { ...emptyPage(url, 0, r.finalUrl), fetchError: `${r.errorKind ?? "network"}: ${r.error ?? "no response"}` };
   if (r.blocked) return { ...emptyPage(url, r.status, r.finalUrl, true), blocked: true };
   if (!/html/.test(r.contentType) || r.status >= 400) return emptyPage(url, r.status, r.finalUrl, /html/.test(r.contentType));
   return parsePage(r.body, url, r.status, r.finalUrl);
 }
-async function crawlBatch(urls, fetcher = fetch, concurrency = 5, pauseMs = 0) {
-  const out = [];
+async function crawlBatch(urls, fetcher = fetch, concurrency = 1, pauseMs = 0) {
+  const out = new Array(urls.length);
   let next = 0;
   const worker = async () => {
     while (next < urls.length) {
-      const url = urls[next++];
-      if (pauseMs && out.length) await new Promise((r) => setTimeout(r, pauseMs));
-      out.push(await crawlOne(url, fetcher));
+      const i = next++;
+      if (pauseMs && i) await new Promise((r) => setTimeout(r, pauseMs));
+      out[i] = await crawlOne(urls[i], fetcher);
     }
   };
   await Promise.all(Array.from({ length: Math.min(concurrency, urls.length) }, worker));
@@ -9143,75 +10355,88 @@ function discoveredLinks(pages, origin) {
       if (n && isSameSite(n, origin) && isCrawlable(n)) found.add(pageKey(n, origin));
     }
   }
-  return [...found];
+  return [...found].sort();
+}
+
+// src/crawler/key-pages.ts
+var NEWSY = /\b(news|blog|story|stories|article|post|20\d\d[-/]\d\d[-/]\d\d)\b/i;
+var SLOTS = [
+  { id: "home", match: /^$/ },
+  { id: "statutory", match: /\b(key|statutory|school|important|required|parent)\s*information\b|\bkey info\b|\bstatutory\b/i },
+  { id: "policies", match: /\bpolic(y|ies)\b|\bpolicy documents\b/i, not: /\bprivacy|cookie/i },
+  { id: "admissions", match: /\badmissions?\b/i },
+  { id: "curriculum", match: /\bcurriculum\b/i },
+  { id: "send", match: /\bsend\b|\bsen\b|special educational needs|\binclusion\b|\blocal offer\b|\bsen(d)?co\b/i },
+  { id: "safeguarding", match: /\bsafeguarding\b|\bchild protection\b|\bkeeping (children|pupils|students) safe\b/i },
+  { id: "pupil-premium", match: /\bpupil premium\b/i },
+  { id: "sports-premium", match: /\b(pe|sports?)\s*(and|&)?\s*(sports?\s*)?premium\b/i, phases: ["primary"] },
+  { id: "governance", match: /\bgovern(ance|ors?|ing)\b|\btrustees?\b/i },
+  { id: "ofsted", match: /\bofsted\b|\bperformance\b|\bresults\b|\bexam(ination)?s? data\b/i, not: /\bnews\b/i },
+  { id: "contact", match: /\bcontact( us)?\b|\bfind us\b|\bget in touch\b/i },
+  { id: "term-dates", match: /\bterm dates\b|\bschool calendar\b|\bholiday dates\b|\bterm and holiday\b/i },
+  { id: "equality", match: /\bequalit(y|ies)\b|\bdiversity\b/i },
+  { id: "accessibility-plan", match: /\baccess(ibility)? plan\b|\baccessibility\b/i, not: /\bstatement\b/i },
+  { id: "complaints", match: /\bcomplaints?\b/i, not: /\bexam/i },
+  { id: "charging", match: /\bcharging\b|\bremissions?\b/i },
+  { id: "careers", match: /\bcareers?\b|\bcareers? (education|guidance)\b/i, not: /\bvacanc|\bjobs?\b|\bwork for us\b|\brecruitment\b/i, phases: ["secondary"] },
+  { id: "privacy", match: /\bprivacy\b|\bgdpr\b|\bdata protection\b/i },
+  { id: "news", match: /^(latest )?news\b|\bnews( and events)?$|\bnewsletters?\b/i },
+  { id: "about", match: /\babout( us)?\b|\bvalues\b|\bethos\b|\bvision\b|\bwelcome\b/i }
+];
+var KEY_PAGE_COUNT = SLOTS.length;
+var pathWords = (u) => {
+  try {
+    return decodeURIComponent(new URL(u).pathname).replace(/[-_/.+]+/g, " ").trim();
+  } catch {
+    return "";
+  }
+};
+var depth = (u) => {
+  try {
+    return new URL(u).pathname.split("/").filter(Boolean).length;
+  } catch {
+    return 99;
+  }
+};
+function pickKeyPages(home, sitemapUrls, origin, phase = "all") {
+  const internal = home.links.filter((l) => isSameSite(l.href, origin) && isCrawlable(l.href));
+  const homeKey = pageKey(home.finalUrl || home.url, origin);
+  const taken = /* @__PURE__ */ new Set([homeKey]);
+  const picks = [{ slot: "home", url: homeKey, via: "home" }];
+  for (const slot of SLOTS.slice(1)) {
+    if (slot.phases && phase !== "all" && !slot.phases.includes(phase)) continue;
+    const ok = (text2, url) => (slot.match.test(text2) || slot.match.test(pathWords(url))) && !(slot.not && (slot.not.test(text2) || slot.not.test(pathWords(url)))) && (slot.id === "news" ? depth(url) <= 2 : !NEWSY.test(pathWords(url)));
+    const rank = (list) => list.map((c) => ({ ...c, url: pageKey(c.url, origin) })).filter((c) => !taken.has(c.url)).sort((a, b) => depth(a.url) - depth(b.url) || a.url.length - b.url.length || (a.url < b.url ? -1 : a.url > b.url ? 1 : 0))[0];
+    const fromNav = rank(internal.filter((l) => l.zone !== "main" && ok(l.text, l.href)).map((l) => ({ url: l.href, via: "nav" })));
+    const fromHome = fromNav ?? rank(internal.filter((l) => ok(l.text, l.href)).map((l) => ({ url: l.href, via: "home" })));
+    const fromMap = fromHome ?? rank(sitemapUrls.filter((u) => isSameSite(u, origin) && isCrawlable(u) && ok("", u)).map((u) => ({ url: u, via: "sitemap" })));
+    if (fromMap) {
+      taken.add(fromMap.url);
+      picks.push({ slot: slot.id, url: fromMap.url, via: fromMap.via });
+    } else picks.push({ slot: slot.id, url: null });
+  }
+  return picks;
+}
+function sortedQueue(urls) {
+  return [...new Set(urls)].sort((a, b) => depth(a) - depth(b) || (a < b ? -1 : a > b ? 1 : 0));
 }
 
 // src/crawler/render-hook.ts
 var renderer = null;
 var getRenderer = () => renderer;
 
-// src/crawler/robots.ts
-var BOT_TOKEN = "schoolauditbot";
-function parseRobots(text2, token = BOT_TOKEN) {
-  const groups = [];
-  let current2 = null;
-  let lastWasAgent = false;
-  for (const raw2 of text2.split(/\r?\n/)) {
-    const line = raw2.replace(/#.*$/, "").trim();
-    const m = /^([a-z-]+)\s*:\s*(.*)$/i.exec(line);
-    if (!m) continue;
-    const key = m[1].toLowerCase();
-    const value = m[2].trim();
-    if (key === "user-agent") {
-      if (!current2 || !lastWasAgent) {
-        current2 = { agents: [], allow: [], disallow: [] };
-        groups.push(current2);
-      }
-      current2.agents.push(value.toLowerCase());
-      lastWasAgent = true;
-      continue;
-    }
-    lastWasAgent = false;
-    if (!current2) continue;
-    if (key === "allow" && value) current2.allow.push(value);
-    if (key === "disallow" && value) current2.disallow.push(value);
-  }
-  const mine = groups.filter((g) => g.agents.some((a) => a !== "*" && token.includes(a)));
-  const chosen = mine.length ? mine : groups.filter((g) => g.agents.includes("*"));
-  return { allow: chosen.flatMap((g) => g.allow), disallow: chosen.flatMap((g) => g.disallow) };
-}
-function matches(pattern, path2) {
-  const anchored = pattern.endsWith("$");
-  const body = anchored ? pattern.slice(0, -1) : pattern;
-  const re = new RegExp("^" + body.split("*").map((p) => p.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*") + (anchored ? "$" : ""));
-  return re.test(path2) ? pattern.length : -1;
-}
-function isAllowed(url, rules) {
-  if (!rules || !rules.allow.length && !rules.disallow.length) return true;
-  let path2;
-  try {
-    const u = new URL(url);
-    path2 = u.pathname + u.search;
-  } catch {
-    return true;
-  }
-  if (path2 === "/robots.txt") return true;
-  const allow = Math.max(-1, ...rules.allow.map((p) => matches(p, path2)));
-  const disallow = Math.max(-1, ...rules.disallow.map((p) => matches(p, path2)));
-  return allow >= disallow;
-}
-
 // src/crawler/sitemap.ts
 var locs = (xml) => [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => m[1].replace(/&amp;/g, "&"));
 async function readRobots(origin, fetcher = fetch) {
   const r = await fetchFollow(origin + "/robots.txt", fetcher);
-  if (r.status !== 200 || !/text/.test(r.contentType) || /<html/i.test(r.body.slice(0, 500))) return { found: false, text: "", sitemaps: [] };
+  const how = { status: r.status, ...r.error ? { error: r.error, errorKind: r.errorKind } : {} };
+  if (r.status !== 200 || !/text/.test(r.contentType) || /<html/i.test(r.body.slice(0, 500))) return { found: false, text: "", sitemaps: [], ...how };
   const sitemaps = [...r.body.matchAll(/^\s*sitemap:\s*(\S+)/gim)].map((m) => m[1]);
-  return { found: true, text: r.body.slice(0, 5e3), sitemaps, rules: parseRobots(r.body) };
+  return { found: true, text: r.body.slice(0, 5e3), sitemaps, rules: parseRobots(r.body), ...how };
 }
 async function readSitemap(origin, robots, fetcher = fetch, limit = 2e3) {
-  const candidates = [...robots.sitemaps, origin + "/sitemap.xml", origin + "/sitemap_index.xml"];
-  for (const start of [...new Set(candidates)]) {
+  const candidates2 = [...robots.sitemaps, origin + "/sitemap.xml", origin + "/sitemap_index.xml"];
+  for (const start of [...new Set(candidates2)]) {
     const first = await fetchFollow(start, fetcher);
     if (first.status !== 200 || !/<(urlset|sitemapindex)/i.test(first.body)) continue;
     const urls = [];
@@ -9244,6 +10469,20 @@ async function readHttps(host2, fetcher = fetch) {
   return { secure, httpRedirects };
 }
 
+// src/crawler/host-rules.ts
+async function mayFetch(url, origin, siteRules, cache2, fetcher = fetch, respect = true) {
+  if (!respect) return true;
+  if (isSameSite(url, origin)) return isAllowed(url, siteRules);
+  const host2 = hostKey(url);
+  if (!host2) return false;
+  if (!(host2 in cache2)) {
+    const r = await fetchFollow(new URL(url).origin + "/robots.txt", fetcher);
+    cache2[host2] = r.status === 0 || r.status >= 500 ? "unreachable" : r.status === 200 && !/<html/i.test(r.body.slice(0, 500)) ? parseRobots(r.body) : null;
+  }
+  const rules = cache2[host2];
+  return rules === "unreachable" ? false : isAllowed(url, rules ?? void 0);
+}
+
 // src/crawler/vitals.ts
 function parseVitals(json2, url) {
   const lh = json2.lighthouseResult;
@@ -9269,15 +10508,21 @@ async function fetchVitals(url, key, fetcher = fetch) {
   return parseVitals(await res.json(), url);
 }
 
+// src/version.ts
+function engineVersion(env) {
+  const built = false ? "" : "2.0.0+0a6424ad6a66";
+  return built || env?.ENGINE_VERSION || "dev";
+}
+
 // src/engine.ts
-var BATCH = 25;
-var TICK = { batch: 8, docs: 2, lockMs: 45e3 };
+var BATCH = 10;
+var TICK = { batch: 4, docs: 2, lockMs: 45e3 };
 var tickMode = (env) => !env.AUDIT_WORKFLOW;
 var QUEUE_CAP = 3e3;
 var DOC_BATCH = 5;
-var SLOW = { batch: 8, concurrency: 1, pauseMs: 1500 };
 var RENDER_CAP = 10;
 var maxPages = (env) => Math.min(Number(env.MAX_PAGES) || PAGE_CAP, PAGE_CAP);
+var pageLimit = (env) => env.DEEP_CRAWL === "true" ? Math.max(maxPages(env), KEY_PAGE_COUNT) : KEY_PAGE_COUNT;
 async function acquire(env, runId) {
   const now = Date.now();
   const r = await env.DB.prepare("UPDATE runs SET lock_until = ?, status = 'running' WHERE id = ? AND lock_until < ? AND status IN ('queued', 'running')").bind(now + (tickMode(env) ? TICK.lockMs : 9e4), runId, now).run();
@@ -9286,103 +10531,165 @@ async function acquire(env, runId) {
 var release = (env, runId) => env.DB.prepare("UPDATE runs SET lock_until = 0 WHERE id = ?").bind(runId).run();
 var save = (env, runId, s) => env.DB.prepare("UPDATE runs SET state = ? WHERE id = ?").bind(JSON.stringify(s), runId).run();
 var polite = (env) => env.RESPECT_ROBOTS !== "false";
-async function rescueBlocked(env, pages) {
-  const render = getRenderer();
-  const blocked = pages.filter((p) => p.blocked).slice(0, RENDER_CAP);
-  if (!render || !env.BROWSER || !blocked.length) return pages;
+async function render(env, urls) {
+  const r = getRenderer();
+  if (!r || !env.BROWSER || !urls.length) return /* @__PURE__ */ new Map();
   try {
-    const rendered = await render(env.BROWSER, blocked.map((p) => p.url));
-    const byUrl = new Map(rendered.filter((r) => r.html && r.status < 400).map((r) => [r.url, r]));
-    return pages.map((p) => {
-      const r = byUrl.get(p.url);
-      return r ? { ...parsePage(r.html, p.url, r.status || 200), rendered: true } : p;
-    });
+    const out = await r(env.BROWSER, urls.slice(0, RENDER_CAP));
+    return new Map(out.filter((x) => x.html && (x.status === 0 || x.status < 400)).map((x) => [x.url, { html: x.html, status: x.status || 200 }]));
   } catch {
-    return pages;
+    return /* @__PURE__ */ new Map();
   }
 }
-async function advance(env, runId) {
+async function rescue(env, pages) {
+  const want = pages.filter((p) => p.blocked || p.status === 503 || p.status === 0 || p.thin).map((p) => p.url);
+  const got = await render(env, want);
+  if (!got.size) return pages;
+  return pages.map((p) => {
+    const r = got.get(p.url);
+    if (!r) return p;
+    const fresh = { ...parsePage(r.html, p.url, r.status, p.finalUrl || p.url), rendered: true };
+    return fresh.mainText && fresh.mainText.length >= (p.mainText ?? "").length ? fresh : p;
+  });
+}
+var sha256 = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+function ctxSchool(school) {
+  const sector = school.sector === "maintained" || school.sector === "academy" ? school.sector : "all";
+  return { name: school.name, url: school.url, group_name: school.group_name, phase: school.phase, sector, trust_url: school.trust_url ?? "" };
+}
+async function step(env, runId) {
+  configureFetch({ infoUrl: env.AUDIT_INFO_URL || env.SOURCE_URL || void 0 });
   const row = await env.DB.prepare("SELECT status, state, school_id, lock_until FROM runs WHERE id = ?").bind(runId).first();
-  if (!row) return true;
-  if (row.status === "done" || row.status === "failed") return true;
-  if (!await acquire(env, runId)) return false;
+  if (!row) return { done: true, waitMs: 0 };
+  if (row.status === "done" || row.status === "failed") return { done: true, waitMs: 0 };
+  const parsed = row.state ? JSON.parse(row.state) : null;
+  if (parsed?.reach?.waitUntil && parsed.reach.waitUntil > Date.now()) return { done: false, waitMs: parsed.reach.waitUntil - Date.now() };
+  if (!await acquire(env, runId)) return { done: false, waitMs: 0 };
   try {
     const school = await getSchoolById(env.DB, row.school_id);
     if (!school) throw new Error("School not found");
-    const origin = new URL(school.url).origin;
-    const s = row.state ? JSON.parse(row.state) : { phase: "discover", queue: [origin + "/"], seen: [], crawled: 0 };
-    const limit = maxPages(env);
+    const s = parsed ?? { phase: "reach", queue: [], crawled: 0 };
+    if (s.phase === "discover" && !s.origin) s.phase = "reach";
+    let waitMs = 0;
+    const limit = pageLimit(env);
     switch (s.phase) {
+      case "reach": {
+        if (!school.url.trim()) {
+          await finishUnreachable(env.DB, runId, "no_website", { attempts: [] });
+          return { done: true, waitMs: 0 };
+        }
+        if (await isOptedOut(env.DB, hostKey(school.url))) {
+          await finishUnreachable(env.DB, runId, "opted_out", { attempts: [] });
+          return { done: true, waitMs: 0 };
+        }
+        const renderer2 = getRenderer();
+        const r = await reachOnce(school.url, {
+          respectRobots: polite(env),
+          render: renderer2 && env.BROWSER ? async (u) => (await render(env, [u])).get(u) ?? null : void 0
+        });
+        const reach = s.reach ?? { tries: 0, attempts: [] };
+        reach.tries += 1;
+        reach.attempts.push(...r.attempts);
+        delete reach.waitUntil;
+        s.reach = reach;
+        const evidence = { attempts: reach.attempts, finalUrl: r.finalUrl };
+        if (r.status !== "ok") {
+          if (TRANSIENT.has(r.status) && reach.tries < REACH_ATTEMPTS) {
+            reach.waitUntil = Date.now() + REACH_RETRY_MS;
+            waitMs = REACH_RETRY_MS;
+            await setReach(env.DB, runId, "", evidence);
+            break;
+          }
+          await finishUnreachable(env.DB, runId, r.status, evidence);
+          return { done: true, waitMs: 0 };
+        }
+        await setReach(env.DB, runId, "ok", evidence);
+        s.origin = r.origin;
+        s.renderAll = !!r.rendered;
+        const homeUrl = pageKey(r.finalUrl || r.origin + "/", r.origin);
+        const home = { ...parsePage(r.body ?? "", homeUrl, 200, r.finalUrl || homeUrl), slot: "home", ...r.rendered ? { rendered: true } : {} };
+        await savePages(env.DB, runId, [home]);
+        s.crawled = await countPages(env.DB, runId);
+        s.phase = "discover";
+        break;
+      }
       case "discover": {
+        const origin = s.origin;
         s.robots = await readRobots(origin);
         if (!polite(env)) delete s.robots.rules;
-        if (!isAllowed(origin + "/", s.robots.rules)) throw new Error("The site's robots.txt asks automated tools not to visit, so it was not audited.");
         const sm = await readSitemap(origin, s.robots);
-        s.sitemap = { ...sm, urls: sm.urls.slice(0, limit) };
-        s.https = await readHttps(new URL(school.url).hostname);
-        for (const u of s.sitemap.urls) if (!s.queue.includes(u) && isSameSite(u, origin) && isCrawlable(u) && isAllowed(u, s.robots.rules)) s.queue.push(u);
+        s.sitemap = { ...sm, urls: sm.urls.slice(0, 2e3) };
+        s.https = await readHttps(new URL(origin).hostname);
+        const home = (await loadPages(env.DB, runId)).find((p) => p.slot === "home");
+        const picks = home ? pickKeyPages(home, s.sitemap.urls, origin, school.phase) : [];
+        s.keyPages = picks;
+        s.slots = Object.fromEntries(picks.filter((p) => p.url).map((p) => [p.url, p.slot]));
+        await setKeyPages(env.DB, runId, picks);
+        s.queue = picks.filter((p) => p.url && p.slot !== "home" && isAllowed(p.url, s.robots?.rules)).map((p) => p.url);
+        if (env.DEEP_CRAWL === "true") {
+          const rest = sortedQueue([...home ? discoveredLinks([home], origin) : [], ...s.sitemap.urls.filter((u) => isSameSite(u, origin) && isCrawlable(u))].map((u) => pageKey(u, origin)));
+          const have = /* @__PURE__ */ new Set([...s.queue, ...home ? [home.url] : []]);
+          s.queue.push(...rest.filter((u) => !have.has(u) && isAllowed(u, s.robots?.rules)).slice(0, QUEUE_CAP));
+        }
         s.phase = "crawl";
         break;
       }
       case "crawl": {
-        const size = s.slow ? SLOW.batch : tickMode(env) ? TICK.batch : BATCH;
-        const batch = s.queue.splice(0, Math.min(size, limit - s.crawled));
+        const stored = await countPages(env.DB, runId);
+        const size = tickMode(env) ? TICK.batch : BATCH;
+        const batch = s.queue.splice(0, Math.max(0, Math.min(size, limit - stored)));
         if (batch.length) {
-          s.seen.push(...batch);
-          let pages = s.slow ? await crawlBatch(batch, fetch, SLOW.concurrency, SLOW.pauseMs) : await crawlBatch(batch);
-          const refused = pages.filter((p) => p.blocked);
-          if (!s.slow && refused.length) {
-            s.slow = true;
-            s.queue.unshift(...refused.map((p) => p.url));
-            pages = pages.filter((p) => !p.blocked);
-          } else {
-            pages = await rescueBlocked(env, pages);
-          }
+          let pages = await crawlBatch(batch);
+          pages = await rescue(env, pages);
+          pages = pages.map((p) => ({ ...p, ...s.slots?.[p.url] ? { slot: s.slots[p.url] } : {} }));
           await savePages(env.DB, runId, pages);
-          s.crawled += pages.length;
+          s.crawled = await countPages(env.DB, runId);
           await setPagesCrawled(env.DB, runId, s.crawled);
-          const seen = new Set(s.seen);
-          const queued = new Set(s.queue);
-          for (const u of discoveredLinks(pages, origin)) {
-            if (!seen.has(u) && !queued.has(u) && s.queue.length < QUEUE_CAP && isAllowed(u, s.robots?.rules)) {
-              s.queue.push(u);
-              queued.add(u);
-            }
-          }
         }
         if (!s.queue.length || s.crawled >= limit) {
           s.queue = [];
-          s.seen = [];
           s.phase = "documents";
         }
         break;
       }
       case "documents": {
-        if (!s.docQueue) {
+        s.documents ??= {};
+        if (!s.docQueue?.length) {
+          const opened = Object.keys(s.documents).length;
           const pages = await loadPages(env.DB, runId);
-          s.documents = {};
-          s.docQueue = documentCandidates({ pages, school }, auditItems).filter((u) => isAllowed(u, s.robots?.rules));
-          s.docTotal = s.docQueue.length;
-        }
-        const next = s.docQueue.splice(0, s.slow ? 3 : tickMode(env) ? TICK.docs : DOC_BATCH);
-        const metas = [];
-        if (s.slow) {
-          for (const [i, u] of next.entries()) {
-            if (i) await new Promise((r) => setTimeout(r, SLOW.pauseMs));
-            metas.push(await fetchDocMeta(u));
+          s.docQueue = nextDocuments({ pages, school: ctxSchool(school) }, auditItems, s.documents, DOC_CAP - opened);
+          s.docTotal = opened + s.docQueue.length;
+          if (!s.docQueue.length) {
+            delete s.docQueue;
+            delete s.docTotal;
+            s.phase = "vitals";
+            break;
           }
-        } else metas.push(...await Promise.all(next.map((u) => fetchDocMeta(u))));
-        for (const m of metas) s.documents[m.url] = m;
-        if (!s.docQueue.length) {
-          delete s.docQueue;
-          delete s.docTotal;
-          s.phase = "vitals";
+        }
+        const next = s.docQueue.splice(0, tickMode(env) ? TICK.docs : DOC_BATCH);
+        const analyse = analyser(auditItems);
+        for (const u of next) {
+          s.hostRules ??= {};
+          if (!await mayFetch(u, s.origin ?? "", s.robots?.rules, s.hostRules, fetch, polite(env))) {
+            s.documents[u] = { url: u, status: 0, contentType: "", lastModified: null, pdfDate: null, blocked: true, robots: true, error: "robots.txt does not allow it, or could not be read" };
+            continue;
+          }
+          let m = await fetchDocMeta(u, fetch, {}, analyse);
+          if (m.kind === "html" && (m.textLength ?? 0) < 150 || m.blocked || m.status === 503) {
+            const r = (await render(env, [u])).get(u);
+            if (r) {
+              const p = parsePage(r.html, u, r.status);
+              const text2 = p.mainText || p.text;
+              if (text2.length > (m.textLength ?? 0)) m = { ...m, status: r.status, blocked: false, kind: "html", rendered: true, textLength: text2.length, text: text2.slice(0, 6e3), title: p.title ?? "", ...analyse(text2, p.title ?? "") };
+            }
+          }
+          s.documents[u] = m;
         }
         break;
       }
       case "vitals": {
         try {
-          s.vitals = await fetchVitals(origin + "/", env.PSI_API_KEY);
+          s.vitals = env.PSI_API_KEY ? await fetchVitals(s.origin + "/", env.PSI_API_KEY) : null;
         } catch {
           s.vitals = null;
         }
@@ -9394,8 +10701,8 @@ async function advance(env, runId) {
         s.axe = null;
         if (run && env.BROWSER) {
           try {
-            const pages = (await loadPages(env.DB, runId)).filter((p) => p.isHtml && p.status === 200).slice(0, 5);
-            s.axe = pages.length ? await run(env.BROWSER, pages.map((p) => p.url)) : null;
+            const home = homePage(await loadPages(env.DB, runId), school.url);
+            s.axe = home ? await run(env.BROWSER, [home.url]) : null;
           } catch {
             s.axe = null;
           }
@@ -9404,11 +10711,11 @@ async function advance(env, runId) {
         break;
       }
       case "evaluate": {
-        const pages = await loadPages(env.DB, runId);
+        const all = await loadPages(env.DB, runId);
         const ctx = {
-          school,
+          school: ctxSchool(school),
           now: /* @__PURE__ */ new Date(),
-          pages,
+          pages: all,
           robots: s.robots,
           sitemap: s.sitemap,
           https: s.https,
@@ -9418,22 +10725,35 @@ async function advance(env, runId) {
           items: auditItems
         };
         let results = await runChecks(allChecks(), ctx);
-        if (aiEnabled(env)) results = await aiReview(env, results, pages, ctx.documents, auditItems, ctx.now);
+        if (aiEnabled(env)) results = await aiReview(env, results, all, ctx.documents, auditItems, ctx.now);
         const sc = score(results, scoring_default);
+        const rows = (await env.DB.prepare("SELECT url, status_code FROM pages WHERE run_id = ? ORDER BY url").bind(runId).all()).results;
+        const ok = rows.filter((r) => r.status_code >= 200 && r.status_code < 400).length;
+        const home = all.find((p) => p.slot === "home");
+        await setRunStats(env.DB, runId, { attempted: rows.length, ok, failed: rows.length - ok, hash: await sha256(rows.map((r) => r.url).join("\n")), builder: home?.builder ?? "" });
         await saveResults(env.DB, runId, results, sc.categories, sc.overall);
         s.phase = "done";
         break;
       }
+      default:
+        throw new Error(`This run was started by an older version of the engine (phase "${s.phase}"). Start a new run.`);
     }
     if (s.phase !== "done") await save(env, runId, s);
-    return s.phase === "done";
+    return { done: s.phase === "done", waitMs };
   } catch (err) {
     await failRun(env.DB, runId, err instanceof Error ? err.message : String(err));
-    return true;
+    return { done: true, waitMs: 0 };
   } finally {
     await release(env, runId);
   }
 }
+async function advance(env, runId) {
+  return (await step(env, runId)).done;
+}
+var runInfo = (env, batchId = null) => {
+  configureFetch({ infoUrl: env.AUDIT_INFO_URL || env.SOURCE_URL || void 0 });
+  return { engineVersion: engineVersion(env), userAgent: userAgent(), batchId };
+};
 
 // src/dashboard/account-views.ts
 var note = (msg) => msg ? html`<p class="alert">${msg}</p>` : raw("");
@@ -9505,7 +10825,7 @@ var PER_EMAIL = 3;
 var PER_IP = 10;
 var accountsOn = (env) => env.AUTH_MODE === "accounts";
 var enc = new TextEncoder();
-async function sha256(text2) {
+async function sha2562(text2) {
   const digest = await crypto.subtle.digest("SHA-256", enc.encode(text2));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -9535,7 +10855,7 @@ async function sessionUser(req, env) {
   if (!token) return null;
   const row = await env.DB.prepare(
     "SELECT u.id, u.email FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?"
-  ).bind(await sha256(token), Date.now()).first();
+  ).bind(await sha2562(token), Date.now()).first();
   return row ? { id: row.id, email: row.email } : null;
 }
 async function sendLink(env, email, link) {
@@ -9569,13 +10889,13 @@ async function accountRoutes(req, env, url) {
     const email = cleanEmail(String(f.get("email") ?? ""));
     if (!email) return html2(loginView(env, "Enter a valid email address"), 400);
     const now = Date.now();
-    const ipHash = await sha256(req.headers.get("cf-connecting-ip") ?? "unknown");
+    const ipHash = await sha2562(req.headers.get("cf-connecting-ip") ?? "unknown");
     const recent = await env.DB.prepare(
       "SELECT (SELECT COUNT(*) FROM login_tokens WHERE email = ? AND created_at > ?) AS by_email, (SELECT COUNT(*) FROM login_tokens WHERE ip_hash = ? AND created_at > ?) AS by_ip"
     ).bind(email, now - LINK_MINUTES * 6e4, ipHash, now - 36e5).first();
     if ((recent?.by_email ?? 0) >= PER_EMAIL || (recent?.by_ip ?? 0) >= PER_IP) return html2(loginView(env, "Too many requests. Try again shortly"), 429);
     const token = randomToken();
-    await env.DB.prepare("INSERT INTO login_tokens (token_hash, email, ip_hash, created_at, expires_at) VALUES (?, ?, ?, ?, ?)").bind(await sha256(token), email, ipHash, now, now + LINK_MINUTES * 6e4).run();
+    await env.DB.prepare("INSERT INTO login_tokens (token_hash, email, ip_hash, created_at, expires_at) VALUES (?, ?, ?, ?, ?)").bind(await sha2562(token), email, ipHash, now, now + LINK_MINUTES * 6e4).run();
     await env.DB.prepare("DELETE FROM login_tokens WHERE expires_at < ?").bind(now - 864e5).run();
     const link = `${url.origin}/login/verify?token=${token}`;
     if (env.DEV_LOGIN_LINKS === "true") return html2(checkEmailView(email, link));
@@ -9584,24 +10904,24 @@ async function accountRoutes(req, env, url) {
   }
   if (path2 === "/login/verify" && method === "GET") {
     const token = url.searchParams.get("token") ?? "";
-    const row = await env.DB.prepare("SELECT email FROM login_tokens WHERE token_hash = ? AND used = 0 AND expires_at > ?").bind(await sha256(token), Date.now()).first();
+    const row = await env.DB.prepare("SELECT email FROM login_tokens WHERE token_hash = ? AND used = 0 AND expires_at > ?").bind(await sha2562(token), Date.now()).first();
     return row ? html2(verifyView(row.email, token)) : html2(loginView(env, "That link has expired or been used. Request a new one"), 400);
   }
   if (path2 === "/login/verify" && method === "POST") {
     const f = await req.formData();
-    const hash = await sha256(String(f.get("token") ?? ""));
+    const hash = await sha2562(String(f.get("token") ?? ""));
     const now = Date.now();
     const claimed = await env.DB.prepare("UPDATE login_tokens SET used = 1 WHERE token_hash = ? AND used = 0 AND expires_at > ? RETURNING email").bind(hash, now).first();
     if (!claimed) return html2(loginView(env, "That link has expired or been used. Request a new one"), 400);
     const user = await env.DB.prepare("INSERT INTO users (email) VALUES (?) ON CONFLICT (email) DO UPDATE SET email = excluded.email RETURNING id").bind(claimed.email).first();
     const session = randomToken();
-    await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)").bind(await sha256(session), user?.id ?? 0, now + SESSION_DAYS * 864e5).run();
+    await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)").bind(await sha2562(session), user?.id ?? 0, now + SESSION_DAYS * 864e5).run();
     await env.DB.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(now).run();
     return redirect("/", { "set-cookie": sessionCookie(session, SESSION_DAYS * 86400) });
   }
   if (path2 === "/logout" && method === "POST") {
     const token = cookieValue(req);
-    if (token) await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha256(token)).run();
+    if (token) await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha2562(token)).run();
     return redirect("/login", { "set-cookie": sessionCookie("", 0) });
   }
   if (path2 === "/account" && method === "GET") {
@@ -9667,7 +10987,7 @@ async function startRun(env, schoolId, owner) {
   if (!school || !school.active) return null;
   const active = await env.DB.prepare("SELECT id FROM runs WHERE school_id = ? AND status IN ('queued', 'running') LIMIT 1").bind(schoolId).first();
   if (active) return active.id;
-  const runId = await createRun(env.DB, schoolId);
+  const runId = await createRun(env.DB, schoolId, runInfo(env));
   if (env.AUDIT_WORKFLOW) {
     try {
       await env.AUDIT_WORKFLOW.create({ id: `run-${runId}`, params: { runId, schoolId } });
@@ -9888,7 +11208,23 @@ async function ensureSchema(db) {
     }
     await db.batch(statements.map((s) => db.prepare(s)));
   }
+  await ensureV2(db);
   ready = true;
+}
+var statementsOf = (sql) => sql.replace(/--.*$/gm, "").split(";").map((s) => s.trim()).filter(Boolean);
+async function ensureV2(db) {
+  const runCols = await db.prepare("PRAGMA table_info(runs)").all();
+  if (runCols.results.some((c) => c.name === "reach_status")) return;
+  const columns = /* @__PURE__ */ new Map();
+  const has = async (table, col) => {
+    if (!columns.has(table)) columns.set(table, new Set((await db.prepare(`PRAGMA table_info(${table})`).all()).results.map((c) => c.name)));
+    return columns.get(table)?.has(col) ?? false;
+  };
+  for (const st of statementsOf(national_default)) {
+    const alter = /^ALTER TABLE (\w+) ADD COLUMN (\w+)/i.exec(st);
+    if (alter && await has(alter[1], alter[2])) continue;
+    await db.prepare(st.replace(/^CREATE TABLE /, "CREATE TABLE IF NOT EXISTS ").replace(/^CREATE (UNIQUE )?INDEX /, "CREATE $1INDEX IF NOT EXISTS ")).run();
+  }
 }
 var text = (body, status) => new Response(body, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
 var index_paste_default = {

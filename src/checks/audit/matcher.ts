@@ -1,32 +1,18 @@
+// Finds the evidence for each statutory item (brief P0.4).
+// 1. Collect every candidate page and document: crawled pages whose title, heading or address match, links whose words match,
+//    documents linked from a matching page, and pages whose own text carries the detail.
+// 2. Open them (the documents phase fetches what was not crawled) and confirm item-specific words in the text.
+// 3. Keep the best working, content-confirmed candidate. A dead link fails the item only if nothing else works.
+import type { Analyse } from '../../crawler/fetch';
 import { hostKey, isDocument, isPlaceholderPage } from '../../crawler/url';
-import type { AuditItem, CheckContext, LinkInfo, PageData, Phase, Sector } from '../../types';
-import { livePages } from '../helpers';
+import type { AuditItem, CheckContext, Confidence, DocMeta, FoundOn, LinkInfo, Outcome, PageData, Phase, Sector } from '../../types';
+import { homePage, livePages } from '../helpers';
 
-export interface Evidence {
-  found: boolean;
-  url: string;
-  kind: 'page' | 'document' | 'external' | 'none';
-  broken: number | null;
-  page: PageData | null;
-  docUrls: string[];
-  linkText: string;
-  /** The site refused the request, so the link could not be confirmed. */
-  blocked?: boolean;
-}
-
-const none: Evidence = { found: false, url: '', kind: 'none', broken: null, page: null, docUrls: [], linkText: '' };
+export { homePage };
 
 export function compile(keywords: string[]): RegExp {
   return new RegExp('\\b(?:' + keywords.join('|') + ')\\b', 'i');
 }
-
-const pathText = (u: string): string => {
-  try {
-    return decodeURIComponent(new URL(u).pathname).replace(/[-_/.+]+/g, ' ');
-  } catch {
-    return u;
-  }
-};
 
 export function appliesTo(item: AuditItem, phase: Phase, sector: Sector = 'all'): boolean {
   const phaseOk = !item.phases || phase === 'all' || item.phases.includes(phase);
@@ -34,92 +20,442 @@ export function appliesTo(item: AuditItem, phase: Phase, sector: Sector = 'all')
   return phaseOk && sectorOk;
 }
 
-const cache = new WeakMap<object, Map<string, Evidence>>();
-
-export function findEvidence(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial<Pick<CheckContext, 'documents'>>, item: AuditItem): Evidence {
-  let perCtx = cache.get(ctx);
-  if (!perCtx) cache.set(ctx, (perCtx = new Map()));
-  const known = perCtx.get(item.id);
-  if (known) return known;
-  const found = search(ctx as Pick<CheckContext, 'pages' | 'school' | 'documents'>, item);
-  perCtx.set(item.id, found);
-  return found;
-}
+const pathText = (u: string): string => {
+  try {
+    return decodeURIComponent(new URL(u).pathname).replace(/[-_/.+%]+/g, ' ');
+  } catch {
+    return u;
+  }
+};
 
 /** Newest year mentioned in an address, from an upload folder such as /2026/09/ or a name such as 2026-27. */
-function yearOf(u: string): number {
+export function yearOf(u: string): number {
   const years = [...u.matchAll(/(?:^|[^0-9])(20\d\d)(?![0-9])/g)].map((m) => Number(m[1]));
   return years.length ? Math.max(...years) : 0;
 }
 
-const docBroken = (ctx: Pick<CheckContext, 'documents'>, u: string): boolean => {
-  const d = ctx.documents?.[u];
-  return !!d && !d.blocked && (d.status === 0 || d.status >= 400);
+// ---------- Where a candidate lives ----------
+
+// Places schools keep their own files. A file here, linked from the school's site, is the school's.
+const FILE_HOSTS = /(^|\.)(drive\.google\.com|docs\.google\.com|1drv\.ms|onedrive\.live\.com|sharepoint\.com|dropbox\.com|dropboxusercontent\.com|amazonaws\.com|cloudfront\.net|blob\.core\.windows\.net|googleusercontent\.com|schudio\.com|e4education\.co\.uk|juniperwebsites\.co\.uk|primarysite\.media|squarespace-cdn\.com|wixstatic\.com|usrfiles\.com)$/i;
+// National government services. Council sites are other .gov.uk hosts.
+const GOV_HOSTS = /(^|\.)(www\.gov\.uk|service\.gov\.uk|education\.gov\.uk|ofsted\.gov\.uk)$/i;
+const SOCIAL = /(^|\.)(facebook|twitter|x|instagram|youtube|linkedin|tiktok|flickr|vimeo)\.com$/i;
+const TRUSTY = /\b(trust|federation|academies|multi[- ]academy|learning partnership|education partnership|diocese|diocesan)\b|\bmat\b/i;
+
+const hostOf = (u: string): string => hostKey(u);
+const sameOrSub = (h: string, base: string): boolean => !!h && !!base && (h === base || h.endsWith('.' + base));
+
+const trustCache = new WeakMap<object, string[]>();
+
+/** The trust's website: from the school record, and from links on the home page that name a trust or federation. */
+export function trustHosts(ctx: Pick<CheckContext, 'pages' | 'school'>): string[] {
+  const known = trustCache.get(ctx);
+  if (known) return known;
+  const out = new Set<string>();
+  if (ctx.school.trust_url) out.add(hostOf(ctx.school.trust_url.startsWith('http') ? ctx.school.trust_url : 'https://' + ctx.school.trust_url));
+  const home = homePage(ctx.pages, ctx.school.url);
+  const group = (ctx.school.group_name ?? '').trim();
+  for (const l of home?.links ?? []) {
+    if (l.internal) continue;
+    const h = hostOf(l.href);
+    if (!h || SOCIAL.test(h) || GOV_HOSTS.test(h) || h.endsWith('.gov.uk') || FILE_HOSTS.test(h)) continue;
+    if (TRUSTY.test(l.text) || TRUSTY.test(h.replace(/[.-]/g, ' ')) || (group.length > 3 && l.text.toLowerCase().includes(group.toLowerCase()))) out.add(h);
+  }
+  const list = [...out].filter(Boolean).sort();
+  trustCache.set(ctx, list);
+  return list;
+}
+
+export function foundOn(url: string, ctx: Pick<CheckContext, 'pages' | 'school'>, item?: AuditItem): FoundOn {
+  const h = hostOf(url);
+  const school = hostOf(ctx.school.url);
+  if (sameOrSub(h, school) || FILE_HOSTS.test(h)) return 'school';
+  if (trustHosts(ctx).some((t) => sameOrSub(h, t))) return 'trust';
+  if (item?.linkHosts?.some((x) => h.endsWith(x)) || GOV_HOSTS.test(h)) return 'gov';
+  if (h.endsWith('.gov.uk')) return 'la';
+  return 'other';
+}
+
+/** School and trust always count. Government and council sites count only where the item says they are a legitimate home. */
+export function allowedOn(where: FoundOn, item: AuditItem, url: string): boolean {
+  if (where === 'school' || where === 'trust') return true;
+  if (where === 'gov') return !!item.allowOn?.includes('gov') || !!item.linkHosts?.some((x) => hostOf(url).endsWith(x));
+  if (where === 'la') return !!item.allowOn?.includes('la');
+  return false;
+}
+
+// ---------- Reading text ----------
+
+const compiled = new Map<string, RegExp>();
+const re = (p: string): RegExp => {
+  let r = compiled.get(p);
+  if (!r) compiled.set(p, (r = new RegExp(p, 'i')));
+  return r;
 };
 
-function search(ctx: Pick<CheckContext, 'pages' | 'school' | 'documents'>, item: AuditItem): Evidence {
-  const re = compile(item.keywords);
-  // Real content only: no template or test pages, and nothing the school has hidden from search engines.
-  const live = livePages(ctx as CheckContext).filter((p) => !isPlaceholderPage(p.url, p.title) && !/noindex/.test(p.robotsMeta ?? ''));
+/** Every content pattern must appear. Returns the phrase matched by the first one, or null. */
+export function contentMatch(item: AuditItem, text: string): string | null {
+  if (!item.content?.length || !text) return null;
+  let phrase: string | null = null;
+  for (const p of item.content) {
+    const m = re(p).exec(text);
+    if (!m) return null;
+    phrase ??= m[0];
+  }
+  return phrase;
+}
 
-  const pageHits = live
-    .map((p) => ({ p, score: (re.test(p.title ?? '') ? 2 : 0) + (re.test(p.h1[0] ?? '') ? 2 : 0) + (re.test(pathText(p.url)) ? 1 : 0) + (p.subheadings.some((h) => re.test(h)) ? 1 : 0) }))
-    .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score || a.p.url.length - b.p.url.length);
-  const best = pageHits[0]?.p ?? null;
+/** Title, link text, address or opening words that say this is something else, for example an exams complaints policy. */
+export function negated(item: AuditItem, ...labels: string[]): boolean {
+  if (!item.negative?.length) return false;
+  const r = re(item.negative.join('|'));
+  return labels.some((l) => !!l && r.test(l));
+}
 
-  // Every matching link on the site, with the pages that link to it.
-  const linked = new Map<string, { link: LinkInfo; from: Set<string> }>();
+const ROLE =
+  /\b(sen(d)?co|sen(d)? co-?ordinator|special educational needs( and disabilit(y|ies))? co-?ordinator|inclusion (lead|leader|manager|co-?ordinator)|head of (send|sen|inclusion|learning support)|director of inclusion|(assistant |deputy )?head(teacher)?,? (for |- |of )?(send|inclusion))\b/gi;
+const TITLED_NAME = /\b(Mr|Mrs|Ms|Miss|Mx|Dr)\.?\s+([A-Z]\.?\s+){0,2}[A-Z][A-Za-z'’-]+/;
+const TWO_NAMES = /\b[A-Z][a-z'’-]{1,20}\s+[A-Z][a-z'’-]{2,20}\b/g;
+const NOT_NAMES = /^(Special Educational|Educational Needs|Inclusion (Lead|Leader|Manager)|Head Teacher|Deputy Head|Assistant Head|Local Offer|Information Report|Key Stage|Learning Support|Contact Details|Email Address|Phone Number|Our School|The School|Senior Leadership|Leadership Team|Designated Safeguarding|Pastoral Support|Telephone|Contact Us|Further Information|Head of|Director of|Equality Act|United Kingdom)$/;
+const CONTACT = /[\w.+-]+@[\w-]+\.[\w.-]+|\b0\d{2,4}[\s-]?\d{3,4}[\s-]?\d{3,4}\b/;
+
+/** The SENCO named with a role: 'named'. Role with an email or phone but no name: 'contact'. */
+export function sencoIn(text: string): { state: 'named' | 'contact'; snippet: string } | null {
+  let contact: { state: 'contact'; snippet: string } | null = null;
+  for (const m of text.matchAll(ROLE)) {
+    const from = Math.max(0, (m.index ?? 0) - 80);
+    const win = text.slice(from, (m.index ?? 0) + m[0].length + 120);
+    const names = [...win.matchAll(TWO_NAMES)].map((x) => x[0]).filter((n) => !NOT_NAMES.test(n) && !ROLE.test(n));
+    ROLE.lastIndex = 0;
+    if (TITLED_NAME.test(win) || names.length) return { state: 'named', snippet: win.replace(/\s+/g, ' ').trim() };
+    if (!contact && CONTACT.test(win)) contact = { state: 'contact', snippet: win.replace(/\s+/g, ' ').trim() };
+  }
+  return contact;
+}
+
+/** Applied to each fetched document's whole text, before it is shortened for storage. */
+export function analyser(items: AuditItem[]): Analyse {
+  return (text, title) => {
+    const head = `${title}\n${text.slice(0, 300)}`;
+    const matches: Record<string, string> = {};
+    const neg: string[] = [];
+    for (const item of items) {
+      const m = contentMatch(item, text);
+      if (m) matches[item.id] = m;
+      if (negated(item, head)) neg.push(item.id);
+    }
+    const senco = sencoIn(text);
+    return { matches, ...(neg.length ? { negated: neg } : {}), ...(senco ? { senco } : {}) };
+  };
+}
+
+// ---------- Candidates ----------
+
+export interface Candidate {
+  url: string;
+  label: string;
+  /** 2 per title, heading or link text match, 1 per address match; documents on a matching page get one less than the page. */
+  score: number;
+  foundOn: FoundOn;
+  isDoc: boolean;
+  /** Found because its own text carries the detail, for example the length of the school week. */
+  byText?: boolean;
+}
+
+const candCache = new WeakMap<object, Map<string, { list: Candidate[]; rejected: { url: string; why: string }[] }>>();
+
+const usable = (ctx: Pick<CheckContext, 'pages'>): PageData[] =>
+  livePages(ctx as CheckContext).filter((p) => !isPlaceholderPage(p.url, p.title) && !/noindex/.test(p.robotsMeta ?? ''));
+
+/** Every page and document that might be this item, best first. Pure: depends only on the crawled pages, so it is the same every run. */
+export function candidates(ctx: Pick<CheckContext, 'pages' | 'school'>, item: AuditItem): { list: Candidate[]; rejected: { url: string; why: string }[] } {
+  let per = candCache.get(ctx);
+  if (!per) candCache.set(ctx, (per = new Map()));
+  const known = per.get(item.id);
+  if (known) return known;
+
+  const kw = compile(item.keywords);
+  const live = usable(ctx);
+  const byUrl = new Map<string, Candidate>();
+  const rejected: { url: string; why: string }[] = [];
+  const add = (c: Candidate): void => {
+    const prev = byUrl.get(c.url);
+    if (!prev || c.score > prev.score) byUrl.set(c.url, c);
+  };
+
+  const pageScore = new Map<string, number>();
   for (const p of live) {
+    const score = (kw.test(p.title ?? '') ? 2 : 0) + (kw.test(p.h1[0] ?? '') ? 2 : 0) + (kw.test(pathText(p.url)) ? 1 : 0) + (p.subheadings.some((h) => kw.test(h)) ? 1 : 0);
+    if (!score) continue;
+    if (negated(item, p.title ?? '', p.h1[0] ?? '', pathText(p.url))) {
+      rejected.push({ url: p.url, why: `Not this item: "${p.title ?? p.url}"` });
+      continue;
+    }
+    pageScore.set(p.url, score);
+    add({ url: p.url, label: p.title ?? p.h1[0] ?? '', score, foundOn: 'school', isDoc: false });
+  }
+
+  for (const p of live) {
+    const fromScore = pageScore.get(p.url) ?? 0;
     for (const l of p.links) {
-      const hostOk = item.linkHosts?.some((h) => hostKey(l.href).endsWith(h)) ?? false;
-      const textOk = re.test(l.text) || re.test(pathText(l.href));
-      // External links count when they go to a listed host or their wording matches, for example a trust-hosted policy page.
-      if ((l.internal && textOk) || hostOk || (!l.internal && textOk)) {
-        const hit = linked.get(l.href) ?? { link: l, from: new Set<string>() };
-        hit.from.add(p.url);
-        linked.set(l.href, hit);
+      const listedHost = item.linkHosts?.some((h) => hostOf(l.href).endsWith(h)) ?? false;
+      const textOk = kw.test(l.text);
+      const pathOk = kw.test(pathText(l.href));
+      // A document linked from a page about this item is a candidate even if its link says only "Download".
+      const onItemPage = fromScore >= 2 && isDocument(l.href);
+      if (!textOk && !pathOk && !listedHost && !onItemPage) continue;
+      if (negated(item, l.text, pathText(l.href))) {
+        rejected.push({ url: l.href, why: `Not this item: "${l.text || pathText(l.href)}"` });
+        continue;
       }
+      const where = foundOn(l.href, ctx, item);
+      if (!allowedOn(where, item, l.href)) {
+        rejected.push({ url: l.href, why: `Off-site (${where}): ${hostOf(l.href)}` });
+        continue;
+      }
+      const score = Math.max((textOk ? 2 : 0) + (pathOk ? 1 : 0) + (listedHost ? 2 : 0), onItemPage ? fromScore - 1 : 0);
+      add({ url: l.href, label: l.text, score, foundOn: where, isDoc: isDocument(l.href) || !l.internal });
     }
   }
 
-  // Rank documents: on the item's own page first, then working, newest and most linked.
-  const docs = [...linked.values()]
-    .filter((h) => isDocument(h.link.href))
-    .map((h) => ({
-      href: h.link.href,
-      score: (best?.links.some((l) => l.href === h.link.href) ? 100 : 0) + (docBroken(ctx, h.link.href) ? -200 : 0) + (h.link.internal ? 5 : 0) + yearOf(h.link.href) / 100 + h.from.size
-    }))
-    .sort((a, b) => b.score - a.score);
-  const docUrls = docs.slice(0, 3).map((d) => d.href);
-
-  if (best) return { found: true, url: best.url, kind: 'page', broken: null, page: best, docUrls, linkText: best.title ?? '' };
-
-  const links = [...linked.values()].map((h) => h.link);
-  const target = (docUrls[0] ? links.find((l) => l.href === docUrls[0]) : undefined) ?? links.find((l) => l.internal) ?? links[0];
-  if (!target) return textHit(live, item);
-  const crawled = ctx.pages.find((p) => p.url === target.href || p.finalUrl === target.href);
-  if (crawled?.blocked) return { found: true, url: target.href, kind: 'page', broken: null, page: null, docUrls, linkText: target.text, blocked: true };
-  if (crawled && (crawled.status === 0 || crawled.status >= 400)) {
-    return { found: true, url: target.href, kind: 'page', broken: crawled.status, page: null, docUrls, linkText: target.text };
+  // Details that sit inside a page rather than on a page of their own.
+  const textRe = item.textKeywords?.length ? compile(item.textKeywords) : null;
+  for (const p of live) {
+    if (byUrl.has(p.url)) continue;
+    const t = p.mainText ?? p.text;
+    if ((textRe && textRe.test(t)) || (item.id === 'senco' && sencoIn(t))) add({ url: p.url, label: p.title ?? '', score: 0.5, foundOn: 'school', isDoc: false, byText: true });
   }
-  const kind = isDocument(target.href) ? 'document' : target.internal ? 'page' : 'external';
-  return { found: true, url: target.href, kind, broken: null, page: crawled && crawled.isHtml ? crawled : null, docUrls, linkText: target.text };
+
+  const list = [...byUrl.values()].sort(
+    (a, b) => b.score - a.score || Number(a.foundOn !== 'school') - Number(b.foundOn !== 'school') || yearOf(b.url) - yearOf(a.url) || (a.url < b.url ? -1 : a.url > b.url ? 1 : 0)
+  );
+  const out = { list, rejected };
+  per.set(item.id, out);
+  return out;
 }
 
-/** Details that live inside a page rather than on a page of their own, such as the SENCO's name or the length of the school week. */
-function textHit(live: PageData[], item: AuditItem): Evidence {
-  if (!item.textKeywords?.length) return none;
-  const re = compile(item.textKeywords);
-  const hit = live.filter((p) => re.test(p.mainText ?? p.text)).sort((a, b) => a.url.length - b.url.length)[0];
-  return hit ? { found: true, url: hit.url, kind: 'page', broken: null, page: hit, docUrls: [], linkText: hit.title ?? '' } : none;
-}
+const listedGov = (c: Candidate, item: AuditItem): boolean => c.foundOn === 'gov' && !!item.linkHosts?.some((h) => hostOf(c.url).endsWith(h));
 
-export function documentCandidates(ctx: Pick<CheckContext, 'pages' | 'school'>, items: AuditItem[]): string[] {
-  const out = new Set<string>();
-  for (const item of items) {
-    if (!appliesTo(item, ctx.school.phase, ctx.school.sector) || item.maxAgeMonths === null) continue;
-    for (const d of findEvidence(ctx, item).docUrls) out.add(d);
+const PER_ITEM = 4;
+/** Most documents opened in one audit. Opened in rounds (see nextDocuments), so most items need only one. */
+export const DOC_CAP = 60;
+
+const SEVERITY_ORDER = { critical: 0, high: 1, medium: 2, low: 3 } as const;
+
+/**
+ * Addresses to open in the documents phase: candidates that were not crawled as pages.
+ * Taken in turns, most important items first, so one item with many documents cannot use up the cap.
+ */
+export function documentCandidates(ctx: Pick<CheckContext, 'pages' | 'school'>, items: AuditItem[], cap = DOC_CAP): string[] {
+  const crawled = new Set(ctx.pages.flatMap((p) => [p.url, p.finalUrl]));
+  const ordered = items
+    .filter((i) => appliesTo(i, ctx.school.phase, ctx.school.sector))
+    .sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || (a.id < b.id ? -1 : 1));
+  const lists = ordered.map((i) => candidates(ctx, i).list.filter((c) => !crawled.has(c.url) && !c.byText && !listedGov(c, i)).slice(0, PER_ITEM));
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (let round = 0; round < PER_ITEM && out.length < cap; round++) {
+    for (const l of lists) {
+      const c = l[round];
+      if (!c || seen.has(c.url)) continue;
+      seen.add(c.url);
+      out.push(c.url);
+      if (out.length >= cap) break;
+    }
   }
-  return [...out];
+  return out;
 }
+
+/**
+ * The next documents to open: for each item not yet found, its best candidate that has not been opened,
+ * most important items first. An item stops once it is found or has had PER_ITEM documents opened.
+ * Once every item is settled, the rest of the candidates are returned, still within the limit.
+ * Call again after opening these, until it returns nothing or the cap is reached.
+ */
+export function nextDocuments(
+  ctx: Pick<CheckContext, 'pages' | 'school'>,
+  items: AuditItem[],
+  opened: Record<string, DocMeta>,
+  limit: number
+): string[] {
+  if (limit <= 0) return [];
+  const crawled = new Set(ctx.pages.flatMap((p) => [p.url, p.finalUrl]));
+  const view = { pages: ctx.pages, school: ctx.school, documents: opened };
+  const out: string[] = [];
+  const seen = new Set(Object.keys(opened));
+  const ordered = items
+    .filter((i) => appliesTo(i, ctx.school.phase, ctx.school.sector))
+    .sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || (a.id < b.id ? -1 : 1));
+  for (const item of ordered) {
+    const list = candidates(ctx, item).list.filter((c) => !crawled.has(c.url) && !c.byText && !listedGov(c, item)).slice(0, PER_ITEM);
+    const next = list.find((c) => !seen.has(c.url));
+    if (!next) continue;
+    if (verdict(view, item).outcome === 'found') continue;
+    seen.add(next.url);
+    out.push(next.url);
+    if (out.length >= limit) break;
+  }
+  // Every item is settled: spend what is left of the cap on the other candidates, so broken copies are still noticed.
+  if (!out.length) return documentCandidates(ctx, items, DOC_CAP).filter((u) => !seen.has(u)).slice(0, limit);
+  return out;
+}
+
+// ---------- Verdict ----------
+
+export interface Evidence {
+  outcome: Outcome;
+  found: boolean;
+  confidence: Confidence | null;
+  url: string;
+  foundOn: FoundOn | null;
+  /** Title of the page or document. */
+  title: string;
+  /** The item-specific words that confirmed it. */
+  phrase: string;
+  kind: 'page' | 'document' | 'none';
+  page: PageData | null;
+  doc: DocMeta | null;
+  /** Links to this item that do not open. */
+  broken: { url: string; status: number }[];
+  /** Candidates that were looked at and turned down, with the reason. */
+  rejected: { url: string; why: string }[];
+  /** Candidates that could not be read: blocked, unreadable or not opened. */
+  undetermined: { url: string; why: string }[];
+  linkText: string;
+  /** Kept for the freshness check and the AI review: the document that was matched. */
+  docUrls: string[];
+  /** SENCO contact details with no name, and similar. */
+  partialNote?: string;
+}
+
+const RANK: Record<Confidence, number> = { high: 3, medium: 2, low: 1 };
+const PLACE: Record<FoundOn, number> = { school: 0, trust: 1, gov: 2, la: 3, other: 4 };
+const READABLE = 150;
+
+const evCache = new WeakMap<object, Map<string, Evidence>>();
+
+const mostlyBlocked = (ctx: Pick<CheckContext, 'pages'>): boolean => {
+  const blocked = ctx.pages.filter((p) => p.blocked).length;
+  return blocked > 0 && blocked / Math.max(ctx.pages.length, 1) > 0.2;
+};
+
+export function findEvidence(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial<Pick<CheckContext, 'documents'>>, item: AuditItem): Evidence {
+  let per = evCache.get(ctx);
+  if (!per) evCache.set(ctx, (per = new Map()));
+  const known = per.get(item.id);
+  if (known) return known;
+  const e = verdict(ctx, item);
+  per.set(item.id, e);
+  return e;
+}
+
+function verdict(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial<Pick<CheckContext, 'documents'>>, item: AuditItem): Evidence {
+  const { list, rejected: preRejected } = candidates(ctx, item);
+  const rejected = [...preRejected];
+  const broken: Evidence['broken'] = [];
+  const undetermined: Evidence['undetermined'] = [];
+  type Hit = { c: Candidate; confidence: Confidence; phrase: string; title: string; page: PageData | null; doc: DocMeta | null; partial?: string };
+  const hits: Hit[] = [];
+
+  for (const c of list) {
+    const page = ctx.pages.find((p) => p.url === c.url || p.finalUrl === c.url) ?? null;
+    const doc = ctx.documents?.[c.url] ?? null;
+    const status = page?.status ?? doc?.status;
+    const blocked = page?.blocked || doc?.blocked;
+    // A link to an official service listed for this item (Ofsted, benchmarking, performance tables) is the evidence itself.
+    if (listedGov(c, item) && (status === undefined || blocked)) {
+      hits.push({ c, confidence: 'high', phrase: c.label, title: c.label, page: null, doc: null });
+      continue;
+    }
+    if (status === undefined) {
+      if (c.score >= 2) undetermined.push({ url: c.url, why: 'Not opened (we reached the limit on documents for one check)' });
+      continue;
+    }
+    if (blocked) {
+      undetermined.push({ url: c.url, why: doc?.robots ? `robots.txt for ${hostKey(c.url)} does not allow us to open it` : 'The site refused the request' });
+      continue;
+    }
+    if (status === 0 || status >= 400) {
+      broken.push({ url: c.url, status });
+      continue;
+    }
+    const isHtmlPage = !!page && page.isHtml;
+    const text = isHtmlPage ? page.mainText || page.text : doc?.text ?? '';
+    const length = isHtmlPage ? (page.mainText || page.text).length : doc?.textLength ?? 0;
+    const title = (isHtmlPage ? page.title : doc?.title) ?? c.label;
+    if (doc?.negated?.includes(item.id) || (isHtmlPage && negated(item, page.title ?? '', page.h1[0] ?? ''))) {
+      rejected.push({ url: c.url, why: `Not this item: "${title}"` });
+      continue;
+    }
+    const where = c.foundOn;
+
+    if (item.id === 'senco') {
+      const s = isHtmlPage ? sencoIn(text) : doc?.senco ?? null;
+      if (s?.state === 'named') hits.push({ c, confidence: 'high', phrase: s.snippet.slice(0, 160), title, page: isHtmlPage ? page : null, doc: isHtmlPage ? null : doc });
+      else if (s?.state === 'contact') hits.push({ c, confidence: 'medium', phrase: s.snippet.slice(0, 160), title, page: isHtmlPage ? page : null, doc: isHtmlPage ? null : doc, partial: 'Contact details for SEND are given, but no person is named.' });
+      else if (isHtmlPage ? page.thin : length < READABLE) undetermined.push({ url: c.url, why: 'Text could not be read' });
+      else rejected.push({ url: c.url, why: 'No SENCO named' });
+      continue;
+    }
+
+    if (!item.content?.length) {
+      // Items that are a link to an official service, such as the benchmarking website.
+      if (where === 'gov' || c.score >= 2) hits.push({ c, confidence: where === 'gov' ? 'high' : 'medium', phrase: c.label, title, page: isHtmlPage ? page : null, doc: isHtmlPage ? null : doc });
+      continue;
+    }
+
+    const phrase = isHtmlPage ? contentMatch(item, text) : doc?.matches?.[item.id] ?? null;
+    if (phrase) {
+      hits.push({ c, confidence: c.score >= 2 || c.byText ? 'high' : 'medium', phrase, title, page: isHtmlPage ? page : null, doc: isHtmlPage ? null : doc });
+    } else if (where === 'gov' && item.linkHosts?.some((h) => hostOf(c.url).endsWith(h))) {
+      hits.push({ c, confidence: 'high', phrase: c.label, title, page: null, doc });
+    } else if (isHtmlPage ? page.thin : length < READABLE) {
+      // A scanned PDF or a page built by script: the title is all we have.
+      if (c.score >= 2) hits.push({ c, confidence: 'low', phrase: '', title, page: isHtmlPage ? page : null, doc: isHtmlPage ? null : doc });
+      else undetermined.push({ url: c.url, why: 'Text could not be read' });
+    } else {
+      rejected.push({ url: c.url, why: `Text does not match ${item.title}` });
+    }
+  }
+
+  // Low confidence (title only, text unreadable) is not enough to call it found.
+  const strong = hits.filter((h) => h.confidence !== 'low');
+  const best = strong.sort(
+    (a, b) =>
+      Number(!!a.partial) - Number(!!b.partial) ||
+      RANK[b.confidence] - RANK[a.confidence] ||
+      b.c.score - a.c.score ||
+      PLACE[a.c.foundOn] - PLACE[b.c.foundOn] ||
+      Number(!!a.page) - Number(!!b.page) ||
+      yearOf(b.c.url) - yearOf(a.c.url) ||
+      (a.c.url < b.c.url ? -1 : 1)
+  )[0];
+  for (const h of hits.filter((x) => x.confidence === 'low')) undetermined.push({ url: h.c.url, why: 'Title matches but the text could not be read' });
+
+  const base = { broken, rejected: rejected.slice(0, 20), undetermined: undetermined.slice(0, 20) };
+  if (best) {
+    const isDoc = !best.page;
+    return {
+      outcome: best.partial ? 'partial' : 'found',
+      found: true,
+      confidence: best.confidence,
+      url: best.c.url,
+      foundOn: best.c.foundOn,
+      title: best.title,
+      phrase: best.phrase,
+      kind: isDoc ? 'document' : 'page',
+      page: best.page,
+      doc: best.doc,
+      linkText: best.c.label,
+      docUrls: isDoc ? [best.c.url] : [],
+      ...(best.partial ? { partialNote: best.partial } : {}),
+      ...base
+    };
+  }
+  const outcome: Outcome = undetermined.length || mostlyBlocked(ctx) ? 'not_determined' : 'not_found';
+  return { outcome, found: false, confidence: null, url: '', foundOn: null, title: '', phrase: '', kind: 'none', page: null, doc: null, linkText: '', docUrls: [], ...base };
+}
+
+/** Kept for callers that look at links on their own. */
+export const linkMatches = (item: AuditItem, l: LinkInfo): boolean => compile(item.keywords).test(l.text) || compile(item.keywords).test(pathText(l.href));

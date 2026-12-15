@@ -1,13 +1,19 @@
 import { auditItems, allChecks } from './checks/registry';
-import { documentCandidates } from './checks/audit/matcher';
+import { analyser, nextDocuments, DOC_CAP } from './checks/audit/matcher';
 import { runChecks } from './checks/runner';
 import scoring from '../config/scoring.json';
 import { PAGE_CAP } from './limits';
 import { crawlBatch, discoveredLinks } from './crawler/crawl';
-import { fetchDocMeta, fetchFollow, type Fetcher } from './crawler/fetch';
+import { fetchDocMeta, type Fetcher } from './crawler/fetch';
+import { mayFetch, type HostRules } from './crawler/host-rules';
+import { KEY_PAGE_COUNT, pickKeyPages, sortedQueue } from './crawler/key-pages';
+import { parsePage } from './crawler/parse';
+import { reachMessage, reachOnce } from './crawler/reach';
+
+export { reachMessage };
 import { readHttps, readRobots, readSitemap } from './crawler/sitemap';
 import { isAllowed } from './crawler/robots';
-import { isCrawlable, isSameSite, pageKey, pathOf } from './crawler/url';
+import { hostKey, isCrawlable, isSameSite, pageKey, pathOf } from './crawler/url';
 import { dfeChecklist, type DfeChecklist } from './checks/audit/dfe';
 import { fetchVitals } from './crawler/vitals';
 import { score } from './scoring/score';
@@ -21,7 +27,8 @@ import type { CheckContext, DocMeta, HttpsInfo, PageData, Phase, RobotsInfo, Sco
  * often as needed) and finish (documents, checks and scores). Each request
  * stays small enough for Cloudflare's limits, so a whole site can be read.
  */
-export const QUICK = { pages: 300, batch: 8, docs: 40, docBatch: 8, sameQuery: 3 };
+// The key pages (brief P1.2), unless a larger maxPages asks for a deeper crawl after them.
+export const QUICK = { pages: KEY_PAGE_COUNT, batch: 8, docs: DOC_CAP, docBatch: 8, sameQuery: 3 };
 
 /**
  * Decides what to read next, so each page is read once and the crawl ends when the site runs out of pages.
@@ -110,9 +117,13 @@ export interface QuickOptions {
   maxPages?: number;
   psiKey?: string;
   now?: Date;
+  /** Leaves out key pages that do not apply, such as careers for a primary. */
+  phase?: Phase;
 }
 
 const cap = (n: number | undefined): number => Math.max(1, Math.min(n || QUICK.pages, PAGE_CAP));
+/** Only a larger page limit than the key pages turns on the deeper crawl. */
+const deep = (n: number | undefined): boolean => cap(n) > KEY_PAGE_COUNT;
 
 async function robotsFor(origin: string, fetcher: Fetcher, respect: boolean): Promise<RobotsInfo> {
   const robots = await readRobots(origin, fetcher);
@@ -122,19 +133,20 @@ async function robotsFor(origin: string, fetcher: Fetcher, respect: boolean): Pr
 
 export async function quickStart(target: string, opts: QuickOptions = {}): Promise<QuickStart> {
   const fetcher = opts.fetcher ?? fetch;
-  let origin = new URL(target).origin;
-  // Use the address the site settles on (often www and https), so pages are not read once per spelling.
-  const home = await fetchFollow(origin + '/', fetcher, false).catch(() => null);
-  if (home && home.status >= 200 && home.status < 400 && isSameSite(home.finalUrl, origin)) origin = new URL(home.finalUrl).origin;
+  // Brief P0.3: reachability first, with a specific reason when the site cannot be audited.
+  const reach = await reachOnce(target, { fetcher, respectRobots: opts.respectRobots !== false, now: opts.now });
+  if (reach.status !== 'ok') throw Object.assign(new Error(reachMessage(reach.status)), { reach: reach.status });
+  const origin = reach.origin;
   const maxPages = cap(opts.maxPages);
   const robots = await robotsFor(origin, fetcher, opts.respectRobots !== false);
-  if (!isAllowed(origin + '/', robots.rules)) {
-    throw new Error("The site's robots.txt asks automated tools not to visit, so it was not audited.");
-  }
-  const sitemap = await readSitemap(origin, robots, fetcher, maxPages);
+  const sitemap = await readSitemap(origin, robots, fetcher, 2000);
   const https = await readHttps(new URL(target).hostname, fetcher);
+  // Home page first, then the key pages in a fixed order, then (deep crawl only) the rest of the site in a fixed order.
+  const home = parsePage(reach.body ?? '', origin + '/', 200, reach.finalUrl);
+  const picks = pickKeyPages(home, sitemap.urls, origin, opts.phase ?? 'all');
   const q = new CrawlQueue(origin);
-  q.add([origin + '/', ...sitemap.urls.filter((u) => isSameSite(u, origin) && isCrawlable(u) && isAllowed(u, robots.rules))]);
+  q.add([origin + '/', ...picks.filter((p) => p.url && isAllowed(p.url, robots.rules)).map((p) => p.url as string)]);
+  if (deep(opts.maxPages)) q.add(sortedQueue(sitemap.urls.filter((u) => isSameSite(u, origin) && isCrawlable(u) && isAllowed(u, robots.rules))));
   const queue = q.queue.slice(0, maxPages);
   return { origin, robots, sitemap: { ...sitemap, urls: sitemap.urls.slice(0, maxPages) }, https, queue, maxPages, batch: QUICK.batch };
 }
@@ -147,7 +159,8 @@ export async function quickCrawl(origin: string, urls: string[], opts: QuickOpti
     .filter((u) => typeof u === 'string' && isSameSite(u, origin) && isCrawlable(u) && isAllowed(u, robots.rules))
     .slice(0, QUICK.batch);
   const pages = batch.length ? await crawlBatch(batch, fetcher) : [];
-  const found = discoveredLinks(pages, origin).filter((u) => isAllowed(u, robots.rules));
+  // With key pages only, nothing new is queued: the set of pages is fixed at the start.
+  const found = deep(opts.maxPages) ? discoveredLinks(pages, origin).filter((u) => isAllowed(u, robots.rules)) : [];
   return { pages, found };
 }
 
@@ -162,11 +175,22 @@ export async function quickFinish(input: QuickFinishInput, opts: QuickOptions = 
   const sector: Sector = input.sector === 'maintained' || input.sector === 'academy' ? input.sector : 'all';
   const school = { name: input.name?.trim() || new URL(origin).hostname, url: origin, group_name: '', phase: input.phase ?? 'all', sector };
   const documents: Record<string, DocMeta> = {};
-  const docs = documentCandidates({ pages, school }, auditItems)
-    .filter((u) => isAllowed(u, input.robots?.rules))
-    .slice(0, QUICK.docs);
-  for (let i = 0; i < docs.length; i += QUICK.docBatch) {
-    for (const m of await Promise.all(docs.slice(i, i + QUICK.docBatch).map((u) => fetchDocMeta(u, fetcher)))) documents[m.url] = m;
+  const hostRules: HostRules = {};
+  const analyse = analyser(auditItems);
+  // Every candidate page and document for each statutory item is opened and read (brief P0.4). One at a time.
+  // In rounds: the best candidate for each item, then the next one only for items still not found.
+  const base = { pages, school };
+  for (let opened = 0; opened < QUICK.docs; ) {
+    const next = nextDocuments(base, auditItems, documents, QUICK.docs - opened);
+    if (!next.length) break;
+    for (const u of next) {
+      opened++;
+      if (!(await mayFetch(u, origin, input.robots?.rules, hostRules, fetcher, opts.respectRobots !== false))) {
+        documents[u] = { url: u, status: 0, contentType: '', lastModified: null, pdfDate: null, blocked: true, robots: true, error: `robots.txt for ${hostKey(u)} does not allow it, or could not be read` };
+        continue;
+      }
+      documents[u] = await fetchDocMeta(u, fetcher, {}, analyse);
+    }
   }
   let vitals = null;
   if (opts.psiKey) {
@@ -201,7 +225,7 @@ export async function quickFinish(input: QuickFinishInput, opts: QuickOptions = 
 }
 
 /** All three steps in one go, as the browser would run them. Used by tests and scripts. */
-export async function quickAudit(target: string, opts: QuickOptions & { name?: string; phase?: Phase; sector?: Sector } = {}): Promise<QuickReport> {
+export async function quickAudit(target: string, opts: QuickOptions & { name?: string; sector?: Sector } = {}): Promise<QuickReport> {
   const s = await quickStart(target, opts);
   const q = new CrawlQueue(s.origin);
   q.add(s.queue);

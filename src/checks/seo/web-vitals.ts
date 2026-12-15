@@ -7,6 +7,8 @@ export const webVitals: Check = {
   category: 'performance',
   title: 'Core Web Vitals',
   severity: 'high',
+  // Optional: runs only with a PageSpeed Insights key, so it never counts towards the score (brief P0.7).
+  scored: false,
   run: (ctx) => {
     const v = ctx.vitals;
     if (!v) return na('PageSpeed Insights was not run.');

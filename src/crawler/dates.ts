@@ -36,6 +36,9 @@ const MONTH_SHORT_YEAR = new RegExp(`\\b${MONTH}\\.?[\\s'’-]+(\\d{2})\\b(?![\\
 const ACADEMIC = /\b(20\d{2})\s*[-/]\s*(?:20)?(\d{2})\b/g;
 const BARE_YEAR = /\b(20\d{2})\b/g;
 
+/** Dates read from a bare year ("Reviewed 2018"). Shown as the year alone, never as 1 January. */
+export const yearOnly = new WeakSet<Date>();
+
 /**
  * Dates as schools write them next to "review" or "approved": the usual full dates, and also
  * "Autumn term 2027", "09/2027", "12.09.26", "Sept 27", "2027-28" or just "2027".
@@ -61,9 +64,13 @@ function looseDates(text: string, end: boolean): Date[] {
     if (2000 + +m[2] === y + 1) out.push(end ? at(y + 1, 7) : at(y, 8));
   }
   if (out.length) return out.filter(valid);
-  const first = BARE_YEAR.exec(text.slice(0, 30));
-  BARE_YEAR.lastIndex = 0;
-  if (first) out.push(end ? at(+first[1], 11) : at(+first[1], 0));
+  // A bare year only counts straight after the label, and is read generously: the end of that year.
+  const first = /^[^0-9]{0,12}?\b(20\d{2})\b/.exec(text.slice(0, 20));
+  if (first) {
+    const d = new Date(Date.UTC(+first[1], 11, 31));
+    yearOnly.add(d);
+    out.push(d);
+  }
   return out.filter(valid);
 }
 
