@@ -134,6 +134,17 @@ describe('currency checks', () => {
     expect(r.status).toBe('pass');
     expect(r.found_on).toBe('trust');
   });
+  it('never calls a document missing when its link names it, even if the text does not confirm it', async () => {
+    const url = 'https://school.example/uploads/Allergy-Policy-2026-27.pdf';
+    const pol = page(`<html><head><title>Policies</title></head><body><main><h1>Policies</h1><a href="${url}">Allergy Safety Policy</a></main></body></html>`, 'https://school.example/policies');
+    const odd = readDoc(url, 'Part A is the fixed trust policy and must not be amended by individual academies. Part B is the academy schedule. '.repeat(2));
+    const r = await get('audit.allergy').run(ctxOf([home, pol], { documents: { [url]: odd } }));
+    expect(r.outcome).toBe('not_determined');
+    const web = readDoc(url, 'Please wait while we check your browser before you can download this file. '.repeat(3), { kind: 'html', contentType: 'text/html' });
+    const w = await get('audit.allergy').run(ctxOf([home, pol], { documents: { [url]: web } }));
+    expect(w.outcome).toBe('not_determined');
+    expect(w.summary).toMatch(/web page instead of the file/);
+  });
   it('does not count one subject as the whole curriculum', async () => {
     const art = 'https://school.example/uploads/Curriculum-Overview-Table-ART-2026-27.pdf';
     const subj = page(`<html><head><title>Art</title></head><body><main><h1>Art</h1><a href="${art}">Curriculum overview</a></main></body></html>`, 'https://school.example/curriculum/art');
