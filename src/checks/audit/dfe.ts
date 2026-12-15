@@ -74,7 +74,10 @@ interface ResultLike extends CheckResult {
 
 /** Why a row is 'unsure', from the first thing that stopped us. Never says "blocked" unless the site or robots.txt did. */
 function unsureWhy(pub: ResultLike): string {
-  if (pub.outcome === 'partial') return 'We found it, but it looks incomplete, so check this one by hand.';
+  if (pub.outcome === 'partial') {
+    const note = /only partly published\.\s*(.+)$/.exec(pub.summary)?.[1];
+    return note ? `We found part of it. ${note}` : 'We found it, but it looks incomplete, so check this one by hand.';
+  }
   const first = ((pub.evidence as { undetermined?: { why: string }[] } | undefined)?.undetermined ?? [])[0]?.why ?? '';
   if (/robots\.txt/i.test(first)) return "We found a likely link, but that website's robots.txt asks tools like ours not to open it, so check this one by hand.";
   if (/refused/i.test(first)) return 'We found a likely link, but the website refused to let us open it, so check this one by hand.';
