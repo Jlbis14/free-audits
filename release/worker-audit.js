@@ -2640,22 +2640,22 @@ var require_feeds = __commonJS({
         items: (0, legacy_js_1.getElementsByTagName)("entry", childs).map(function(item) {
           var _a2;
           var children = item.children;
-          var entry = { media: getMediaElements(children) };
-          addConditionally(entry, "id", "id", children);
-          addConditionally(entry, "title", "title", children);
+          var entry2 = { media: getMediaElements(children) };
+          addConditionally(entry2, "id", "id", children);
+          addConditionally(entry2, "title", "title", children);
           var href2 = (_a2 = getOneElement("link", children)) === null || _a2 === void 0 ? void 0 : _a2.attribs["href"];
           if (href2) {
-            entry.link = href2;
+            entry2.link = href2;
           }
           var description = fetch2("summary", children) || fetch2("content", children);
           if (description) {
-            entry.description = description;
+            entry2.description = description;
           }
           var pubDate = fetch2("updated", children);
           if (pubDate) {
-            entry.pubDate = new Date(pubDate);
+            entry2.pubDate = new Date(pubDate);
           }
-          return entry;
+          return entry2;
         })
       };
       addConditionally(feed, "id", "id", childs);
@@ -2680,15 +2680,15 @@ var require_feeds = __commonJS({
         id: "",
         items: (0, legacy_js_1.getElementsByTagName)("item", feedRoot.children).map(function(item) {
           var children = item.children;
-          var entry = { media: getMediaElements(children) };
-          addConditionally(entry, "id", "guid", children);
-          addConditionally(entry, "title", "title", children);
-          addConditionally(entry, "link", "link", children);
-          addConditionally(entry, "description", "description", children);
+          var entry2 = { media: getMediaElements(children) };
+          addConditionally(entry2, "id", "guid", children);
+          addConditionally(entry2, "title", "title", children);
+          addConditionally(entry2, "link", "link", children);
+          addConditionally(entry2, "description", "description", children);
           var pubDate = fetch2("pubDate", children) || fetch2("dc:date", children);
           if (pubDate)
-            entry.pubDate = new Date(pubDate);
-          return entry;
+            entry2.pubDate = new Date(pubDate);
+          return entry2;
         })
       };
       addConditionally(feed, "title", "title", childs);
@@ -8683,8 +8683,8 @@ async function zipEntry(bytes, name) {
     const extraLen = u16(bytes, at + 30);
     const commentLen = u16(bytes, at + 32);
     const local = u32(bytes, at + 42);
-    const entry = dec.decode(bytes.subarray(at + 46, at + 46 + nameLen));
-    if (entry === name) {
+    const entry2 = dec.decode(bytes.subarray(at + 46, at + 46 + nameLen));
+    if (entry2 === name) {
       if (u32(bytes, local) !== 67324752) return null;
       const start = local + 30 + u16(bytes, local + 26) + u16(bytes, local + 28);
       const data = bytes.subarray(start, start + size);
@@ -8890,6 +8890,237 @@ function emptyPage(url, status, finalUrl = url, isHtml = false) {
   };
 }
 
+// src/crawler/pdf-crypt.ts
+var PAD = Uint8Array.from([
+  40,
+  191,
+  78,
+  94,
+  78,
+  117,
+  138,
+  65,
+  100,
+  0,
+  78,
+  86,
+  255,
+  250,
+  1,
+  8,
+  46,
+  46,
+  0,
+  182,
+  208,
+  104,
+  62,
+  128,
+  47,
+  12,
+  169,
+  254,
+  100,
+  83,
+  105,
+  122
+]);
+var S = [7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21];
+var K = Array.from({ length: 64 }, (_, i) => Math.floor(Math.abs(Math.sin(i + 1)) * 2 ** 32) >>> 0);
+function md5(data) {
+  const len = data.length;
+  const total = (len + 8 >> 6) + 1 << 6;
+  const buf = new Uint8Array(total);
+  buf.set(data);
+  buf[len] = 128;
+  const view = new DataView(buf.buffer);
+  view.setUint32(total - 8, len * 8 >>> 0, true);
+  view.setUint32(total - 4, Math.floor(len * 8 / 2 ** 32), true);
+  let a0 = 1732584193, b0 = 4023233417, c0 = 2562383102, d0 = 271733878;
+  for (let off = 0; off < total; off += 64) {
+    let a = a0, b = b0, c = c0, d = d0;
+    for (let i = 0; i < 64; i++) {
+      let f, g;
+      if (i < 16) {
+        f = b & c | ~b & d;
+        g = i;
+      } else if (i < 32) {
+        f = d & b | ~d & c;
+        g = (5 * i + 1) % 16;
+      } else if (i < 48) {
+        f = b ^ c ^ d;
+        g = (3 * i + 5) % 16;
+      } else {
+        f = c ^ (b | ~d);
+        g = 7 * i % 16;
+      }
+      const m = view.getUint32(off + g * 4, true);
+      const t = d;
+      d = c;
+      c = b;
+      const x = a + f + K[i] + m >>> 0;
+      b = b + (x << S[i] | x >>> 32 - S[i]) >>> 0;
+      a = t;
+    }
+    a0 = a0 + a >>> 0;
+    b0 = b0 + b >>> 0;
+    c0 = c0 + c >>> 0;
+    d0 = d0 + d >>> 0;
+  }
+  const out = new Uint8Array(16);
+  const ov = new DataView(out.buffer);
+  [a0, b0, c0, d0].forEach((v, i) => ov.setUint32(i * 4, v, true));
+  return out;
+}
+function rc4(key, data) {
+  const s = Uint8Array.from({ length: 256 }, (_, i) => i);
+  for (let i = 0, j = 0; i < 256; i++) {
+    j = j + s[i] + key[i % key.length] & 255;
+    [s[i], s[j]] = [s[j], s[i]];
+  }
+  const out = new Uint8Array(data.length);
+  for (let n = 0, i = 0, j = 0; n < data.length; n++) {
+    i = i + 1 & 255;
+    j = j + s[i] & 255;
+    [s[i], s[j]] = [s[j], s[i]];
+    out[n] = data[n] ^ s[s[i] + s[j] & 255];
+  }
+  return out;
+}
+var cat = (...parts) => {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let o = 0;
+  for (const p of parts) {
+    out.set(p, o);
+    o += p.length;
+  }
+  return out;
+};
+var aesKey = (raw2, use) => crypto.subtle.importKey("raw", raw2, "AES-CBC", false, use);
+async function aesDecryptPadded(key, iv, data) {
+  return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-CBC", iv }, await aesKey(key, ["decrypt"]), data));
+}
+async function aesEncryptRaw(key, iv, data) {
+  const out = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-CBC", iv }, await aesKey(key, ["encrypt"]), data));
+  return out.subarray(0, data.length);
+}
+async function aesDecryptRaw(key, iv, data) {
+  const last = data.subarray(data.length - 16);
+  const padBlock = await aesEncryptRaw(key, last, new Uint8Array(16).fill(16));
+  const plain = await aesDecryptPadded(key, iv, cat(data, padBlock));
+  return plain.subarray(0, data.length);
+}
+var sha = async (alg, data) => new Uint8Array(await crypto.subtle.digest(alg, data));
+async function hash6(input) {
+  let k = await sha("SHA-256", input);
+  for (let round2 = 0; ; round2++) {
+    const k1 = new Uint8Array(k.length * 64);
+    for (let r = 0; r < 64; r++) k1.set(k, r * k.length);
+    const e = await aesEncryptRaw(k.subarray(0, 16), k.subarray(16, 32), k1);
+    let sum = 0;
+    for (let i = 0; i < 16; i++) sum += e[i];
+    k = await sha(["SHA-256", "SHA-384", "SHA-512"][sum % 3], e);
+    if (round2 >= 63 && e[e.length - 1] <= round2 - 32) break;
+    if (round2 > 2e3) break;
+  }
+  return k.subarray(0, 32);
+}
+function pdfString(s) {
+  if (!s) return new Uint8Array();
+  if (s[0] === "<") {
+    const h = s.slice(1, -1).replace(/\s+/g, "");
+    return Uint8Array.from({ length: h.length >> 1 }, (_, i) => parseInt(h.slice(i * 2, i * 2 + 2), 16));
+  }
+  const body = s.slice(1, -1);
+  const out = [];
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i];
+    if (c !== "\\") {
+      out.push(c.charCodeAt(0) & 255);
+      continue;
+    }
+    const n = body[++i];
+    if (n === void 0) break;
+    if (/[0-7]/.test(n)) {
+      let oct = n;
+      while (oct.length < 3 && /[0-7]/.test(body[i + 1] ?? "")) oct += body[++i];
+      out.push(parseInt(oct, 8) & 255);
+    } else if (n === "\r") {
+      if (body[i + 1] === "\n") i++;
+    } else if (n !== "\n") out.push({ n: 10, r: 13, t: 9, b: 8, f: 12 }[n] ?? n.charCodeAt(0));
+  }
+  return Uint8Array.from(out);
+}
+var STRING = String.raw`(\((?:\\[\s\S]|[^\\)])*\)|<[0-9A-Fa-f\s]*>)`;
+var field = (dict, name) => new RegExp(String.raw`/${name}\s*` + STRING).exec(dict)?.[1];
+var num = (dict, name) => {
+  const v = new RegExp(String.raw`/${name}\s+(-?\d+)`).exec(dict)?.[1];
+  return v === void 0 ? void 0 : Number(v);
+};
+async function openEncrypted(dict, id0) {
+  if (!/\/Filter\s*\/Standard\b/.test(dict)) return null;
+  const v = num(dict, "V") ?? 0;
+  const r = num(dict, "R") ?? 2;
+  const o = pdfString(field(dict, "O"));
+  const u = pdfString(field(dict, "U"));
+  const cfm = /\/CFM\s*\/(\w+)/.exec(dict)?.[1] ?? (v === 5 ? "AESV3" : v === 4 ? "V2" : "V2");
+  const aes = cfm === "AESV2" || cfm === "AESV3";
+  if (r >= 5) {
+    const ue = pdfString(field(dict, "UE"));
+    if (u.length < 48 || ue.length < 32) return null;
+    const validate = u.subarray(32, 40);
+    const keySalt = u.subarray(40, 48);
+    const check = r === 5 ? await sha("SHA-256", validate) : await hash6(validate);
+    if (!check.every((b, i) => b === u[i])) return null;
+    const kek = r === 5 ? await sha("SHA-256", keySalt) : await hash6(keySalt);
+    const fileKey = await aesDecryptRaw(kek, new Uint8Array(16), ue.subarray(0, 32));
+    return {
+      async stream(_id, _gen, data) {
+        if (data.length < 32) return null;
+        try {
+          return await aesDecryptPadded(fileKey, data.subarray(0, 16), data.subarray(16));
+        } catch {
+          return null;
+        }
+      }
+    };
+  }
+  const length = r === 2 ? 5 : Math.min(16, Math.max(5, (num(dict, "Length") ?? 40) / 8));
+  const p = num(dict, "P") ?? 0;
+  const pBytes = new Uint8Array(4);
+  new DataView(pBytes.buffer).setInt32(0, p, true);
+  const noMeta = r >= 4 && /\/EncryptMetadata\s+false/.test(dict) ? Uint8Array.from([255, 255, 255, 255]) : new Uint8Array();
+  let key = md5(cat(PAD, o.subarray(0, 32), pBytes, id0, noMeta)).subarray(0, length);
+  if (r >= 3) for (let i = 0; i < 50; i++) key = md5(key).subarray(0, length);
+  const ok = r === 2 ? rc4(key, PAD).every((b, i) => b === u[i]) : (() => {
+    let x = rc4(key, md5(cat(PAD, id0)));
+    for (let i = 1; i <= 19; i++) x = rc4(key.map((b) => b ^ i), x);
+    return x.every((b, i) => b === u[i]);
+  })();
+  if (!ok) return null;
+  return {
+    async stream(id, gen, data) {
+      const extra = Uint8Array.from([id & 255, id >> 8 & 255, id >> 16 & 255, gen & 255, gen >> 8 & 255]);
+      const objKey = md5(cat(key, extra, aes ? Uint8Array.from([115, 65, 108, 84]) : new Uint8Array())).subarray(0, Math.min(16, length + 5));
+      if (!aes) return rc4(objKey, data);
+      if (data.length < 32) return null;
+      try {
+        return await aesDecryptPadded(objKey, data.subarray(0, 16), data.subarray(16));
+      } catch {
+        return null;
+      }
+    }
+  };
+}
+function encryptionOf(bin, objectDict) {
+  const ref = /\/Encrypt\s+(\d+)\s+\d+\s+R/.exec(bin);
+  const inline = ref ? void 0 : /\/Encrypt\s*(<<[\s\S]*?>>)/.exec(bin)?.[1];
+  const dict = ref ? objectDict(ref[1]) : inline;
+  if (!dict) return null;
+  const id = /\/ID\s*\[\s*(<[0-9A-Fa-f\s]*>|\((?:\\[\s\S]|[^\\)])*\))/.exec(bin)?.[1];
+  return { dict, id0: pdfString(id) };
+}
+
 // src/crawler/pdf-text.ts
 var CHUNK = 8192;
 var MAX_OBJECTS = 4e3;
@@ -8917,7 +9148,7 @@ async function inflate(data) {
 }
 function readObjects(bin) {
   const objects = [];
-  const re2 = /(\d+)\s+\d+\s+obj\b/g;
+  const re2 = /(\d+)\s+(\d+)\s+obj\b/g;
   let m;
   while ((m = re2.exec(bin)) && objects.length < MAX_OBJECTS) {
     const start = re2.lastIndex;
@@ -8936,15 +9167,17 @@ function readObjects(bin) {
       if (b < a) b = body.length;
       data = body.slice(a, b).replace(/\r?\n$/, "");
     }
-    objects.push({ id: m[1], dict, data });
+    objects.push({ id: m[1], gen: Number(m[2]), dict, data });
     re2.lastIndex = end + 6;
   }
   return objects;
 }
 async function decode(o) {
   if (o.decoded !== void 0) return o.decoded;
-  if (o.data === null || /\/(Image|FontFile|FontFile2|FontFile3)\b|\/Length1/.test(o.dict) || o.data.length > MAX_STREAM) return o.decoded = null;
+  if (o.data === null || /\/(Image|FontFile|FontFile2|FontFile3|XRef)\b|\/Length1/.test(o.dict) || o.data.length > MAX_STREAM) return o.decoded = null;
   let bytes = toBytes(o.data);
+  if (o.crypt) bytes = await o.crypt.stream(Number(o.id), o.gen, bytes);
+  if (!bytes) return o.decoded = null;
   if (/FlateDecode/.test(o.dict)) bytes = await inflate(bytes);
   else if (/ASCII85Decode|LZWDecode|DCTDecode/.test(o.dict)) bytes = null;
   return o.decoded = bytes ? toBinary(bytes) : null;
@@ -8963,7 +9196,7 @@ async function expandObjectStreams(objects, byId) {
       const next = head[q * 2 + 3];
       const body = t.slice(first + off, next !== void 0 && !Number.isNaN(next) ? first + next : t.length);
       if (!byId.has(id)) {
-        const inner = { id, dict: body, data: null, decoded: null };
+        const inner = { id, gen: 0, dict: body, data: null, decoded: null };
         objects.push(inner);
         byId.set(id, inner);
       }
@@ -9026,11 +9259,72 @@ function show(token, cmap) {
   }
   return out;
 }
+function dictAt(s, from) {
+  const start = s.indexOf("<<", from);
+  if (start < 0) return null;
+  let depth2 = 0;
+  for (let i = start; i < s.length - 1; i++) {
+    if (s[i] === "<" && s[i + 1] === "<") {
+      depth2++;
+      i++;
+    } else if (s[i] === ">" && s[i + 1] === ">") {
+      depth2--;
+      i++;
+      if (!depth2) return s.slice(start, i + 1);
+    }
+  }
+  return null;
+}
+function entry(dict, name, byId) {
+  const m = new RegExp(String.raw`/${name}\s*(?:(\d+)\s+\d+\s+R|(<<))`).exec(dict);
+  if (!m) return null;
+  return m[1] ? byId.get(m[1])?.dict ?? null : dictAt(dict, m.index);
+}
+function fontsByStream(objects, byId, fontMaps) {
+  const out = /* @__PURE__ */ new Map();
+  const fontsOf = (resources) => {
+    const fonts = resources ? entry(resources, "Font", byId) : null;
+    if (!fonts) return null;
+    const names = /* @__PURE__ */ new Map();
+    for (const q of fonts.matchAll(/\/([\w+.-]+)\s+(\d+)\s+\d+\s+R/g)) {
+      const cm = fontMaps.get(q[2]);
+      if (cm) names.set(q[1], cm);
+    }
+    return names;
+  };
+  for (const o of objects) {
+    if (/\/Type\s*\/Page\b/.test(o.dict)) {
+      let node = o;
+      let resources = null;
+      for (let up = 0; node && !resources && up < 20; up++) {
+        resources = entry(node.dict, "Resources", byId);
+        const parent = /\/Parent\s+(\d+)\s+\d+\s+R/.exec(node.dict)?.[1];
+        node = parent ? byId.get(parent) : void 0;
+      }
+      const names = fontsOf(resources);
+      if (!names) continue;
+      const c = /\/Contents\s*(?:(\d+)\s+\d+\s+R|\[([^\]]*)\])/.exec(o.dict);
+      const ids = c ? c[1] ? [c[1]] : [...(c[2] ?? "").matchAll(/(\d+)\s+\d+\s+R/g)].map((x) => x[1]) : [];
+      for (const id of ids) out.set(id, names);
+    } else if (o.data !== null && /\/Subtype\s*\/Form\b/.test(o.dict)) {
+      const names = fontsOf(entry(o.dict, "Resources", byId));
+      if (names) out.set(o.id, names);
+    }
+  }
+  return out;
+}
 var TEXT_OPS = /\/([\w+.-]+)\s+[\d.]+\s+Tf|(\[(?:\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]*>|[^\]()<])*\])\s*TJ|(\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]*>)\s*(?:Tj|'|")|T\*|[-\d.]+\s+[-\d.]+\s+T[dD]|(?:[-\d.]+\s+){6}Tm/g;
 async function pdfText(bytes) {
   try {
-    const objects = readObjects(toBinary(bytes));
+    const bin = toBinary(bytes);
+    const objects = readObjects(bin);
     const byId = new Map(objects.map((o) => [o.id, o]));
+    const enc2 = encryptionOf(bin, (id) => byId.get(id)?.dict);
+    if (enc2) {
+      const crypt = await openEncrypted(enc2.dict, enc2.id0);
+      if (!crypt) return "";
+      for (const o of objects) o.crypt = crypt;
+    }
     await expandObjectStreams(objects, byId);
     const fontMaps = /* @__PURE__ */ new Map();
     const cache2 = /* @__PURE__ */ new Map();
@@ -9048,16 +9342,18 @@ async function pdfText(bytes) {
         if (cm && !byName.has(q[1])) byName.set(q[1], cm);
       }
     }
+    const perStream = fontsByStream(objects, byId, fontMaps);
     const lines = [];
     for (const o of objects) {
       if (lines.length > 6e3 || o.data === null) continue;
       const t = await decode(o);
       if (!t || !t.includes("BT")) continue;
+      const names = perStream.get(o.id);
       for (const block of t.match(/BT[\s\S]*?ET/g) ?? []) {
         let line = "";
         let cmap = null;
         for (const q of block.matchAll(TEXT_OPS)) {
-          if (q[1]) cmap = byName.get(q[1]) ?? null;
+          if (q[1]) cmap = names?.get(q[1]) ?? byName.get(q[1]) ?? null;
           else if (q[2]) {
             for (const e of q[2].matchAll(/\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]*>|-?\d+(?:\.\d+)?/g)) {
               line += /^[(<]/.test(e[0]) ? show(e[0], cmap) : parseFloat(e[0]) < -200 ? " " : "";
@@ -9065,7 +9361,8 @@ async function pdfText(bytes) {
           } else if (q[3]) line += show(q[3], cmap) + " ";
           else line += "\n";
         }
-        lines.push(line);
+        const junk = (line.match(/[\u0000-\u0008\u000b-\u001f\ufffd]/g) ?? []).length;
+        if (junk <= line.length * 0.05) lines.push(line);
       }
     }
     const text2 = lines.join("\n").replace(/[ \t]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
@@ -10583,7 +10880,7 @@ async function fetchVitals(url, key, fetcher = fetch) {
 
 // src/version.ts
 function engineVersion(env) {
-  const built = false ? "" : "2.0.0+1fdc4dbd50e8";
+  const built = false ? "" : "2.0.0+6959ab44e58e";
   return built || env?.ENGINE_VERSION || "dev";
 }
 
@@ -11080,7 +11377,7 @@ async function startMany(env, group, owner) {
   }
   return ids;
 }
-var num = (s) => Number(s ?? "");
+var num2 = (s) => Number(s ?? "");
 var DEFAULT_SOURCE = "https://github.com/Jlbis14/free-audits";
 async function handle(req, env) {
   const url = new URL(req.url);
@@ -11150,7 +11447,7 @@ async function route(req, env, viewer) {
     return redirect2("/" + (f.get("group") ? `?group=${encodeURIComponent(String(f.get("group")))}` : ""));
   }
   if (parts[0] === "schools" && parts[1]) {
-    const school = await getSchool(env.DB, num(parts[1]), owner);
+    const school = await getSchool(env.DB, num2(parts[1]), owner);
     if (!school || !school.active) return page(notFound(), 404);
     if (method === "POST" && parts[2] === "run") {
       await startRun(env, school.id, owner);
@@ -11158,7 +11455,7 @@ async function route(req, env, viewer) {
     }
     if (method === "GET" && !parts[2]) {
       const runs = await listRuns(env.DB, school.id);
-      const wanted = num(url.searchParams.get("run") ?? "");
+      const wanted = num2(url.searchParams.get("run") ?? "");
       const run = runs.find((r) => r.id === wanted) ?? runs[0] ?? null;
       const done = run && run.status === "done";
       return page(
@@ -11179,14 +11476,14 @@ async function route(req, env, viewer) {
     }
   }
   if (parts[0] === "runs" && parts[1] && parts[2] === "tick" && method === "GET") {
-    const run = await getRun(env.DB, num(parts[1]));
+    const run = await getRun(env.DB, num2(parts[1]));
     if (!run || !await getSchool(env.DB, run.school_id, owner)) return page(notFound(), 404);
     if (!env.AUDIT_WORKFLOW) await advance(env, run.id);
     const back = url.searchParams.get("back") ?? "";
     return redirect2(/^\/(?!\/)/.test(back) ? back : `/schools/${run.school_id}`);
   }
   if (parts[0] === "runs" && parts[1] && method === "GET") {
-    const run = await getRun(env.DB, num(parts[1]));
+    const run = await getRun(env.DB, num2(parts[1]));
     if (!run) return page(notFound(), 404);
     const school = await getSchool(env.DB, run.school_id, owner);
     if (!school) return page(notFound(), 404);
@@ -11225,7 +11522,7 @@ async function api(req, env, url, parts, owner, allowPrivate) {
     }
   }
   if (a === "schools" && b) {
-    const id = num(b);
+    const id = num2(b);
     if (!await getSchool(env.DB, id, owner)) return jsonRes({ error: "Not found" }, 404);
     if (method === "DELETE" && !c) {
       await removeSchool(env.DB, id, owner);
@@ -11243,7 +11540,7 @@ async function api(req, env, url, parts, owner, allowPrivate) {
     return jsonRes({ error: "Provide schoolId, group or all" }, 400);
   }
   if (a === "runs" && b && method === "GET") {
-    const run = await getRun(env.DB, num(b));
+    const run = await getRun(env.DB, num2(b));
     if (!run || !await getSchool(env.DB, run.school_id, owner)) return jsonRes({ error: "Not found" }, 404);
     if (c === "results") {
       const status = url.searchParams.get("status");
@@ -11256,7 +11553,7 @@ async function api(req, env, url, parts, owner, allowPrivate) {
       return csvRes(resultsCsv(school?.name ?? "", run.id, await getResults(env.DB, run.id)), `audit-${run.id}.csv`);
     }
     if (c === "compare") {
-      const other = await getRun(env.DB, num(url.searchParams.get("with") ?? ""));
+      const other = await getRun(env.DB, num2(url.searchParams.get("with") ?? ""));
       if (!other || other.school_id !== run.school_id) return jsonRes({ error: "Choose another run for the same school" }, 400);
       return jsonRes(compareResults(await getResults(env.DB, other.id), await getResults(env.DB, run.id)));
     }

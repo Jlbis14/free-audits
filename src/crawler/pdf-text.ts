@@ -2,9 +2,14 @@
 // Handles Flate compressed streams, object streams and ToUnicode font maps,
 // which covers the PDFs most school websites publish. Returns '' when unsure.
 
+import { encryptionOf, openEncrypted, type Decryptor } from './pdf-crypt';
+
 interface PdfObject {
   id: string;
+  gen: number;
   dict: string;
+  /** Set on every object of a protected file. */
+  crypt?: Decryptor | null;
   data: string | null;
   decoded?: string | null;
 }
@@ -45,7 +50,7 @@ async function inflate(data: Uint8Array): Promise<Uint8Array | null> {
 
 function readObjects(bin: string): PdfObject[] {
   const objects: PdfObject[] = [];
-  const re = /(\d+)\s+\d+\s+obj\b/g;
+  const re = /(\d+)\s+(\d+)\s+obj\b/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(bin)) && objects.length < MAX_OBJECTS) {
     const start = re.lastIndex;
@@ -64,7 +69,7 @@ function readObjects(bin: string): PdfObject[] {
       if (b < a) b = body.length;
       data = body.slice(a, b).replace(/\r?\n$/, '');
     }
-    objects.push({ id: m[1], dict, data });
+    objects.push({ id: m[1], gen: Number(m[2]), dict, data });
     re.lastIndex = end + 6;
   }
   return objects;
@@ -72,8 +77,10 @@ function readObjects(bin: string): PdfObject[] {
 
 async function decode(o: PdfObject): Promise<string | null> {
   if (o.decoded !== undefined) return o.decoded;
-  if (o.data === null || /\/(Image|FontFile|FontFile2|FontFile3)\b|\/Length1/.test(o.dict) || o.data.length > MAX_STREAM) return (o.decoded = null);
+  if (o.data === null || /\/(Image|FontFile|FontFile2|FontFile3|XRef)\b|\/Length1/.test(o.dict) || o.data.length > MAX_STREAM) return (o.decoded = null);
   let bytes: Uint8Array | null = toBytes(o.data);
+  if (o.crypt) bytes = await o.crypt.stream(Number(o.id), o.gen, bytes);
+  if (!bytes) return (o.decoded = null);
   if (/FlateDecode/.test(o.dict)) bytes = await inflate(bytes);
   else if (/ASCII85Decode|LZWDecode|DCTDecode/.test(o.dict)) bytes = null;
   return (o.decoded = bytes ? toBinary(bytes) : null);
@@ -94,7 +101,7 @@ async function expandObjectStreams(objects: PdfObject[], byId: Map<string, PdfOb
       const next = head[q * 2 + 3];
       const body = t.slice(first + off, next !== undefined && !Number.isNaN(next) ? first + next : t.length);
       if (!byId.has(id)) {
-        const inner: PdfObject = { id, dict: body, data: null, decoded: null };
+        const inner: PdfObject = { id, gen: 0, dict: body, data: null, decoded: null };
         objects.push(inner);
         byId.set(id, inner);
       }
@@ -161,12 +168,77 @@ function show(token: string, cmap: CMap | null): string {
   return out;
 }
 
+/** The dictionary that starts at or after `from` in `s`, with nested dictionaries kept whole. */
+function dictAt(s: string, from: number): string | null {
+  const start = s.indexOf('<<', from);
+  if (start < 0) return null;
+  let depth = 0;
+  for (let i = start; i < s.length - 1; i++) {
+    if (s[i] === '<' && s[i + 1] === '<') { depth++; i++; }
+    else if (s[i] === '>' && s[i + 1] === '>') { depth--; i++; if (!depth) return s.slice(start, i + 1); }
+  }
+  return null;
+}
+
+/** A dictionary entry that is either a reference to another object's dictionary or written inline. */
+function entry(dict: string, name: string, byId: Map<string, PdfObject>): string | null {
+  const m = new RegExp(String.raw`/${name}\s*(?:(\d+)\s+\d+\s+R|(<<))`).exec(dict);
+  if (!m) return null;
+  return m[1] ? byId.get(m[1])?.dict ?? null : dictAt(dict, m.index);
+}
+
+/**
+ * Font names (/F1) are only unique within one page's resources: two pages can use /F1 for different fonts.
+ * Maps each content stream, and each form with its own resources, to the fonts its page names.
+ */
+function fontsByStream(objects: PdfObject[], byId: Map<string, PdfObject>, fontMaps: Map<string, CMap | null>): Map<string, Map<string, CMap>> {
+  const out = new Map<string, Map<string, CMap>>();
+  const fontsOf = (resources: string | null): Map<string, CMap> | null => {
+    const fonts = resources ? entry(resources, 'Font', byId) : null;
+    if (!fonts) return null;
+    const names = new Map<string, CMap>();
+    for (const q of fonts.matchAll(/\/([\w+.-]+)\s+(\d+)\s+\d+\s+R/g)) {
+      const cm = fontMaps.get(q[2]);
+      if (cm) names.set(q[1], cm);
+    }
+    return names;
+  };
+  for (const o of objects) {
+    if (/\/Type\s*\/Page\b/.test(o.dict)) {
+      let node: PdfObject | undefined = o;
+      let resources: string | null = null;
+      for (let up = 0; node && !resources && up < 20; up++) {
+        resources = entry(node.dict, 'Resources', byId);
+        const parent: string | undefined = /\/Parent\s+(\d+)\s+\d+\s+R/.exec(node.dict)?.[1];
+        node = parent ? byId.get(parent) : undefined;
+      }
+      const names = fontsOf(resources);
+      if (!names) continue;
+      const c = /\/Contents\s*(?:(\d+)\s+\d+\s+R|\[([^\]]*)\])/.exec(o.dict);
+      const ids = c ? (c[1] ? [c[1]] : [...(c[2] ?? '').matchAll(/(\d+)\s+\d+\s+R/g)].map((x) => x[1])) : [];
+      for (const id of ids) out.set(id, names);
+    } else if (o.data !== null && /\/Subtype\s*\/Form\b/.test(o.dict)) {
+      const names = fontsOf(entry(o.dict, 'Resources', byId));
+      if (names) out.set(o.id, names);
+    }
+  }
+  return out;
+}
+
 const TEXT_OPS = /\/([\w+.-]+)\s+[\d.]+\s+Tf|(\[(?:\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]*>|[^\]()<])*\])\s*TJ|(\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]*>)\s*(?:Tj|'|")|T\*|[-\d.]+\s+[-\d.]+\s+T[dD]|(?:[-\d.]+\s+){6}Tm/g;
 
 export async function pdfText(bytes: Uint8Array): Promise<string> {
   try {
-    const objects = readObjects(toBinary(bytes));
+    const bin = toBinary(bytes);
+    const objects = readObjects(bin);
     const byId = new Map(objects.map((o) => [o.id, o]));
+    // Protected with an empty user password ("permissions only"): open it as any viewer would.
+    const enc = encryptionOf(bin, (id) => byId.get(id)?.dict);
+    if (enc) {
+      const crypt = await openEncrypted(enc.dict, enc.id0);
+      if (!crypt) return '';
+      for (const o of objects) o.crypt = crypt;
+    }
     await expandObjectStreams(objects, byId);
 
     const fontMaps = new Map<string, CMap | null>();
@@ -186,16 +258,19 @@ export async function pdfText(bytes: Uint8Array): Promise<string> {
       }
     }
 
+    const perStream = fontsByStream(objects, byId, fontMaps);
+
     const lines: string[] = [];
     for (const o of objects) {
       if (lines.length > 6000 || o.data === null) continue;
       const t = await decode(o);
       if (!t || !t.includes('BT')) continue;
+      const names = perStream.get(o.id);
       for (const block of t.match(/BT[\s\S]*?ET/g) ?? []) {
         let line = '';
         let cmap: CMap | null = null;
         for (const q of block.matchAll(TEXT_OPS)) {
-          if (q[1]) cmap = byName.get(q[1]) ?? null;
+          if (q[1]) cmap = names?.get(q[1]) ?? byName.get(q[1]) ?? null;
           else if (q[2]) {
             for (const e of q[2].matchAll(/\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]*>|-?\d+(?:\.\d+)?/g)) {
               line += /^[(<]/.test(e[0]) ? show(e[0], cmap) : parseFloat(e[0]) < -200 ? ' ' : '';
@@ -203,7 +278,9 @@ export async function pdfText(bytes: Uint8Array): Promise<string> {
           } else if (q[3]) line += show(q[3], cmap) + ' ';
           else line += '\n';
         }
-        lines.push(line);
+        // A line in a font we could not map comes out as control characters: leave it out rather than guess.
+        const junk = (line.match(/[\u0000-\u0008\u000b-\u001f\ufffd]/g) ?? []).length;
+        if (junk <= line.length * 0.05) lines.push(line);
       }
     }
     const text = lines.join('\n').replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
