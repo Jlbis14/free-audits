@@ -18,7 +18,11 @@ ACCESS_TEAM_DOMAIN = ""
 ACCESS_AUD = ""
 # Set to "true" only for local development
 ALLOW_UNAUTHENTICATED = "false"
+# Key pages only (about 20, in a fixed order). Set DEEP_CRAWL to "true" to read the rest of the site too, up to MAX_PAGES
+DEEP_CRAWL = "false"
 MAX_PAGES = "2000"
+# Page explaining the audit and how to opt out, named in the user agent. Defaults to SOURCE_URL
+AUDIT_INFO_URL = ""
 # Optional AI review. Any OpenAI compatible chat completions API
 AI_URL = "https://api.openai.com/v1/chat/completions"
 AI_MODEL = "gpt-4o-mini"

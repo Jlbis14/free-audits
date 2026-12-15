@@ -1,6 +1,6 @@
 import type { Check } from '../../types';
 import { normalise } from '../../crawler/url';
-import { perPage } from '../helpers';
+import { twoLevel } from '../helpers';
 
 export const canonical: Check = {
   id: 'seo.canonical',
@@ -8,18 +8,18 @@ export const canonical: Check = {
   category: 'technical',
   title: 'Canonical links',
   severity: 'medium',
+  version: 2,
   run: (ctx) =>
-    perPage(
+    twoLevel(
       ctx,
       (p) => {
-        if (!p.canonical) return 'No canonical link';
-        const c = normalise(p.canonical, p.finalUrl);
-        return c ? null : 'Canonical link is not a valid address';
+        if (!p.canonical) return 'absent';
+        return normalise(p.canonical, p.finalUrl) ? 'present' : { state: 'poor', note: 'the canonical link is not a valid address' };
       },
       {
-        ok: 'Every page declares a canonical link.',
-        bad: (n, t) => `Canonical link missing or invalid on ${n} of ${t} pages.`,
-        fix: 'Add a canonical link element that points to the preferred address of each page.'
+        what: 'a canonical link',
+        fix: 'Add a canonical link element that points to the preferred address of each page.',
+        homeValue: (p) => p.canonical || null
       }
     )
 };

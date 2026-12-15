@@ -9,6 +9,17 @@
       "how to apply",
       "oversubscription"
     ],
+    "content": [
+      "admission",
+      "arrangements|oversubscription|published admission number|\\bPAN\\b|in-?year|how to apply|application"
+    ],
+    "negative": [
+      "admissions? (news|open evening)",
+      "sixth form admissions? (open|event)"
+    ],
+    "allowOn": [
+      "la"
+    ],
     "dfe": {
       "maintained": "must",
       "academy": "must"
@@ -21,9 +32,17 @@
     "severity": "critical",
     "maxAgeMonths": 12,
     "keywords": [
-      "behaviou?r (policy|for learning|principles)",
-      "behaviou?r and (discipline|conduct)",
-      "anti-?bullying"
+      "behaviou?r( (policy|for learning|principles|management|and (discipline|conduct|relationships)))?",
+      "positive relationships policy",
+      "relationships and behaviour"
+    ],
+    "content": [
+      "behaviou?r",
+      "sanction|reward|consequence|detention|suspension|exclusion|expectations|de-?escalat|restorative"
+    ],
+    "negative": [
+      "^(?!.*behaviou?r).*anti-?bullying",
+      "bullying policy"
     ],
     "dfe": {
       "maintained": "must",
@@ -42,6 +61,16 @@
     "keywords": [
       "careers?( programme| strategy| education)?",
       "gatsby"
+    ],
+    "content": [
+      "careers?",
+      "gatsby|careers (leader|lead|adviser|advisor|programme|education|guidance)|work experience|destinations|apprenticeship"
+    ],
+    "negative": [
+      "vacanc(y|ies)",
+      "jobs",
+      "work for us",
+      "recruitment"
     ],
     "dfe": {
       "maintained": "must",
@@ -62,6 +91,9 @@
       "baker clause",
       "access for (education and training|technical education|apprenticeship) providers"
     ],
+    "content": [
+      "provider access|baker clause|(education|training|apprenticeship) providers?|technical education"
+    ],
     "dfe": {
       "maintained": "must",
       "academy": "must"
@@ -77,6 +109,10 @@
       "charging",
       "remissions?"
     ],
+    "content": [
+      "charg(e|es|ing)",
+      "remission|voluntary contribution|free of charge|board and lodging|optional extras"
+    ],
     "dfe": {
       "maintained": "must",
       "academy": "should"
@@ -90,6 +126,18 @@
     "maxAgeMonths": 24,
     "keywords": [
       "complaints?"
+    ],
+    "content": [
+      "complain",
+      "stage (1|one|2|two|3|three)|informal|formal|panel|governors?|trustees?|appeal|procedure"
+    ],
+    "negative": [
+      "exams?( and assessment)? complaints?",
+      "examinations? complaints?",
+      "complaints? (about|regarding|relating to) exam",
+      "internal appeals",
+      "enquiries about results",
+      "jcq"
     ],
     "dfe": {
       "maintained": "must",
@@ -108,6 +156,9 @@
     "keywords": [
       "whistle-?blowing"
     ],
+    "content": [
+      "whistle-?blow|public interest disclosure|protected disclosure|raising concerns"
+    ],
     "dfe": {
       "academy": "must"
     },
@@ -119,11 +170,20 @@
     "severity": "high",
     "maxAgeMonths": null,
     "keywords": [
-      "senco"
+      "sen(d)?co",
+      "sen(d)? (co-?ordinator|information|report)",
+      "special educational needs",
+      "inclusion",
+      "local offer",
+      "send"
     ],
     "textKeywords": [
-      "senco",
-      "special educational needs (and disabilit(y|ies) )?co-?ordinator"
+      "sen(d)?co",
+      "sen(d)? co-?ordinator",
+      "special educational needs (and disabilit(y|ies) )?co-?ordinator",
+      "inclusion (lead|leader|manager|co-?ordinator)",
+      "head of (send|sen|inclusion)",
+      "director of inclusion"
     ],
     "dfe": {
       "maintained": "must",
@@ -138,6 +198,13 @@
     "maxAgeMonths": 12,
     "keywords": [
       "curriculum"
+    ],
+    "content": [
+      "curriculum",
+      "subjects?|key stage|intent|implementation|year \\d|ks[1-5]|eyfs|sequenc"
+    ],
+    "negative": [
+      "^curriculum vitae"
     ],
     "dfe": {
       "maintained": "must",
@@ -162,6 +229,9 @@
       "phonics",
       "reading schemes?"
     ],
+    "content": [
+      "phonics|reading scheme|early reading|read write inc|little wandle|letters and sounds|essential letters|floppy|bug club"
+    ],
     "dfe": {
       "maintained": "must",
       "academy": "should"
@@ -183,6 +253,9 @@
       "options (booklet|evening|process|information)",
       "year 9 options"
     ],
+    "content": [
+      "gcse|key stage 4|ks4|options|btec|vocational|tech award"
+    ],
     "dfe": {
       "maintained": "must",
       "academy": "should"
@@ -202,6 +275,10 @@
       "right to withdraw",
       "withdraw\\w* (\\w+ ){0,5}from (\\w+ ){0,4}(religious education|re)"
     ],
+    "content": [
+      "withdraw",
+      "religious education|\\bRE\\b|collective worship"
+    ],
     "dfe": {
       "maintained": "must",
       "academy": "should"
@@ -220,6 +297,10 @@
     "textKeywords": [
       "music development plan"
     ],
+    "content": [
+      "music",
+      "plan|development|summary|curriculum|co-curricular|enrichment"
+    ],
     "dfe": {
       "maintained": "should",
       "academy": "should"
@@ -236,6 +317,10 @@
       "\\brse\\b",
       "pshe"
     ],
+    "content": [
+      "relationships",
+      "sex education|health education|rshe|pshe|puberty"
+    ],
     "dfe": {
       "maintained": "must",
       "academy": "must",
@@ -249,8 +334,17 @@
     "severity": "high",
     "maxAgeMonths": 36,
     "keywords": [
-      "accessibility plan",
-      "accessibility policy"
+      "access(ibility)? (plan|policy|strategy)",
+      "school access plan",
+      "single equalit(y|ies).{0,40}access(ibility)?"
+    ],
+    "content": [
+      "access(ibility|ible)?",
+      "disab|physical environment|curriculum|plan"
+    ],
+    "negative": [
+      "accessibility statement",
+      "website accessibility"
     ],
     "dfe": {
       "maintained": "must",
@@ -268,6 +362,9 @@
       "our values",
       "vision and values",
       "mission"
+    ],
+    "content": [
+      "values|ethos|vision|mission|aims"
     ],
     "dfe": {
       "maintained": "should",
@@ -290,6 +387,9 @@
       "£ ?100,?000",
       "£100k"
     ],
+    "content": [
+      "£ ?100,?000|£100k|100,000"
+    ],
     "dfe": {
       "maintained": "must",
       "academy": "must"
@@ -307,6 +407,9 @@
     "keywords": [
       "financial benchmarking",
       "benchmarking (service|tool|website)"
+    ],
+    "allowOn": [
+      "gov"
     ],
     "linkHosts": [
       "financial-benchmarking-and-insights-tool.education.gov.uk",
@@ -330,6 +433,17 @@
       "(audited|financial) (accounts|statements)",
       "report (and|&) accounts"
     ],
+    "content": [
+      "annual report|financial statements|accounts",
+      "trustees?|statement of financial activities|balance sheet|auditor|governance statement|income|expenditure"
+    ],
+    "negative": [
+      "bulletin",
+      "newsletter"
+    ],
+    "allowOn": [
+      "gov"
+    ],
     "linkHosts": [
       "schools-financial-benchmarking.service.gov.uk",
       "financial-benchmarking-and-insights-tool.education.gov.uk"
@@ -349,6 +463,13 @@
       "trustees?",
       "governors?",
       "local governing"
+    ],
+    "content": [
+      "governors?|trustees?|governing (body|board)|local (governing|academy) (body|board|committee)"
+    ],
+    "negative": [
+      "^governance (news|vacanc)",
+      "governor vacanc"
     ],
     "dfe": {
       "maintained": "must",
@@ -370,6 +491,9 @@
       "funding agreements?",
       "members (and|&) trustees"
     ],
+    "content": [
+      "articles of association|funding agreement|memorandum|company (number|limited by guarantee)"
+    ],
     "dfe": {
       "academy": "must"
     },
@@ -384,6 +508,10 @@
       "(register|declarations?) of (business |pecuniary )?interests?",
       "(business|pecuniary) interests"
     ],
+    "content": [
+      "interest",
+      "governor|trustee|member|business|pecuniary|declar|appointed"
+    ],
     "dfe": {
       "maintained": "should",
       "academy": "must"
@@ -397,6 +525,13 @@
     "maxAgeMonths": null,
     "keywords": [
       "ofsted"
+    ],
+    "content": [
+      "ofsted",
+      "report|inspection|judgement|grade|rating|outstanding|good|requires improvement"
+    ],
+    "allowOn": [
+      "gov"
     ],
     "linkHosts": [
       "reports.ofsted.gov.uk",
@@ -415,6 +550,13 @@
     "maxAgeMonths": 12,
     "keywords": [
       "gender pay( gap)?"
+    ],
+    "content": [
+      "gender pay|pay gap",
+      "mean|median|quartile|bonus"
+    ],
+    "allowOn": [
+      "gov"
     ],
     "linkHosts": [
       "gender-pay-gap.service.gov.uk"
@@ -438,6 +580,10 @@
       "(pe|sports?) (and sports? )?premium",
       "primary pe"
     ],
+    "content": [
+      "sports? premium|pe (and|&) sports?|primary pe",
+      "spend|allocation|£|impact|swimming|funding"
+    ],
     "dfe": {
       "maintained": "must",
       "academy": "must"
@@ -459,6 +605,10 @@
       "25 ?(metres|meters|m)",
       "self-?rescue"
     ],
+    "content": [
+      "swim",
+      "25 ?(metres|meters|m)|self-?rescue|strokes|%"
+    ],
     "dfe": {
       "maintained": "must",
       "academy": "must"
@@ -471,8 +621,16 @@
     "severity": "medium",
     "maxAgeMonths": 48,
     "keywords": [
-      "equality (objectives|information|policy|duty)",
-      "public sector equality"
+      "equalit(y|ies)( (and (diversity|inclusion)|objectives|information|policy|duty|analysis|scheme|statement|plan))?",
+      "public sector equality",
+      "single equalit(y|ies)",
+      "equality,? diversity (and|&) inclusion",
+      "\\bedi\\b( policy)?",
+      "diversity (and|&) inclusion"
+    ],
+    "content": [
+      "equalit",
+      "objective|public sector equality duty|\\bPSED\\b|equality act( 2010)?|protected characteristic"
     ],
     "dfe": {
       "maintained": "must",
@@ -488,6 +646,10 @@
     "keywords": [
       "pupil premium"
     ],
+    "content": [
+      "pupil premium",
+      "strategy|disadvantaged|allocation|funding|spend|barriers|outcomes"
+    ],
     "dfe": {
       "maintained": "must",
       "academy": "must"
@@ -502,6 +664,9 @@
     "keywords": [
       "remote (education|learning)",
       "online learning (offer|provision)"
+    ],
+    "content": [
+      "remote (education|learning)|online learning|home learning"
     ],
     "dfe": {
       "maintained": "should",
@@ -524,6 +689,9 @@
       "\\d{2}(\\.\\d+)? hours (per|a|each) week",
       "hours (per|a|each) week"
     ],
+    "content": [
+      "\\d{1,2}[:.]\\d{2}|\\d{1,2} ?(am|pm)|hours"
+    ],
     "dfe": {
       "maintained": "should",
       "academy": "should"
@@ -537,6 +705,10 @@
     "maxAgeMonths": null,
     "keywords": [
       "uniform"
+    ],
+    "content": [
+      "uniform",
+      "blazer|tie|jumper|skirt|trousers|shoes|polo|sweatshirt|supplier|logo|cost|pe kit|cardigan"
     ],
     "dfe": {
       "maintained": "should",
@@ -557,6 +729,13 @@
       "special educational needs",
       "local offer"
     ],
+    "content": [
+      "special educational needs|\\bsend\\b|\\bsen\\b",
+      "sen(d)?co|provision|support|ehcp|education,? health and care|graduated approach|local offer|information report"
+    ],
+    "allowOn": [
+      "la"
+    ],
     "dfe": {
       "maintained": "must",
       "academy": "must"
@@ -575,6 +754,12 @@
       "key stage [0-9]",
       "ks[245] (results|data)",
       "school performance"
+    ],
+    "content": [
+      "results|progress 8|attainment 8|key stage|ks2|ks4|gcse|scaled score|expected standard|performance"
+    ],
+    "allowOn": [
+      "gov"
     ],
     "linkHosts": [
       "compare-school-performance.service.gov.uk",
@@ -595,6 +780,9 @@
       "allerg(y|ies)( safety| awareness)?( policy)?",
       "anaphylaxis"
     ],
+    "content": [
+      "allerg|anaphyla"
+    ],
     "dfe": {
       "maintained": "must",
       "academy": "must",
@@ -609,6 +797,13 @@
     "maxAgeMonths": 12,
     "keywords": [
       "attendance( policy| matters| and punctuality)?"
+    ],
+    "content": [
+      "attendance",
+      "absence|punctual|late|authori[sz]ed|leave of absence|penalt|persistent"
+    ],
+    "negative": [
+      "attendance (news|award|certificate)"
     ],
     "dfe": {
       "maintained": "should",
@@ -625,6 +820,10 @@
     "keywords": [
       "safeguarding",
       "child protection"
+    ],
+    "content": [
+      "safeguard|child protection",
+      "designated safeguarding|\\bDSL\\b|keeping children safe|kcsie|concern|abuse|welfare"
     ],
     "dfe": {
       "maintained": "should",
@@ -643,6 +842,10 @@
       "data protection",
       "gdpr"
     ],
+    "content": [
+      "privacy|personal data|personal information|data protection",
+      "lawful|data controller|your rights|gdpr|retain|retention|processing|collect"
+    ],
     "dfe": {
       "maintained": "must",
       "academy": "must",
@@ -658,6 +861,9 @@
     "keywords": [
       "cookies?( policy| notice)?"
     ],
+    "content": [
+      "cookie"
+    ],
     "fix": "Publish a cookie policy that lists the cookies used and links to the consent settings."
   },
   {
@@ -669,6 +875,13 @@
       "term dates",
       "school calendar",
       "school year dates"
+    ],
+    "content": [
+      "term|half[- ]term|inset|holiday|bank holiday",
+      "(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|\\d{1,2}[/.]\\d{1,2}"
+    ],
+    "allowOn": [
+      "la"
     ],
     "fix": "Publish term dates for the current and next academic year."
   }

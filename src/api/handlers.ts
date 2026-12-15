@@ -8,7 +8,7 @@ import {
   listRuns, listSchools, removeSchool,
   recentPages
 } from '../db/queries';
-import { advance } from '../engine';
+import { advance, runInfo } from '../engine';
 import { accountRoutes, accountsOn, sessionUser, SHARED, type Viewer } from './accounts';
 import type { Env, Phase } from '../types';
 
@@ -60,7 +60,7 @@ export async function startRun(env: Env, schoolId: number, owner: number): Promi
   // One run at a time per school.
   const active = await env.DB.prepare("SELECT id FROM runs WHERE school_id = ? AND status IN ('queued', 'running') LIMIT 1").bind(schoolId).first<{ id: number }>();
   if (active) return active.id;
-  const runId = await createRun(env.DB, schoolId);
+  const runId = await createRun(env.DB, schoolId, runInfo(env));
   if (env.AUDIT_WORKFLOW) {
     try {
       await env.AUDIT_WORKFLOW.create({ id: `run-${runId}`, params: { runId, schoolId } });

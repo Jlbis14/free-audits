@@ -7,9 +7,10 @@ const locs = (xml: string): string[] => [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\
 
 export async function readRobots(origin: string, fetcher: Fetcher = fetch): Promise<RobotsInfo> {
   const r = await fetchFollow(origin + '/robots.txt', fetcher);
-  if (r.status !== 200 || !/text/.test(r.contentType) || /<html/i.test(r.body.slice(0, 500))) return { found: false, text: '', sitemaps: [] };
+  const how = { status: r.status, ...(r.error ? { error: r.error, errorKind: r.errorKind } : {}) };
+  if (r.status !== 200 || !/text/.test(r.contentType) || /<html/i.test(r.body.slice(0, 500))) return { found: false, text: '', sitemaps: [], ...how };
   const sitemaps = [...r.body.matchAll(/^\s*sitemap:\s*(\S+)/gim)].map((m) => m[1]);
-  return { found: true, text: r.body.slice(0, 5000), sitemaps, rules: parseRobots(r.body) };
+  return { found: true, text: r.body.slice(0, 5000), sitemaps, rules: parseRobots(r.body), ...how };
 }
 
 export async function readSitemap(origin: string, robots: RobotsInfo, fetcher: Fetcher = fetch, limit = 2000): Promise<SitemapInfo> {

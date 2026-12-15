@@ -8,7 +8,7 @@ It is free and open source. Anyone can sign up with an email address and audit t
 
 - Add a school by name and web address, and put it in a group such as East Sussex
 - Press Run audit, or run a whole group at once
-- The tool crawls up to 2,000 pages, reads the policy PDFs and runs over 60 checks
+- The tool reads about 20 key pages and the policy documents they link to, and runs over 100 checks
 - Each school gets an overall score out of 100, a score for each area and a list of results
 - Every result says what was found, how to fix it and which pages are affected
 - Results can be exported as CSV for reports
@@ -150,7 +150,7 @@ There is also a REST API for every action in the dashboard, so audits can be sta
 
 ## Limits to know
 
-- Up to 2,000 pages per school per run
+- About 20 key pages and up to 60 documents per school per run (up to 2,000 pages with a deep crawl)
 - Scanned PDFs with no text layer fall back to the file date
 - A site that blocks every request, including a real browser, cannot be audited and is reported as blocked
 - The tool checks that information is published and current. It does not judge whether a policy's content is compliant

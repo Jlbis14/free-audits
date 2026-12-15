@@ -7,7 +7,7 @@ import { https } from './https';
 import { imageAlt } from './image-alt';
 import { metaDescription } from './meta-description';
 import { metaDuplicates } from './meta-duplicates';
-import { openGraph } from './open-graph';
+import { ogDescription, ogImage, ogTitle } from './open-graph';
 import { robotsMeta } from './robots-meta';
 import { robotsTxt } from './robots-txt';
 import { sitemap } from './sitemap';
@@ -20,5 +20,5 @@ import { webVitals } from './web-vitals';
 
 export const seoChecks: Check[] = [
   title, titleDuplicates, metaDescription, metaDuplicates, h1, headingOrder, canonical, robotsMeta,
-  openGraph, twitterCard, imageAlt, brokenLinks, structuredData, sitemap, robotsTxt, https, viewport, webVitals
+  ogImage, ogTitle, ogDescription, twitterCard, imageAlt, brokenLinks, structuredData, sitemap, robotsTxt, https, viewport, webVitals
 ];

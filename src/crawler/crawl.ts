@@ -5,20 +5,24 @@ import type { PageData } from '../types';
 
 export async function crawlOne(url: string, fetcher: Fetcher = fetch): Promise<PageData> {
   const r = await fetchFollow(url, fetcher);
-  if (r.status === 0) return emptyPage(url, 0);
+  if (r.status === 0) return { ...emptyPage(url, 0, r.finalUrl), fetchError: `${r.errorKind ?? 'network'}: ${r.error ?? 'no response'}` };
   if (r.blocked) return { ...emptyPage(url, r.status, r.finalUrl, true), blocked: true };
   if (!/html/.test(r.contentType) || r.status >= 400) return emptyPage(url, r.status, r.finalUrl, /html/.test(r.contentType));
   return parsePage(r.body, url, r.status, r.finalUrl);
 }
 
-export async function crawlBatch(urls: string[], fetcher: Fetcher = fetch, concurrency = 5, pauseMs = 0): Promise<PageData[]> {
-  const out: PageData[] = [];
+/**
+ * Reads pages one at a time by default (the fetch layer also keeps one request a second per host).
+ * Results come back in the order the addresses were given, never in the order the answers arrived.
+ */
+export async function crawlBatch(urls: string[], fetcher: Fetcher = fetch, concurrency = 1, pauseMs = 0): Promise<PageData[]> {
+  const out: PageData[] = new Array(urls.length);
   let next = 0;
   const worker = async (): Promise<void> => {
     while (next < urls.length) {
-      const url = urls[next++];
-      if (pauseMs && out.length) await new Promise((r) => setTimeout(r, pauseMs));
-      out.push(await crawlOne(url, fetcher));
+      const i = next++;
+      if (pauseMs && i) await new Promise((r) => setTimeout(r, pauseMs));
+      out[i] = await crawlOne(urls[i], fetcher);
     }
   };
   await Promise.all(Array.from({ length: Math.min(concurrency, urls.length) }, worker));
@@ -33,5 +37,5 @@ export function discoveredLinks(pages: PageData[], origin: string): string[] {
       if (n && isSameSite(n, origin) && isCrawlable(n)) found.add(pageKey(n, origin));
     }
   }
-  return [...found];
+  return [...found].sort();
 }

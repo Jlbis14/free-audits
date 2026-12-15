@@ -55,6 +55,11 @@
       "label": "Accessibility",
       "module": "audit",
       "weight": 2
+    },
+    "social-presence": {
+      "label": "Social media",
+      "module": "social",
+      "weight": 0
     }
   }
 }
