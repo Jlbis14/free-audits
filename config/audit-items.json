@@ -220,7 +220,8 @@
       "maintained": "must",
       "academy": "should"
     },
-    "fix": "Publish curriculum content for each subject, how it is taught and where parents can find out more."
+    "fix": "Publish curriculum content for each subject, how it is taught and where parents can find out more.",
+    "wholeSchool": true
   },
   {
     "id": "phonics",

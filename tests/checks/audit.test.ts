@@ -134,6 +134,18 @@ describe('currency checks', () => {
     expect(r.status).toBe('pass');
     expect(r.found_on).toBe('trust');
   });
+  it('does not count one subject as the whole curriculum', async () => {
+    const art = 'https://school.example/uploads/Curriculum-Overview-Table-ART-2026-27.pdf';
+    const subj = page(`<html><head><title>Art</title></head><body><main><h1>Art</h1><a href="${art}">Curriculum overview</a></main></body></html>`, 'https://school.example/curriculum/art');
+    const docs = { [art]: readDoc(art, 'Art curriculum overview. Year 7 to Year 11. Key stage 3 sequence of learning in art and design, with intent and implementation for each unit.') };
+    const one = await get('audit.curriculum').run(ctxOf([home, subj], { documents: docs }));
+    expect(one.outcome).toBe('partial');
+    expect(one.summary).toMatch(/one subject \(art\)/);
+    const main = page('<html><head><title>Curriculum</title></head><body><main><h1>Curriculum</h1><p>Our curriculum is sequenced from Key Stage 3 to Key Stage 4. Every subject sets out its intent and implementation, and parents can find each subject below.</p><a href="/curriculum/art">Art</a></main></body></html>', 'https://school.example/curriculum');
+    const both = await get('audit.curriculum').run(ctxOf([home, main, subj], { documents: docs }));
+    expect(both).toMatchObject({ status: 'pass', outcome: 'found' });
+    expect(both.urls?.[0]?.url).toBe('https://school.example/curriculum');
+  });
   it('opens one document per item first, and no more for an item once it is found', () => {
     const links = ['behaviour-policy', 'behaviour-policy-2019', 'whistleblowing-policy', 'whistleblowing-procedure', 'charging-policy', 'uniform-policy']
       .map((n) => `<a href="/docs/${n}.pdf">${n.replace(/-/g, ' ')}</a>`).join('');

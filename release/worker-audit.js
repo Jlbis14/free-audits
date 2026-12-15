@@ -6561,7 +6561,8 @@ var audit_items_default = [
       maintained: "must",
       academy: "should"
     },
-    fix: "Publish curriculum content for each subject, how it is taught and where parents can find out more."
+    fix: "Publish curriculum content for each subject, how it is taught and where parents can find out more.",
+    wholeSchool: true
   },
   {
     id: "phonics",
@@ -7860,6 +7861,11 @@ function nextDocuments(ctx, items, opened, limit) {
   if (!out.length) return documentCandidates(ctx, items, DOC_CAP).filter((u) => !seen.has(u)).slice(0, limit);
   return out;
 }
+var SUBJECTS = /\b(art( and design)?|music|drama|dance|english|maths|mathematics|science|biology|chemistry|physics|history|geography|computing|computer science|french|spanish|german|languages|mfl|physical education|pe|religious (education|studies)|re|rs|pshe|citizenship|design( and)? technology|dt|engineering|food( technology)?|child development|health and social care|business|economics|psychology|sociology|media|photography|textiles)\b/gi;
+function oneSubject(label3) {
+  const found = new Set((label3.match(SUBJECTS) ?? []).map((s) => s.toLowerCase()));
+  return found.size === 1 ? [...found][0] : null;
+}
 var RANK = { high: 3, medium: 2, low: 1 };
 var PLACE = { school: 0, trust: 1, gov: 2, la: 3, other: 4 };
 var READABLE = 150;
@@ -7927,7 +7933,16 @@ function verdict(ctx, item) {
     }
     const phrase = isHtmlPage ? contentMatch(item, text2) : doc?.matches?.[item.id] ?? null;
     if (phrase) {
-      hits.push({ c, confidence: c.score >= 2 || c.byText ? "high" : "medium", phrase, title: title2, page: isHtmlPage ? page2 : null, doc: isHtmlPage ? null : doc });
+      const one = item.wholeSchool ? oneSubject(`${c.label} ${title2} ${pathText(c.url)}`) : null;
+      hits.push({
+        c,
+        confidence: c.score >= 2 || c.byText ? "high" : "medium",
+        phrase,
+        title: title2,
+        page: isHtmlPage ? page2 : null,
+        doc: isHtmlPage ? null : doc,
+        ...one ? { partial: `This covers one subject (${one}) only. Publish the curriculum for every subject.` } : {}
+      });
     } else if (where2 === "gov" && item.linkHosts?.some((h) => hostOf(c.url).endsWith(h))) {
       hits.push({ c, confidence: "high", phrase: c.label, title: title2, page: null, doc });
     } else if (isHtmlPage ? page2.thin : length < READABLE) {
@@ -10568,7 +10583,7 @@ async function fetchVitals(url, key, fetcher = fetch) {
 
 // src/version.ts
 function engineVersion(env) {
-  const built = false ? "" : "2.0.0+d8e478acebfd";
+  const built = false ? "" : "2.0.0+1fdc4dbd50e8";
   return built || env?.ENGINE_VERSION || "dev";
 }
 

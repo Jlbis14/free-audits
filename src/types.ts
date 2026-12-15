@@ -186,6 +186,8 @@ export interface AuditItem {
   negative?: string[];
   /** Off-site sources that count besides the school and its trust, for example 'la' for admissions. */
   allowOn?: FoundOn[];
+  /** The evidence should cover the whole school, not one subject: a page about one subject alone is only partial. */
+  wholeSchool?: boolean;
   linkHosts?: string[];
   maxAgeMonths: number | null;
   phases?: Phase[];
