@@ -6383,7 +6383,9 @@ var audit_items_default = [
     ],
     negative: [
       "^(?!.*behaviou?r).*anti-?bullying",
-      "bullying policy"
+      "bullying policy",
+      "\\bexams?\\b",
+      "\\bjcq\\b"
     ],
     dfe: {
       maintained: "must",
@@ -6458,7 +6460,11 @@ var audit_items_default = [
       maintained: "must",
       academy: "should"
     },
-    fix: "Publish the charging and remissions policy."
+    fix: "Publish the charging and remissions policy.",
+    negative: [
+      "\\bexams?\\b",
+      "\\bjcq\\b"
+    ]
   },
   {
     id: "complaints",
@@ -6503,7 +6509,11 @@ var audit_items_default = [
     dfe: {
       academy: "must"
     },
-    fix: "Publish the trust's whistleblowing procedure."
+    fix: "Publish the trust's whistleblowing procedure.",
+    negative: [
+      "\\bexams?\\b",
+      "\\bjcq\\b"
+    ]
   },
   {
     id: "senco",
@@ -6685,7 +6695,9 @@ var audit_items_default = [
     ],
     negative: [
       "accessibility statement",
-      "website accessibility"
+      "website accessibility",
+      "\\bexams?\\b",
+      "\\bjcq\\b"
     ],
     dfe: {
       maintained: "must",
@@ -6977,7 +6989,11 @@ var audit_items_default = [
       maintained: "must",
       academy: "must"
     },
-    fix: "Publish equality objectives and review them at least every four years."
+    fix: "Publish equality objectives and review them at least every four years.",
+    negative: [
+      "\\bexams?\\b",
+      "\\bjcq\\b"
+    ]
   },
   {
     id: "pupil-premium",
@@ -7171,7 +7187,11 @@ var audit_items_default = [
       academy: "should",
       source: "kcsie"
     },
-    fix: "Publish the current safeguarding and child protection policy and name the designated safeguarding lead."
+    fix: "Publish the current safeguarding and child protection policy and name the designated safeguarding lead.",
+    negative: [
+      "\\bexams?\\b",
+      "\\bjcq\\b"
+    ]
   },
   {
     id: "privacy",
@@ -7192,7 +7212,11 @@ var audit_items_default = [
       academy: "must",
       source: "gdpr"
     },
-    fix: "Publish the privacy notice for pupils, parents and staff."
+    fix: "Publish the privacy notice for pupils, parents and staff.",
+    negative: [
+      "\\bexams?\\b",
+      "\\bjcq\\b"
+    ]
   },
   {
     id: "cookies",
@@ -7618,6 +7642,7 @@ function yearOf(u) {
 var FILE_HOSTS = /(^|\.)(drive\.google\.com|docs\.google\.com|1drv\.ms|onedrive\.live\.com|sharepoint\.com|dropbox\.com|dropboxusercontent\.com|amazonaws\.com|cloudfront\.net|blob\.core\.windows\.net|googleusercontent\.com|schudio\.com|e4education\.co\.uk|juniperwebsites\.co\.uk|primarysite\.media|squarespace-cdn\.com|wixstatic\.com|usrfiles\.com)$/i;
 var GOV_HOSTS = /(^|\.)(www\.gov\.uk|service\.gov\.uk|education\.gov\.uk|ofsted\.gov\.uk)$/i;
 var SOCIAL = /(^|\.)(facebook|twitter|x|instagram|youtube|linkedin|tiktok|flickr|vimeo)\.com$/i;
+var TRUST_HOST = /^(?!.*(trustpilot|nationaltrust|woodlandtrust|wildlifetrust))(?:[a-z0-9-]+\.)?[a-z0-9-]*(trust|federation)[a-z0-9-]*\.(org|org\.uk|co\.uk|uk|com|school)$/i;
 var TRUSTY = /\b(trust|federation|academies|multi[- ]academy|learning partnership|education partnership|diocese|diocesan)\b|\bmat\b/i;
 var hostOf = (u) => hostKey(u);
 var sameOrSub = (h, base) => !!h && !!base && (h === base || h.endsWith("." + base));
@@ -7634,6 +7659,13 @@ function trustHosts(ctx) {
     const h = hostOf(l.href);
     if (!h || SOCIAL.test(h) || GOV_HOSTS.test(h) || h.endsWith(".gov.uk") || FILE_HOSTS.test(h)) continue;
     if (TRUSTY.test(l.text) || TRUSTY.test(h.replace(/[.-]/g, " ")) || group.length > 3 && l.text.toLowerCase().includes(group.toLowerCase())) out.add(h);
+  }
+  for (const p of ctx.pages) {
+    for (const l of p.links) {
+      if (l.internal) continue;
+      const h = hostOf(l.href);
+      if (h && TRUST_HOST.test(h) && !SOCIAL.test(h) && !GOV_HOSTS.test(h) && !h.endsWith(".gov.uk")) out.add(h);
+    }
   }
   const list = [...out].filter(Boolean).sort();
   trustCache.set(ctx, list);
@@ -7719,6 +7751,7 @@ function candidates(ctx, item) {
   const byUrl = /* @__PURE__ */ new Map();
   const rejected = [];
   const add = (c) => {
+    if (c.url.includes("#")) c = { ...c, url: c.url.replace(/#.*$/, "") };
     const prev = byUrl.get(c.url);
     if (!prev || c.score > prev.score) byUrl.set(c.url, c);
   };
@@ -7752,6 +7785,26 @@ function candidates(ctx, item) {
       }
       const score2 = Math.max((textOk ? 2 : 0) + (pathOk ? 1 : 0) + (listedHost ? 2 : 0), onItemPage ? fromScore - 1 : 0);
       add({ url: l.href, label: l.text, score: score2, foundOn: where2, isDoc: isDocument(l.href) || !l.internal });
+    }
+  }
+  for (const [from, d] of Object.entries(ctx.documents ?? {})) {
+    const parent = byUrl.get(from);
+    if (!parent || d.kind !== "html" || !d.links?.length) continue;
+    const docs = d.links.filter((l) => isDocument(l.href) || /drive\.google\.com|docs\.google\.com|sharepoint\.com|1drv\.ms/.test(l.href));
+    for (const l of d.links) {
+      const textOk = kw.test(l.text);
+      const pathOk = kw.test(pathText(l.href));
+      const wrapped = docs.length <= 2 && docs.includes(l) && parent.score >= 2;
+      if (!textOk && !pathOk && !wrapped) continue;
+      if (l.href.replace(/#.*$/, "") === from.replace(/#.*$/, "")) continue;
+      if (negated(item, l.text, pathText(l.href))) {
+        rejected.push({ url: l.href, why: `Not this item: "${l.text || pathText(l.href)}"` });
+        continue;
+      }
+      const where2 = foundOn(l.href, ctx, item);
+      if (!allowedOn(where2, item, l.href)) continue;
+      const score2 = Math.max((textOk ? 2 : 0) + (pathOk ? 1 : 0), wrapped ? parent.score - 1 : 0);
+      add({ url: l.href, label: l.text || parent.label, score: score2, foundOn: where2, isDoc: isDocument(l.href) || hostOf(l.href) !== hostOf(from) });
     }
   }
   const textRe = item.textKeywords?.length ? compile(item.textKeywords) : null;
@@ -7796,7 +7849,7 @@ function nextDocuments(ctx, items, opened, limit) {
   const seen = new Set(Object.keys(opened));
   const ordered = items.filter((i) => appliesTo(i, ctx.school.phase, ctx.school.sector)).sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || (a.id < b.id ? -1 : 1));
   for (const item of ordered) {
-    const list = candidates(ctx, item).list.filter((c) => !crawled.has(c.url) && !c.byText && !listedGov(c, item)).slice(0, PER_ITEM);
+    const list = candidates(view, item).list.filter((c) => !crawled.has(c.url) && !c.byText && !listedGov(c, item)).slice(0, PER_ITEM + 2);
     const next = list.find((c) => !seen.has(c.url));
     if (!next) continue;
     if (verdict(view, item).outcome === "found") continue;
@@ -7923,7 +7976,7 @@ function basisFor(item, sector = "all") {
 }
 
 // src/checks/audit/content-item.ts
-var STATUTORY_VERSION = 2;
+var STATUTORY_VERSION = 3;
 var where = (e) => e.foundOn === "trust" ? " on the trust website" : e.foundOn === "la" ? " on the local authority website" : e.foundOn === "gov" ? " on GOV.UK" : "";
 function evidenceOf(e) {
   return {
@@ -9224,6 +9277,11 @@ async function fetchDocMeta(url, fetcher = fetch, opts = {}, analyse) {
       }
       const page2 = parsePage(body, url, res.status, meta.finalUrl ?? url);
       meta.kind = "html";
+      const hop = [
+        ...page2.links.filter((l) => l.zone !== "header" && l.zone !== "nav" && l.zone !== "footer").map((l) => ({ href: l.href, text: l.text })),
+        ...(page2.iframes ?? []).map((src) => ({ href: src, text: "" }))
+      ];
+      if (hop.length) meta.links = hop.slice(0, 300);
       return finish(page2.mainText || page2.text, page2.title ?? "");
     }
     if (/^text\/plain/.test(contentType)) {
@@ -10510,7 +10568,7 @@ async function fetchVitals(url, key, fetcher = fetch) {
 
 // src/version.ts
 function engineVersion(env) {
-  const built = false ? "" : "2.0.0+0a6424ad6a66";
+  const built = false ? "" : "2.0.0+d8e478acebfd";
   return built || env?.ENGINE_VERSION || "dev";
 }
 

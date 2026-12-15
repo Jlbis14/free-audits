@@ -41,6 +41,7 @@ const FILE_HOSTS = /(^|\.)(drive\.google\.com|docs\.google\.com|1drv\.ms|onedriv
 // National government services. Council sites are other .gov.uk hosts.
 const GOV_HOSTS = /(^|\.)(www\.gov\.uk|service\.gov\.uk|education\.gov\.uk|ofsted\.gov\.uk)$/i;
 const SOCIAL = /(^|\.)(facebook|twitter|x|instagram|youtube|linkedin|tiktok|flickr|vimeo)\.com$/i;
+const TRUST_HOST = /^(?!.*(trustpilot|nationaltrust|woodlandtrust|wildlifetrust))(?:[a-z0-9-]+\.)?[a-z0-9-]*(trust|federation)[a-z0-9-]*\.(org|org\.uk|co\.uk|uk|com|school)$/i;
 const TRUSTY = /\b(trust|federation|academies|multi[- ]academy|learning partnership|education partnership|diocese|diocesan)\b|\bmat\b/i;
 
 const hostOf = (u: string): string => hostKey(u);
@@ -48,7 +49,10 @@ const sameOrSub = (h: string, base: string): boolean => !!h && !!base && (h === 
 
 const trustCache = new WeakMap<object, string[]>();
 
-/** The trust's website: from the school record, and from links on the home page that name a trust or federation. */
+/**
+ * The trust's website: from the school record, from home page links that name a trust or federation, and from
+ * any crawled page's link to a host whose own name says trust or federation (exampleschoolstrust.org).
+ */
 export function trustHosts(ctx: Pick<CheckContext, 'pages' | 'school'>): string[] {
   const known = trustCache.get(ctx);
   if (known) return known;
@@ -61,6 +65,13 @@ export function trustHosts(ctx: Pick<CheckContext, 'pages' | 'school'>): string[
     const h = hostOf(l.href);
     if (!h || SOCIAL.test(h) || GOV_HOSTS.test(h) || h.endsWith('.gov.uk') || FILE_HOSTS.test(h)) continue;
     if (TRUSTY.test(l.text) || TRUSTY.test(h.replace(/[.-]/g, ' ')) || (group.length > 3 && l.text.toLowerCase().includes(group.toLowerCase()))) out.add(h);
+  }
+  for (const p of ctx.pages) {
+    for (const l of p.links) {
+      if (l.internal) continue;
+      const h = hostOf(l.href);
+      if (h && TRUST_HOST.test(h) && !SOCIAL.test(h) && !GOV_HOSTS.test(h) && !h.endsWith('.gov.uk')) out.add(h);
+    }
   }
   const list = [...out].filter(Boolean).sort();
   trustCache.set(ctx, list);
@@ -169,7 +180,7 @@ const usable = (ctx: Pick<CheckContext, 'pages'>): PageData[] =>
   livePages(ctx as CheckContext).filter((p) => !isPlaceholderPage(p.url, p.title) && !/noindex/.test(p.robotsMeta ?? ''));
 
 /** Every page and document that might be this item, best first. Pure: depends only on the crawled pages, so it is the same every run. */
-export function candidates(ctx: Pick<CheckContext, 'pages' | 'school'>, item: AuditItem): { list: Candidate[]; rejected: { url: string; why: string }[] } {
+export function candidates(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial<Pick<CheckContext, 'documents'>>, item: AuditItem): { list: Candidate[]; rejected: { url: string; why: string }[] } {
   let per = candCache.get(ctx);
   if (!per) candCache.set(ctx, (per = new Map()));
   const known = per.get(item.id);
@@ -180,6 +191,8 @@ export function candidates(ctx: Pick<CheckContext, 'pages' | 'school'>, item: Au
   const byUrl = new Map<string, Candidate>();
   const rejected: { url: string; why: string }[] = [];
   const add = (c: Candidate): void => {
+    // A link to a section of a page (#whistleblowing) is that page: open it once for every item that points at it.
+    if (c.url.includes('#')) c = { ...c, url: c.url.replace(/#.*$/, '') };
     const prev = byUrl.get(c.url);
     if (!prev || c.score > prev.score) byUrl.set(c.url, c);
   };
@@ -216,6 +229,29 @@ export function candidates(ctx: Pick<CheckContext, 'pages' | 'school'>, item: Au
       }
       const score = Math.max((textOk ? 2 : 0) + (pathOk ? 1 : 0) + (listedHost ? 2 : 0), onItemPage ? fromScore - 1 : 0);
       add({ url: l.href, label: l.text, score, foundOn: where, isDoc: isDocument(l.href) || !l.internal });
+    }
+  }
+
+  // One click further: links on candidate pages that were opened in the documents phase, such as a trust's policy
+  // list or a page that wraps a single PDF. A matching link, or the only documents on the page, become candidates.
+  for (const [from, d] of Object.entries(ctx.documents ?? {})) {
+    const parent = byUrl.get(from);
+    if (!parent || d.kind !== 'html' || !d.links?.length) continue;
+    const docs = d.links.filter((l) => isDocument(l.href) || /drive\.google\.com|docs\.google\.com|sharepoint\.com|1drv\.ms/.test(l.href));
+    for (const l of d.links) {
+      const textOk = kw.test(l.text);
+      const pathOk = kw.test(pathText(l.href));
+      const wrapped = docs.length <= 2 && docs.includes(l) && parent.score >= 2;
+      if (!textOk && !pathOk && !wrapped) continue;
+      if (l.href.replace(/#.*$/, '') === from.replace(/#.*$/, '')) continue;
+      if (negated(item, l.text, pathText(l.href))) {
+        rejected.push({ url: l.href, why: `Not this item: "${l.text || pathText(l.href)}"` });
+        continue;
+      }
+      const where = foundOn(l.href, ctx, item);
+      if (!allowedOn(where, item, l.href)) continue;
+      const score = Math.max((textOk ? 2 : 0) + (pathOk ? 1 : 0), wrapped ? parent.score - 1 : 0);
+      add({ url: l.href, label: l.text || parent.label, score, foundOn: where, isDoc: isDocument(l.href) || hostOf(l.href) !== hostOf(from) });
     }
   }
 
@@ -288,7 +324,7 @@ export function nextDocuments(
     .filter((i) => appliesTo(i, ctx.school.phase, ctx.school.sector))
     .sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || (a.id < b.id ? -1 : 1));
   for (const item of ordered) {
-    const list = candidates(ctx, item).list.filter((c) => !crawled.has(c.url) && !c.byText && !listedGov(c, item)).slice(0, PER_ITEM);
+    const list = candidates(view, item).list.filter((c) => !crawled.has(c.url) && !c.byText && !listedGov(c, item)).slice(0, PER_ITEM + 2);
     const next = list.find((c) => !seen.has(c.url));
     if (!next) continue;
     if (verdict(view, item).outcome === 'found') continue;
