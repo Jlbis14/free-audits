@@ -337,6 +337,14 @@ export function nextDocuments(
   return out;
 }
 
+const SUBJECTS = /\b(art( and design)?|music|drama|dance|english|maths|mathematics|science|biology|chemistry|physics|history|geography|computing|computer science|french|spanish|german|languages|mfl|physical education|pe|religious (education|studies)|re|rs|pshe|citizenship|design( and)? technology|dt|engineering|food( technology)?|child development|health and social care|business|economics|psychology|sociology|media|photography|textiles)\b/gi;
+
+/** The one subject a curriculum document or page is about, or null when it names none or several. */
+export function oneSubject(label: string): string | null {
+  const found = new Set((label.match(SUBJECTS) ?? []).map((s) => s.toLowerCase()));
+  return found.size === 1 ? [...found][0] : null;
+}
+
 // ---------- Verdict ----------
 
 export interface Evidence {
@@ -443,7 +451,11 @@ function verdict(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial<Pick<Chec
 
     const phrase = isHtmlPage ? contentMatch(item, text) : doc?.matches?.[item.id] ?? null;
     if (phrase) {
-      hits.push({ c, confidence: c.score >= 2 || c.byText ? 'high' : 'medium', phrase, title, page: isHtmlPage ? page : null, doc: isHtmlPage ? null : doc });
+      const one = item.wholeSchool ? oneSubject(`${c.label} ${title} ${pathText(c.url)}`) : null;
+      hits.push({
+        c, confidence: c.score >= 2 || c.byText ? 'high' : 'medium', phrase, title, page: isHtmlPage ? page : null, doc: isHtmlPage ? null : doc,
+        ...(one ? { partial: `This covers one subject (${one}) only. Publish the curriculum for every subject.` } : {})
+      });
     } else if (where === 'gov' && item.linkHosts?.some((h) => hostOf(c.url).endsWith(h))) {
       hits.push({ c, confidence: 'high', phrase: c.label, title, page: null, doc });
     } else if (isHtmlPage ? page.thin : length < READABLE) {
