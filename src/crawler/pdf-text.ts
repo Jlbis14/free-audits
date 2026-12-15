@@ -22,7 +22,7 @@ interface CMap {
 const CHUNK = 8192;
 const MAX_OBJECTS = 4000;
 const MAX_STREAM = 4_000_000;
-const MAX_TEXT = 20000;
+const MAX_TEXT = 60000;
 
 function toBinary(bytes: Uint8Array): string {
   let s = '';
@@ -141,6 +141,49 @@ async function readCMap(o: PdfObject): Promise<CMap | null> {
   return Object.keys(map).length ? { map, width } : null;
 }
 
+// Glyph names used by /Differences encodings, beyond single letters and digits (Adobe Glyph List, common part).
+const GLYPHS: Record<string, string> = {
+  space: ' ', exclam: '!', quotedbl: '"', numbersign: '#', dollar: '$', percent: '%', ampersand: '&', quotesingle: "'", quoteright: '’', quoteleft: '‘',
+  parenleft: '(', parenright: ')', asterisk: '*', plus: '+', comma: ',', hyphen: '-', minus: '-', period: '.', slash: '/', colon: ':', semicolon: ';',
+  less: '<', equal: '=', greater: '>', question: '?', at: '@', bracketleft: '[', backslash: '\\', bracketright: ']', underscore: '_', bar: '|',
+  zero: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9',
+  endash: '–', emdash: '—', quotedblleft: '“', quotedblright: '”', bullet: '•', ellipsis: '…', sterling: '£', Euro: '€', copyright: '©',
+  fi: 'fi', fl: 'fl', ff: 'ff', ffi: 'ffi', ffl: 'ffl', nbspace: ' ', uni00A0: ' ', degree: '°', section: '§', paragraph: '¶'
+};
+
+function glyphChar(name: string): string | undefined {
+  const base = name.replace(/\..*$/, '');
+  if (/^[A-Za-z]$/.test(base)) return base;
+  if (GLYPHS[base] !== undefined) return GLYPHS[base];
+  const uni = /^uni([0-9A-Fa-f]{4,})$/.exec(base) ?? /^u([0-9A-Fa-f]{4,6})$/.exec(base);
+  if (uni) return uni[1].match(/.{4}/g)!.map((h) => String.fromCodePoint(parseInt(h, 16))).join('');
+  if (base.includes('_')) {
+    const parts = base.split('_').map(glyphChar);
+    return parts.every((x) => x !== undefined) ? parts.join('') : undefined;
+  }
+  return undefined;
+}
+
+/** A simple font with a /Differences encoding and no ToUnicode map: read its codes through the glyph names. */
+function differencesMap(font: PdfObject, byId: Map<string, PdfObject>): CMap | null {
+  let enc = /\/Encoding\s*(\d+)\s+\d+\s+R/.exec(font.dict)?.[1];
+  const dict = enc ? byId.get(enc)?.dict ?? '' : font.dict;
+  const diff = /\/Differences\s*\[([^\]]*)\]/.exec(dict)?.[1];
+  if (!diff) return null;
+  const map: Record<number, string> = {};
+  for (let c = 32; c < 256; c++) map[c] = String.fromCharCode(c);
+  let code = 0;
+  let named = 0;
+  for (const tok of diff.match(/\d+|\/[^\s/\[\]]+/g) ?? []) {
+    if (tok[0] !== '/') { code = Number(tok); continue; }
+    const ch = glyphChar(tok.slice(1));
+    if (ch !== undefined) { map[code] = ch; named++; }
+    else delete map[code];
+    code++;
+  }
+  return named ? { map, width: 1 } : null;
+}
+
 function unescape(s: string): string {
   return s.replace(/\\([nrtbf()\\]|[0-7]{1,3}|\r?\n)/g, (_, c: string) => {
     if (c === 'n') return '\n';
@@ -250,6 +293,11 @@ export async function pdfText(bytes: Uint8Array): Promise<string> {
       if (!cache.has(ref)) cache.set(ref, await readCMap(target));
       fontMaps.set(o.id, cache.get(ref) ?? null);
     }
+    for (const o of objects) {
+      if (fontMaps.has(o.id) || !/\/Type\s*\/Font\b/.test(o.dict) || /\/ToUnicode\b/.test(o.dict)) continue;
+      const cm = differencesMap(o, byId);
+      if (cm) fontMaps.set(o.id, cm);
+    }
     const byName = new Map<string, CMap>();
     for (const o of objects) {
       for (const q of o.dict.matchAll(/\/([\w+.-]+)\s+(\d+)\s+\d+\s+R/g)) {
@@ -266,22 +314,67 @@ export async function pdfText(bytes: Uint8Array): Promise<string> {
       const t = await decode(o);
       if (!t || !t.includes('BT')) continue;
       const names = perStream.get(o.id);
-      for (const block of t.match(/BT[\s\S]*?ET/g) ?? []) {
-        let line = '';
-        let cmap: CMap | null = null;
-        for (const q of block.matchAll(TEXT_OPS)) {
-          if (q[1]) cmap = names?.get(q[1]) ?? byName.get(q[1]) ?? null;
-          else if (q[2]) {
-            for (const e of q[2].matchAll(/\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]*>|-?\d+(?:\.\d+)?/g)) {
-              line += /^[(<]/.test(e[0]) ? show(e[0], cmap) : parseFloat(e[0]) < -200 ? ' ' : '';
-            }
-          } else if (q[3]) line += show(q[3], cmap) + ' ';
-          else line += '\n';
-        }
+      // Where the text is placed decides spacing: many converters place each word, or each letter, on its own,
+      // so a new position on the same baseline is a space or nothing, and only a lower baseline is a new line.
+      let line = '';
+      let size = 12;
+      let scale = 1;
+      let startX = 0;
+      let startY = 0;
+      let lastY: number | null = null;
+      let chunk = 0;
+      let cmap: CMap | null = null;
+      const flush = (): void => {
         // A line in a font we could not map comes out as control characters: leave it out rather than guess.
         const junk = (line.match(/[\u0000-\u0008\u000b-\u001f\ufffd]/g) ?? []).length;
-        if (junk <= line.length * 0.05) lines.push(line);
+        if (line.trim() && junk <= line.length * 0.05) lines.push(line);
+        line = '';
+      };
+      const moveTo = (x: number, y: number): void => {
+        const em = Math.max(size * scale, 1);
+        if (lastY === null || Math.abs(y - lastY) > em * 0.4) {
+          flush();
+        } else {
+          const expected = startX + chunk * 0.45 * em;
+          if (x - expected > em * 0.12 || x < startX) line += ' ';
+        }
+        startX = x;
+        startY = y;
+        lastY = y;
+        chunk = 0;
+      };
+      const add = (str: string): void => {
+        line += str;
+        chunk += str.length;
+      };
+      for (const block of t.match(/BT[\s\S]*?ET/g) ?? []) {
+        // Each BT starts again at the origin; keep the last position so the next block can compare.
+        for (const q of block.matchAll(TEXT_OPS)) {
+          if (q[1]) {
+            cmap = names?.get(q[1]) ?? byName.get(q[1]) ?? null;
+            size = Math.abs(parseFloat(q[0].trim().split(/\s+/)[1])) || size;
+          } else if (q[2]) {
+            for (const e of q[2].matchAll(/\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]*>|-?\d+(?:\.\d+)?/g)) {
+              if (/^[(<]/.test(e[0])) add(show(e[0], cmap));
+              else if (parseFloat(e[0]) < -200) add(' ');
+            }
+          } else if (q[3]) add(show(q[3], cmap));
+          else {
+            const n = q[0].trim().split(/\s+/);
+            const op = n[n.length - 1];
+            if (op === 'Tm') {
+              scale = Math.abs(parseFloat(n[0])) || 1;
+              moveTo(parseFloat(n[4]), parseFloat(n[5]));
+            } else if (op === 'Td' || op === 'TD') {
+              moveTo(startX + parseFloat(n[0]) * scale, startY + parseFloat(n[1]) * scale);
+            } else {
+              flush();
+              lastY = null;
+            }
+          }
+        }
       }
+      flush();
     }
     const text = lines.join('\n').replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
     // Letters, numbers, spaces and punctuation in any language. Garbage from unmapped fonts is mostly other symbols.

@@ -9134,7 +9134,7 @@ function encryptionOf(bin, objectDict) {
 var CHUNK = 8192;
 var MAX_OBJECTS = 4e3;
 var MAX_STREAM = 4e6;
-var MAX_TEXT = 2e4;
+var MAX_TEXT = 6e4;
 function toBinary(bytes) {
   let s = "";
   for (let i = 0; i < bytes.length; i += CHUNK) s += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
@@ -9243,6 +9243,103 @@ async function readCMap(o) {
   }
   return Object.keys(map).length ? { map, width } : null;
 }
+var GLYPHS = {
+  space: " ",
+  exclam: "!",
+  quotedbl: '"',
+  numbersign: "#",
+  dollar: "$",
+  percent: "%",
+  ampersand: "&",
+  quotesingle: "'",
+  quoteright: "\u2019",
+  quoteleft: "\u2018",
+  parenleft: "(",
+  parenright: ")",
+  asterisk: "*",
+  plus: "+",
+  comma: ",",
+  hyphen: "-",
+  minus: "-",
+  period: ".",
+  slash: "/",
+  colon: ":",
+  semicolon: ";",
+  less: "<",
+  equal: "=",
+  greater: ">",
+  question: "?",
+  at: "@",
+  bracketleft: "[",
+  backslash: "\\",
+  bracketright: "]",
+  underscore: "_",
+  bar: "|",
+  zero: "0",
+  one: "1",
+  two: "2",
+  three: "3",
+  four: "4",
+  five: "5",
+  six: "6",
+  seven: "7",
+  eight: "8",
+  nine: "9",
+  endash: "\u2013",
+  emdash: "\u2014",
+  quotedblleft: "\u201C",
+  quotedblright: "\u201D",
+  bullet: "\u2022",
+  ellipsis: "\u2026",
+  sterling: "\xA3",
+  Euro: "\u20AC",
+  copyright: "\xA9",
+  fi: "fi",
+  fl: "fl",
+  ff: "ff",
+  ffi: "ffi",
+  ffl: "ffl",
+  nbspace: " ",
+  uni00A0: " ",
+  degree: "\xB0",
+  section: "\xA7",
+  paragraph: "\xB6"
+};
+function glyphChar(name) {
+  const base = name.replace(/\..*$/, "");
+  if (/^[A-Za-z]$/.test(base)) return base;
+  if (GLYPHS[base] !== void 0) return GLYPHS[base];
+  const uni = /^uni([0-9A-Fa-f]{4,})$/.exec(base) ?? /^u([0-9A-Fa-f]{4,6})$/.exec(base);
+  if (uni) return uni[1].match(/.{4}/g).map((h) => String.fromCodePoint(parseInt(h, 16))).join("");
+  if (base.includes("_")) {
+    const parts = base.split("_").map(glyphChar);
+    return parts.every((x) => x !== void 0) ? parts.join("") : void 0;
+  }
+  return void 0;
+}
+function differencesMap(font, byId) {
+  let enc2 = /\/Encoding\s*(\d+)\s+\d+\s+R/.exec(font.dict)?.[1];
+  const dict = enc2 ? byId.get(enc2)?.dict ?? "" : font.dict;
+  const diff = /\/Differences\s*\[([^\]]*)\]/.exec(dict)?.[1];
+  if (!diff) return null;
+  const map = {};
+  for (let c = 32; c < 256; c++) map[c] = String.fromCharCode(c);
+  let code = 0;
+  let named = 0;
+  for (const tok of diff.match(/\d+|\/[^\s/\[\]]+/g) ?? []) {
+    if (tok[0] !== "/") {
+      code = Number(tok);
+      continue;
+    }
+    const ch = glyphChar(tok.slice(1));
+    if (ch !== void 0) {
+      map[code] = ch;
+      named++;
+    } else delete map[code];
+    code++;
+  }
+  return named ? { map, width: 1 } : null;
+}
 function unescape(s) {
   return s.replace(/\\([nrtbf()\\]|[0-7]{1,3}|\r?\n)/g, (_, c) => {
     if (c === "n") return "\n";
@@ -9344,6 +9441,11 @@ async function pdfText(bytes) {
       if (!cache2.has(ref)) cache2.set(ref, await readCMap(target));
       fontMaps.set(o.id, cache2.get(ref) ?? null);
     }
+    for (const o of objects) {
+      if (fontMaps.has(o.id) || !/\/Type\s*\/Font\b/.test(o.dict) || /\/ToUnicode\b/.test(o.dict)) continue;
+      const cm = differencesMap(o, byId);
+      if (cm) fontMaps.set(o.id, cm);
+    }
     const byName = /* @__PURE__ */ new Map();
     for (const o of objects) {
       for (const q of o.dict.matchAll(/\/([\w+.-]+)\s+(\d+)\s+\d+\s+R/g)) {
@@ -9358,21 +9460,63 @@ async function pdfText(bytes) {
       const t = await decode(o);
       if (!t || !t.includes("BT")) continue;
       const names = perStream.get(o.id);
-      for (const block of t.match(/BT[\s\S]*?ET/g) ?? []) {
-        let line = "";
-        let cmap = null;
-        for (const q of block.matchAll(TEXT_OPS)) {
-          if (q[1]) cmap = names?.get(q[1]) ?? byName.get(q[1]) ?? null;
-          else if (q[2]) {
-            for (const e of q[2].matchAll(/\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]*>|-?\d+(?:\.\d+)?/g)) {
-              line += /^[(<]/.test(e[0]) ? show(e[0], cmap) : parseFloat(e[0]) < -200 ? " " : "";
-            }
-          } else if (q[3]) line += show(q[3], cmap) + " ";
-          else line += "\n";
-        }
+      let line = "";
+      let size = 12;
+      let scale = 1;
+      let startX = 0;
+      let startY = 0;
+      let lastY = null;
+      let chunk = 0;
+      let cmap = null;
+      const flush = () => {
         const junk = (line.match(/[\u0000-\u0008\u000b-\u001f\ufffd]/g) ?? []).length;
-        if (junk <= line.length * 0.05) lines.push(line);
+        if (line.trim() && junk <= line.length * 0.05) lines.push(line);
+        line = "";
+      };
+      const moveTo = (x, y) => {
+        const em = Math.max(size * scale, 1);
+        if (lastY === null || Math.abs(y - lastY) > em * 0.4) {
+          flush();
+        } else {
+          const expected = startX + chunk * 0.45 * em;
+          if (x - expected > em * 0.12 || x < startX) line += " ";
+        }
+        startX = x;
+        startY = y;
+        lastY = y;
+        chunk = 0;
+      };
+      const add = (str) => {
+        line += str;
+        chunk += str.length;
+      };
+      for (const block of t.match(/BT[\s\S]*?ET/g) ?? []) {
+        for (const q of block.matchAll(TEXT_OPS)) {
+          if (q[1]) {
+            cmap = names?.get(q[1]) ?? byName.get(q[1]) ?? null;
+            size = Math.abs(parseFloat(q[0].trim().split(/\s+/)[1])) || size;
+          } else if (q[2]) {
+            for (const e of q[2].matchAll(/\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]*>|-?\d+(?:\.\d+)?/g)) {
+              if (/^[(<]/.test(e[0])) add(show(e[0], cmap));
+              else if (parseFloat(e[0]) < -200) add(" ");
+            }
+          } else if (q[3]) add(show(q[3], cmap));
+          else {
+            const n = q[0].trim().split(/\s+/);
+            const op = n[n.length - 1];
+            if (op === "Tm") {
+              scale = Math.abs(parseFloat(n[0])) || 1;
+              moveTo(parseFloat(n[4]), parseFloat(n[5]));
+            } else if (op === "Td" || op === "TD") {
+              moveTo(startX + parseFloat(n[0]) * scale, startY + parseFloat(n[1]) * scale);
+            } else {
+              flush();
+              lastY = null;
+            }
+          }
+        }
       }
+      flush();
     }
     const text2 = lines.join("\n").replace(/[ \t]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
     const readable = (text2.match(/[\p{L}\p{N}\p{P}\s£$€]/gu) ?? []).length / Math.max(text2.length, 1);
@@ -10889,7 +11033,7 @@ async function fetchVitals(url, key, fetcher = fetch) {
 
 // src/version.ts
 function engineVersion(env) {
-  const built = false ? "" : "2.0.0+67e627ffe5b0";
+  const built = false ? "" : "2.0.0+93397176e92f";
   return built || env?.ENGINE_VERSION || "dev";
 }
 
