@@ -7910,6 +7910,13 @@ function verdict(ctx, item) {
       broken.push({ url: c.url, status });
       continue;
     }
+    if (!page2 && doc?.kind === "html" && isDocument(c.url) && c.score >= 2) {
+      const t = doc.matches?.[item.id];
+      if (!t) {
+        undetermined.push({ url: c.url, why: "The link to the file returned a web page instead of the file" });
+        continue;
+      }
+    }
     const isHtmlPage = !!page2 && page2.isHtml;
     const text2 = isHtmlPage ? page2.mainText || page2.text : doc?.text ?? "";
     const length = isHtmlPage ? (page2.mainText || page2.text).length : doc?.textLength ?? 0;
@@ -7948,6 +7955,8 @@ function verdict(ctx, item) {
     } else if (isHtmlPage ? page2.thin : length < READABLE) {
       if (c.score >= 2) hits.push({ c, confidence: "low", phrase: "", title: title2, page: isHtmlPage ? page2 : null, doc: isHtmlPage ? null : doc });
       else undetermined.push({ url: c.url, why: "Text could not be read" });
+    } else if (c.score >= 2 && c.foundOn !== "gov") {
+      undetermined.push({ url: c.url, why: `Named "${(c.label || title2).slice(0, 60)}" but the text we read does not show it` });
     } else {
       rejected.push({ url: c.url, why: `Text does not match ${item.title}` });
     }
@@ -10880,7 +10889,7 @@ async function fetchVitals(url, key, fetcher = fetch) {
 
 // src/version.ts
 function engineVersion(env) {
-  const built = false ? "" : "2.0.0+6959ab44e58e";
+  const built = false ? "" : "2.0.0+67e627ffe5b0";
   return built || env?.ENGINE_VERSION || "dev";
 }
 
