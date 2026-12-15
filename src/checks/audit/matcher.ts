@@ -424,6 +424,14 @@ function verdict(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial<Pick<Chec
       broken.push({ url: c.url, status });
       continue;
     }
+    // A link to a PDF or Word file that answers with a web page: a download plugin, a login or a bot check.
+    if (!page && doc?.kind === 'html' && isDocument(c.url) && c.score >= 2) {
+      const t = doc.matches?.[item.id];
+      if (!t) {
+        undetermined.push({ url: c.url, why: 'The link to the file returned a web page instead of the file' });
+        continue;
+      }
+    }
     const isHtmlPage = !!page && page.isHtml;
     const text = isHtmlPage ? page.mainText || page.text : doc?.text ?? '';
     const length = isHtmlPage ? (page.mainText || page.text).length : doc?.textLength ?? 0;
@@ -462,6 +470,9 @@ function verdict(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial<Pick<Chec
       // A scanned PDF or a page built by script: the title is all we have.
       if (c.score >= 2) hits.push({ c, confidence: 'low', phrase: '', title, page: isHtmlPage ? page : null, doc: isHtmlPage ? null : doc });
       else undetermined.push({ url: c.url, why: 'Text could not be read' });
+    } else if (c.score >= 2 && c.foundOn !== 'gov') {
+      // Its link or title names the item, but the text we read does not show it. Not proof it is missing: say so.
+      undetermined.push({ url: c.url, why: `Named "${(c.label || title).slice(0, 60)}" but the text we read does not show it` });
     } else {
       rejected.push({ url: c.url, why: `Text does not match ${item.title}` });
     }

@@ -82,6 +82,8 @@ function unsureWhy(pub: ResultLike): string {
   if (/robots\.txt/i.test(first)) return "We found a likely link, but that website's robots.txt asks tools like ours not to open it, so check this one by hand.";
   if (/refused/i.test(first)) return 'We found a likely link, but the website refused to let us open it, so check this one by hand.';
   if (/could not be read/i.test(first)) return "We found a likely document but couldn't read its text (it may be a scanned PDF), so check this one by hand.";
+  if (/returned a web page/i.test(first)) return 'We found the link, but it opened a web page instead of the file, so check this one by hand.';
+  if (/^Named/i.test(first)) return "We found a link that names it, but couldn't confirm it from the text, so check this one by hand.";
   if (/limit|cap/i.test(first)) return "We found a likely link but didn't get to open it in this check, so check this one by hand.";
   return 'The website blocked most of our requests, so check this one by hand.';
 }
