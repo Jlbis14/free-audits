@@ -42,7 +42,9 @@
     ],
     "negative": [
       "^(?!.*behaviou?r).*anti-?bullying",
-      "bullying policy"
+      "bullying policy",
+      "\\bexams?\\b",
+      "\\bjcq\\b"
     ],
     "dfe": {
       "maintained": "must",
@@ -117,7 +119,11 @@
       "maintained": "must",
       "academy": "should"
     },
-    "fix": "Publish the charging and remissions policy."
+    "fix": "Publish the charging and remissions policy.",
+    "negative": [
+      "\\bexams?\\b",
+      "\\bjcq\\b"
+    ]
   },
   {
     "id": "complaints",
@@ -162,7 +168,11 @@
     "dfe": {
       "academy": "must"
     },
-    "fix": "Publish the trust's whistleblowing procedure."
+    "fix": "Publish the trust's whistleblowing procedure.",
+    "negative": [
+      "\\bexams?\\b",
+      "\\bjcq\\b"
+    ]
   },
   {
     "id": "senco",
@@ -344,7 +354,9 @@
     ],
     "negative": [
       "accessibility statement",
-      "website accessibility"
+      "website accessibility",
+      "\\bexams?\\b",
+      "\\bjcq\\b"
     ],
     "dfe": {
       "maintained": "must",
@@ -636,7 +648,11 @@
       "maintained": "must",
       "academy": "must"
     },
-    "fix": "Publish equality objectives and review them at least every four years."
+    "fix": "Publish equality objectives and review them at least every four years.",
+    "negative": [
+      "\\bexams?\\b",
+      "\\bjcq\\b"
+    ]
   },
   {
     "id": "pupil-premium",
@@ -830,7 +846,11 @@
       "academy": "should",
       "source": "kcsie"
     },
-    "fix": "Publish the current safeguarding and child protection policy and name the designated safeguarding lead."
+    "fix": "Publish the current safeguarding and child protection policy and name the designated safeguarding lead.",
+    "negative": [
+      "\\bexams?\\b",
+      "\\bjcq\\b"
+    ]
   },
   {
     "id": "privacy",
@@ -851,7 +871,11 @@
       "academy": "must",
       "source": "gdpr"
     },
-    "fix": "Publish the privacy notice for pupils, parents and staff."
+    "fix": "Publish the privacy notice for pupils, parents and staff.",
+    "negative": [
+      "\\bexams?\\b",
+      "\\bjcq\\b"
+    ]
   },
   {
     "id": "cookies",

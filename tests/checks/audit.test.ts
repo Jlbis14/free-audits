@@ -110,6 +110,30 @@ describe('currency checks', () => {
     expect(list).toContain(BEH);
     expect(list.some((u) => u.includes('ofsted.gov.uk'))).toBe(false);
   });
+  it('follows a policy list on the trust website one click further', async () => {
+    const T = 'https://riversideschoolstrust.org';
+    const pol = page(`<html><head><title>Policies</title></head><body><main><h1>Policies</h1>
+      <a href="${T}/governance/trust-policies/#whistleblowing">Whistleblowing Policy (RST)</a>
+      <a href="${T}/governance/trust-policies/#charging">Contributions and Charging Policy (RST)</a>
+      <a href="/document/whistleblowing-policy-exams-2026-27/">Whistleblowing Policy (Exams) 2026-27</a></main></body></html>`, 'https://school.example/policies');
+    const ctx = ctxOf([home, pol]);
+    const first = nextDocuments(ctx, auditItems, {}, 60);
+    // One trust page for both items, opened once; the exams copy is ruled out.
+    const trustPage = first.filter((u) => u.startsWith(T));
+    expect(trustPage).toHaveLength(1);
+    expect(trustPage[0]).toMatch(/trust-policies\/?$/);
+    expect(first.some((u) => u.includes('exams'))).toBe(false);
+    const list = readDoc(trustPage[0], 'Trust policies. Our trust policies apply to every academy in the trust. '.repeat(3), {
+      kind: 'html', contentType: 'text/html', title: 'Trust policies',
+      links: [{ href: `${T}/files/whistleblowing-policy.pdf`, text: 'Whistleblowing Policy' }, { href: `${T}/files/charging.pdf`, text: 'Contributions and Charging Policy' }]
+    });
+    const second = nextDocuments(ctx, auditItems, { [list.url]: list }, 60);
+    expect(second).toEqual(expect.arrayContaining([`${T}/files/whistleblowing-policy.pdf`, `${T}/files/charging.pdf`]));
+    const wb = readDoc(`${T}/files/whistleblowing-policy.pdf`, 'Whistleblowing policy. Staff can raise a concern about wrongdoing in confidence and are protected from detriment under the Public Interest Disclosure Act.');
+    const r = await get('audit.whistleblowing').run(ctxOf([home, pol], { documents: { [list.url]: list, [wb.url]: wb } }));
+    expect(r.status).toBe('pass');
+    expect(r.found_on).toBe('trust');
+  });
   it('opens one document per item first, and no more for an item once it is found', () => {
     const links = ['behaviour-policy', 'behaviour-policy-2019', 'whistleblowing-policy', 'whistleblowing-procedure', 'charging-policy', 'uniform-policy']
       .map((n) => `<a href="/docs/${n}.pdf">${n.replace(/-/g, ' ')}</a>`).join('');

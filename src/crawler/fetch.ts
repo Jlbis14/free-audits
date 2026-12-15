@@ -300,6 +300,11 @@ export async function fetchDocMeta(url: string, fetcher: Fetcher = fetch, opts: 
       }
       const page = parsePage(body, url, res.status, meta.finalUrl ?? url);
       meta.kind = 'html';
+      const hop = [
+        ...page.links.filter((l) => l.zone !== 'header' && l.zone !== 'nav' && l.zone !== 'footer').map((l) => ({ href: l.href, text: l.text })),
+        ...(page.iframes ?? []).map((src) => ({ href: src, text: '' }))
+      ];
+      if (hop.length) meta.links = hop.slice(0, 300);
       return finish(page.mainText || page.text, page.title ?? '');
     }
     if (/^text\/plain/.test(contentType)) {

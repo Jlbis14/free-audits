@@ -110,6 +110,8 @@ export interface DocMeta {
   /** Text read from the document, start and end only. */
   text?: string;
   blocked?: boolean;
+  /** For an HTML page: its main-area links and embedded frames, so documents one click further on can be opened next round. */
+  links?: { href: string; text: string }[];
   /** Blocked because robots.txt for its host does not allow it (or could not be read), not refused by the server. */
   robots?: boolean;
   /** pdf, docx or html; 'other' when the text could not be read. */
