@@ -1,5 +1,5 @@
 import type { Check } from '../../types';
-import { perPage } from '../helpers';
+import { twoLevel } from '../helpers';
 
 export const twitterCard: Check = {
   id: 'seo.twitter-card',
@@ -7,10 +7,11 @@ export const twitterCard: Check = {
   category: 'social',
   title: 'Twitter card tags',
   severity: 'low',
+  version: 2,
   run: (ctx) =>
-    perPage(ctx, (p) => (p.twitter['twitter:card'] ? null : 'No twitter:card'), {
-      ok: 'Every page declares a Twitter card.',
-      bad: (n, t) => `Twitter card missing on ${n} of ${t} pages.`,
-      fix: 'Add a twitter:card tag, normally summary_large_image.'
+    twoLevel(ctx, (p) => (p.twitter['twitter:card'] ? 'present' : 'absent'), {
+      what: 'a twitter:card tag',
+      fix: 'Add a twitter:card tag, normally summary_large_image.',
+      homeValue: (p) => p.twitter['twitter:card'] || null
     })
 };

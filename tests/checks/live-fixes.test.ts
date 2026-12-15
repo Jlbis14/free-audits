@@ -5,7 +5,7 @@ import { auditItems } from '../../src/checks/registry';
 import { weekdayDates } from '../../src/crawler/dates';
 import { isCrawlable, isDocument, isPlaceholderPage, normalise } from '../../src/crawler/url';
 import type { DocMeta } from '../../src/types';
-import { NOW, ctxOf, page } from '../helpers';
+import { NOW, ctxOf, page, readDoc } from '../helpers';
 
 const checks = contentChecks(auditItems);
 const get = (id: string) => checks.find((c) => c.id === id)!;
@@ -31,7 +31,7 @@ describe('real site lessons', () => {
     const policies = page('<html><body><h1>Policies</h1><a href="/wp-content/uploads/2026/09/Behaviour-Policy.pdf">Behaviour Policy</a></body></html>', 'https://school.example/key-information/policies/');
     const template = page('<html><body><h1>Template Page</h1><a href="/wp-content/uploads/2025/01/Behaviour-Policy-old.pdf">Behaviour Policy</a></body></html>', 'https://school.example/template-page/');
     const documents = {
-      'https://school.example/wp-content/uploads/2026/09/Behaviour-Policy.pdf': doc('https://school.example/wp-content/uploads/2026/09/Behaviour-Policy.pdf', { text: 'Approval Date: November 2026 Review Date: July 2027' }),
+      'https://school.example/wp-content/uploads/2026/09/Behaviour-Policy.pdf': readDoc('https://school.example/wp-content/uploads/2026/09/Behaviour-Policy.pdf', 'Behaviour policy. Rewards and sanctions. Approval Date: November 2026 Review Date: July 2027'),
       'https://school.example/wp-content/uploads/2025/01/Behaviour-Policy-old.pdf': doc('https://school.example/wp-content/uploads/2025/01/Behaviour-Policy-old.pdf', { status: 404 })
     };
     const ctx = ctxOf([home, policies, template], { documents });
@@ -56,9 +56,16 @@ describe('real site lessons', () => {
     expect((await get('audit.send').run(ctxOf([home, send]))).status).toBe('pass');
   });
 
-  it('counts a trust-hosted financial statements link', async () => {
-    const home = page('<html><body><a href="https://trust.example/governance/statutory-and-financial-information">Financial Statements</a></body></html>');
-    expect((await get('audit.finance').run(ctxOf([home]))).status).toBe('pass');
+  it('counts a trust-hosted financial statements link, once its text is confirmed, and says it is on the trust site', async () => {
+    const url = 'https://trust.example/governance/statutory-and-financial-information';
+    const home = page(`<html><body><a href="${url}">Financial Statements</a></body></html>`);
+    const documents = { [url]: readDoc(url, 'Annual report and financial statements for the year. Trustees report and balance sheet.', { kind: 'html' }) };
+    const r = await get('audit.finance').run(ctxOf([home], { documents }));
+    expect(r.status).toBe('pass');
+    expect(r.found_on).toBe('trust');
+    expect(r.summary).toContain('on the trust website');
+    // Not opened yet: not determined, never "missing".
+    expect((await get('audit.finance').run(ctxOf([home]))).outcome).toBe('not_determined');
   });
 
   it('reads term dates written without a year', () => {

@@ -21,7 +21,8 @@ describe('blocked pages', () => {
   it('leave a statutory item unchecked rather than failed', async () => {
     const r = await get('audit.behaviour').run(ctxOf([home, blockedPage('https://school.example/behaviour')]));
     expect(r.status).toBe('na');
-    expect(r.urls?.[0]?.note).toBe('Blocked');
+    expect(r.outcome).toBe('not_determined');
+    expect(r.urls?.[0]?.note).toMatch(/refused/);
   });
 
   it('stop missing items failing when most of the site was blocked', async () => {

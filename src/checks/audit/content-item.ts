@@ -1,32 +1,53 @@
-import type { AuditItem, Check, CheckContext, CheckResult } from '../../types';
-import { fail, na, pass, warn } from '../helpers';
+import type { AuditItem, Check, CheckContext, CheckResult, UrlNote } from '../../types';
+import { fail, na, warn } from '../helpers';
 import { assessFreshness } from './freshness';
 import { basisFor } from './dfe';
-import { appliesTo, findEvidence } from './matcher';
+import { appliesTo, findEvidence, type Evidence } from './matcher';
 
-const mostlyBlocked = (ctx: CheckContext): boolean => {
-  const blocked = ctx.pages.filter((p) => p.blocked).length;
-  return blocked > 0 && blocked / Math.max(ctx.pages.length, 1) > 0.2;
-};
+/** Version 2: every candidate is opened and its text must match (brief P0.4); three outcomes; no default dates (P0.5). */
+export const STATUTORY_VERSION = 2;
+
+const where = (e: Evidence): string => (e.foundOn === 'trust' ? ' on the trust website' : e.foundOn === 'la' ? ' on the local authority website' : e.foundOn === 'gov' ? ' on GOV.UK' : '');
+
+function evidenceOf(e: Evidence): Record<string, unknown> {
+  return {
+    outcome: e.outcome,
+    url: e.url || undefined,
+    title: e.title || undefined,
+    phrase: e.phrase || undefined,
+    kind: e.kind,
+    broken: e.broken.length ? e.broken : undefined,
+    rejected: e.rejected.length ? e.rejected : undefined,
+    undetermined: e.undetermined.length ? e.undetermined : undefined
+  };
+}
 
 function published(item: AuditItem, ctx: CheckContext): CheckResult {
   if (!appliesTo(item, ctx.school.phase, ctx.school.sector)) return na('Does not apply to this kind of school.');
   const e = findEvidence(ctx, item);
-  if (!e.found && mostlyBlocked(ctx)) return na(`${item.title} was not found, but the site blocked many pages, so it may exist.`);
-  if (!e.found) {
-    // A "should" in DfE guidance, or a duty that only some schools have, is worth doing but is not a legal gap.
-    if (item.dfe?.condition) return warn(`${item.title} was not found. ${item.dfe.condition}.`, item.fix);
-    if (basisFor(item, ctx.school.sector) === 'should') return warn(`${item.title} was not found. DfE guidance says schools should publish it.`, item.fix);
-    return fail(`${item.title} was not found.`, item.fix);
+  const evidence = evidenceOf(e);
+  const meta = { outcome: e.outcome, evidence, ...(e.confidence ? { confidence: e.confidence } : {}), ...(e.foundOn ? { found_on: e.foundOn } : {}) };
+  const brokenNotes: UrlNote[] = e.broken.map((b) => ({ url: b.url, note: `Broken link (status ${b.status || 'no reply'})` }));
+
+  if (e.outcome === 'found') {
+    const extra = e.broken.length ? ` ${e.broken.length === 1 ? 'One other link to it is' : `${e.broken.length} other links to it are`} broken.` : '';
+    return { status: 'pass', summary: `Found${where(e)}: "${e.title || e.linkText || e.url}".${extra}`, urls: [{ url: e.url, note: e.phrase ? `Matched "${e.phrase.slice(0, 80)}"` : undefined }, ...brokenNotes], ...meta };
   }
-  if (e.blocked) return na(`The site blocked the request, so ${item.title} could not be confirmed.`, [{ url: e.url, note: 'Blocked' }]);
-  if (e.broken !== null) return fail(`The link to ${item.title} is broken (status ${e.broken || 'no reply'}).`, `Repair the link or republish the document. ${item.fix}`, [{ url: e.url, note: `Status ${e.broken || 'no reply'}` }]);
-  const docBad = e.docUrls.map((u) => ctx.documents[u]).filter((d) => d && !d.blocked && (d.status === 0 || d.status >= 400));
-  // Fail only when no linked document opens. A dead extra copy elsewhere is reported by the broken links check.
-  if (docBad.length && docBad.length === e.docUrls.length) {
-    return fail(`A document for ${item.title} does not open.`, `Re-upload the document and update the link. ${item.fix}`, docBad.map((d) => ({ url: d.url, note: `Status ${d.status || 'no reply'}` })));
+  if (e.outcome === 'partial') {
+    return { status: 'warn', summary: `${item.title}: only partly published. ${e.partialNote ?? ''}`.trim(), fix: item.fix, urls: [{ url: e.url, note: e.phrase.slice(0, 120) }], ...meta };
   }
-  return { status: 'pass', summary: `Found at ${e.url}`, urls: [{ url: e.url }] };
+  if (e.outcome === 'not_determined') {
+    // Never reported as missing: the site or the file stopped us from looking.
+    const why = e.undetermined[0]?.why ?? 'The site blocked many pages';
+    return { status: 'na', summary: `${item.title} could not be checked. ${why}.`, urls: e.undetermined.slice(0, 5).map((u) => ({ url: u.url, note: u.why })), ...meta };
+  }
+  // Not found.
+  const lead = e.broken.length ? `${item.title} was not found: the only link to it is broken.` : `${item.title} was not found.`;
+  const fixText = e.broken.length ? `Repair the link or republish the document. ${item.fix}` : item.fix;
+  // A "should" in DfE guidance, or a duty that only some schools have, is worth doing but is not a legal gap.
+  if (item.dfe?.condition) return { ...warn(`${lead} ${item.dfe.condition}.`, fixText, brokenNotes), ...meta };
+  if (basisFor(item, ctx.school.sector) === 'should') return { ...warn(`${lead} DfE guidance says schools should publish it.`, fixText, brokenNotes), ...meta };
+  return { ...fail(lead, fixText, brokenNotes), ...meta };
 }
 
 const bulkDays = new WeakMap<object, Set<string>>();
@@ -49,24 +70,43 @@ function current(item: AuditItem, ctx: CheckContext): CheckResult {
   if (!appliesTo(item, ctx.school.phase, ctx.school.sector)) return na('Does not apply to this kind of school.');
   if (item.maxAgeMonths === null) return na('No review period applies.');
   const e = findEvidence(ctx, item);
-  if (!e.found || e.broken !== null) return na('Not found, so not assessed.');
-  if (e.blocked) return na('Blocked by the site, so not assessed.');
+  if (e.outcome === 'not_found') return na('Not found, so not assessed.');
+  if (e.outcome === 'not_determined') return na('Could not be checked, so not assessed.');
   const bulk = bulkModifiedDays(ctx);
-  const docs = e.docUrls
-    .map((u) => ctx.documents[u])
-    .filter((d) => d && d.status >= 200 && d.status < 300)
-    .map((d) => (d.lastModified && bulk.has(new Date(d.lastModified).toISOString().slice(0, 10)) ? { ...d, lastModified: null } : d));
-  const names = [e.url, e.linkText, ...e.docUrls];
+  // Only the matched page or document is dated: another candidate's date says nothing about this one.
+  const docs = e.doc && e.doc.status >= 200 && e.doc.status < 300 ? [e.doc.lastModified && bulk.has(new Date(e.doc.lastModified).toISOString().slice(0, 10)) ? { ...e.doc, lastModified: null } : e.doc] : [];
+  const names = [e.url, e.linkText, e.title];
   const f = assessFreshness({ maxAgeMonths: item.maxAgeMonths, text: e.page?.mainText ?? e.page?.text ?? '', docs, names, now: ctx.now });
-  const urls = [{ url: e.docUrls[0] ?? e.url, note: f.reason }];
-  if (f.state === 'stale') return fail(`${item.title} is out of date. ${f.reason}`, `Review and republish. ${item.fix}`, urls);
-  if (f.state === 'unknown') return warn(`${item.title} has no readable date. ${f.reason}`, 'Add the review date and the next review date to the document or the page.', urls);
-  return pass(f.reason);
+  const urls = [{ url: e.url, note: f.reason }];
+  const meta = { evidence: { date_source: f.source, date: f.date ? f.date.toISOString().slice(0, 10) : null, url: e.url }, ...(e.foundOn ? { found_on: e.foundOn } : {}) };
+  if (f.state === 'stale') return { ...fail(`${item.title} is published but out of date. ${f.reason}`, `Review and republish. ${item.fix}`, urls), ...meta };
+  if (f.state === 'unknown') return { ...warn(`${item.title} has no readable date. ${f.reason}`, 'Add the review date and the next review date to the document or the page.', urls), ...meta };
+  return { status: 'pass', summary: f.reason, urls, ...meta };
 }
+
+/** Links to policies and statutory pages that do not open, reported once, separately from whether each item was found. */
+export const brokenPolicyLinks = (items: AuditItem[]): Check => ({
+  id: 'audit.broken-policy-links',
+  module: 'audit',
+  category: 'documents',
+  title: 'Broken links to policies',
+  severity: 'medium',
+  version: 1,
+  run: (ctx) => {
+    const seen = new Map<string, UrlNote>();
+    for (const item of items) {
+      if (!appliesTo(item, ctx.school.phase, ctx.school.sector)) continue;
+      for (const b of findEvidence(ctx, item).broken) if (!seen.has(b.url)) seen.set(b.url, { url: b.url, note: `${item.title}: status ${b.status || 'no reply'}` });
+    }
+    const list = [...seen.values()].sort((a, b) => (a.url < b.url ? -1 : 1));
+    if (!list.length) return { status: 'pass', summary: 'Every link to a policy or statutory page opens.' };
+    return warn(`${list.length} link${list.length === 1 ? '' : 's'} to policies or statutory pages do${list.length === 1 ? 'es' : ''} not open.`, 'Update or remove each link listed.', list);
+  }
+});
 
 export function contentChecks(items: AuditItem[]): Check[] {
   return items.flatMap((item) => [
-    { id: `audit.${item.id}`, module: 'audit', category: 'statutory', title: item.title, severity: item.severity, run: (ctx) => published(item, ctx) } as Check,
-    { id: `audit.${item.id}.current`, module: 'audit', category: 'documents', title: `${item.title}: up to date`, severity: item.severity === 'critical' ? 'high' : item.severity, run: (ctx) => current(item, ctx) } as Check
+    { id: `audit.${item.id}`, module: 'audit', category: 'statutory', title: item.title, severity: item.severity, version: STATUTORY_VERSION, run: (ctx) => published(item, ctx) } as Check,
+    { id: `audit.${item.id}.current`, module: 'audit', category: 'documents', title: `${item.title}: up to date`, severity: item.severity === 'critical' ? 'high' : item.severity, version: STATUTORY_VERSION, run: (ctx) => current(item, ctx) } as Check
   ]);
 }

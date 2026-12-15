@@ -62,11 +62,11 @@ flowchart TB
 | Results kept | Yes, in D1 | Yes, in D1 | No |
 | Sign in | Email accounts or Cloudflare Access | Email accounts or Cloudflare Access | Up to you |
 | Accessibility scan | Yes (Browser Rendering) | No | No |
-| Page cap | 2,000 (`MAX_PAGES`) | 2,000 (`MAX_PAGES`) | 300 by default |
+| Pages read | About 20 key pages (2,000 with `DEEP_CRAWL`) | About 20 key pages (2,000 with `DEEP_CRAWL`) | About 20 key pages (more with `maxPages`) |
 
 The engine lives in `src/engine.ts`. A full run crawls in batches of 25 pages, saving each page to D1, then reads the documents that audit items point to, runs PageSpeed Insights on the home page and axe-core on up to five pages. Finally it runs every check and stores the scores. When `AI_KEY` is set, results the rules could not settle get a second look from the AI review before scoring.
 
-The crawl cap is 2,000 pages per school (`MAX_PAGES`, never above 2,000). The stateless audit runs the same steps without D1 or Browser Rendering: `quickStart` discovers, `quickCrawl` reads a few pages per call, and `quickFinish` reads documents, runs PageSpeed, checks and scores.
+Each run reads about 20 key pages in a fixed order (home, key information, policies, admissions and so on), plus up to 60 statutory documents, opened in rounds so each item gets its best candidate first. Set `DEEP_CRAWL` to `true` to read the rest of the site too, up to `MAX_PAGES` (never above 2,000). The stateless audit runs the same steps without D1 or Browser Rendering: `quickStart` discovers, `quickCrawl` reads a few pages per call, and `quickFinish` reads documents, runs PageSpeed, checks and scores.
 
 ## Folder structure
 
@@ -155,12 +155,12 @@ After changing the code, run `npm run release` to rebuild both files.
 
 ## Stateless audit
 
-`src/quick.ts` runs the same audit without a database, as three steps that a caller drives and holds the progress for: `quickStart` (robots.txt, sitemap and HTTPS), `quickCrawl` (a few pages per call) and `quickFinish` (documents, checks and scores). Use it to build your own front end that stores nothing. Up to 300 pages are read by default.
+`src/quick.ts` runs the same audit without a database, as three steps that a caller drives and holds the progress for: `quickStart` (robots.txt, sitemap and HTTPS), `quickCrawl` (a few pages per call) and `quickFinish` (documents, checks and scores). Use it to build your own front end that stores nothing. The key pages are read by default; a larger `maxPages` adds a deeper crawl.
 
 ## Documentation
 
 - [docs/overview.md](docs/overview.md): what the tool does, in plain English
-- [docs/technical.md](docs/technical.md): how the engine works, including browser identity cycling, slow mode, document reading and security
+- [docs/technical.md](docs/technical.md): how the engine works, including reachability, key pages, politeness, statutory evidence matching, dates and security
 - [docs/setup.md](docs/setup.md): every binding, variable, secret and database table, how blocked sites and caching are handled, and the AI review
 - [docs/scoring.md](docs/scoring.md): how scores are worked out
 - [docs/audit-items.md](docs/audit-items.md): the statutory items checked and how to change them

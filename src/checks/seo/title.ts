@@ -1,5 +1,5 @@
 import type { Check } from '../../types';
-import { perPage } from '../helpers';
+import { twoLevel } from '../helpers';
 
 export const title: Check = {
   id: 'seo.title',
@@ -7,19 +7,22 @@ export const title: Check = {
   category: 'metadata',
   title: 'Page titles',
   severity: 'high',
+  version: 2,
   run: (ctx) =>
-    perPage(
+    twoLevel(
       ctx,
       (p) => {
-        if (!p.title) return 'No title';
-        if (p.title.length < 20) return `Too short (${p.title.length} characters)`;
-        if (p.title.length > 65) return `Too long (${p.title.length} characters)`;
-        return null;
+        const t = p.title?.trim();
+        if (!t) return 'absent';
+        if (t.length < 20) return { state: 'poor', note: `too short (${t.length} characters)` };
+        if (t.length > 65) return { state: 'poor', note: `too long (${t.length} characters)` };
+        return 'present';
       },
       {
-        ok: 'Every page has a title of a sensible length.',
-        bad: (n, t) => `Title missing or badly sized on ${n} of ${t} pages.`,
-        fix: 'Give each page a unique title of 20 to 65 characters that starts with what the page is about.'
+        what: 'a page title',
+        fix: 'Give each page a unique title of 20 to 65 characters that starts with what the page is about.',
+        poorFix: 'Rewrite the title at 20 to 65 characters.',
+        homeValue: (p) => p.title?.trim() || null
       }
     )
 };

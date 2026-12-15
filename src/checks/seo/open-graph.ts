@@ -1,23 +1,22 @@
-import type { Check } from '../../types';
-import { perPage } from '../helpers';
+import type { Check, PageData } from '../../types';
+import { twoLevel } from '../helpers';
 
-export const openGraph: Check = {
-  id: 'seo.open-graph',
+// Brief P0.1: Open Graph is three separate tags. og:image is what makes a sharing preview, so it is reported on its own.
+const og = (key: 'og:title' | 'og:description' | 'og:image', title: string, what: string, fix: string, severity: Check['severity']): Check => ({
+  id: `seo.${key.replace(':', '-')}`,
   module: 'seo',
   category: 'social',
-  title: 'Open Graph tags',
-  severity: 'low',
+  title,
+  severity,
+  version: 2,
   run: (ctx) =>
-    perPage(
-      ctx,
-      (p) => {
-        const missing = ['og:title', 'og:description', 'og:image'].filter((k) => !p.og[k]);
-        return missing.length ? `Missing ${missing.join(', ')}` : null;
-      },
-      {
-        ok: 'Open Graph title, description and image are present on every page.',
-        bad: (n, t) => `Open Graph tags incomplete on ${n} of ${t} pages.`,
-        fix: 'Add og:title, og:description and og:image so links look right when shared on social media.'
-      }
-    )
-};
+    twoLevel(ctx, (p: PageData) => (p.og[key] ? 'present' : 'absent'), {
+      what,
+      fix,
+      homeValue: (p) => p.og[key] || null
+    })
+});
+
+export const ogImage = og('og:image', 'Sharing preview image (og:image)', 'a sharing preview image (og:image)', 'Add an og:image tag (1200 by 630 pixels) so links show a picture when shared on social media and messaging apps.', 'medium');
+export const ogTitle = og('og:title', 'Sharing title (og:title)', 'an og:title tag', 'Add an og:title tag so shared links show the right page title.', 'low');
+export const ogDescription = og('og:description', 'Sharing description (og:description)', 'an og:description tag', 'Add an og:description tag so shared links show a short summary.', 'low');

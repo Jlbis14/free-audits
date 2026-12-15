@@ -1,6 +1,7 @@
 // A small stand-in for Cloudflare D1, backed by Node's built-in SQLite, so request handlers can be tested end to end.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 // Loaded at run time: the test bundler does not know this newer built-in module.
@@ -29,7 +30,8 @@ class Stmt {
 export function testDb(): D1Database {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys = ON;');
-  db.exec(readFileSync(join(__dirname, '..', 'migrations', '0001_init.sql'), 'utf8'));
+  const dir = join(__dirname, '..', 'migrations');
+  for (const f of readdirSync(dir).filter((n) => n.endsWith('.sql')).sort()) db.exec(readFileSync(join(dir, f), 'utf8'));
   return {
     prepare: (sql: string) => new Stmt(db, sql),
     batch: async (stmts: Stmt[]) => Promise.all(stmts.map((s) => s.run())),

@@ -7,6 +7,8 @@ export const accessibility: Check = {
   category: 'accessibility',
   title: 'Accessibility scan',
   severity: 'high',
+  // Optional: runs only where a browser is available, so it never counts towards the score (brief P0.7).
+  scored: false,
   run: (ctx) => {
     if (!ctx.axe) return na('The accessibility scan was not run.');
     const serious = ctx.axe.flatMap((r) => r.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious').map((v) => ({ url: r.url, note: `${v.help} (${v.nodes} elements)` })));

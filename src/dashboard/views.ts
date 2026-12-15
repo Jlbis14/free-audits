@@ -1,3 +1,4 @@
+import { reachMessage } from '../crawler/reach';
 import scoring from '../../config/scoring.json';
 import type { ResultRow, RunRow, SchoolRow } from '../db/queries';
 import { band } from '../scoring/score';
@@ -63,6 +64,7 @@ const delta = (now: number | null, before: number | null): Raw => {
 };
 
 const PHASES: Record<string, [string, number]> = {
+  reach: ['Checking the site can be reached', 1],
   discover: ['Reading the sitemap', 3], crawl: ['Crawling pages', 6], documents: ['Reading documents', 70],
   vitals: ['Measuring speed', 90], accessibility: ['Checking accessibility', 93], evaluate: ['Scoring', 97]
 };
@@ -146,6 +148,10 @@ function progress(run: RunRow, tick: boolean, recent: { url: string; status: num
   } catch {
     // Show the first stage.
   }
+  if (st.phase === 'reach' && (st as { reach?: { tries?: number } }).reach?.tries) {
+    const tries = (st as { reach: { tries: number } }).reach.tries;
+    return html`<div class="panel progress"><div class="phase">The site did not answer (attempt ${tries} of 3)</div><div class="note">Trying again in a few minutes, so a short outage is not recorded as a dead site.</div></div>`;
+  }
   const { label, pct } = runProgress(st.phase ?? null, run.pages_crawled, st.docQueue?.length ?? null, st.docTotal ?? null, st.queue?.length ?? null);
   const docs = st.phase === 'documents' ? Object.keys(st.documents ?? {}).slice(-8).reverse() : [];
   const lines = docs.length ? docs.map((u) => ({ url: u, status: 200 })) : st.phase === 'crawl' ? recent : [];
@@ -218,11 +224,13 @@ export function schoolView(p: SchoolPage): string {
     (r) => html`<a class="${run && r.id === run.id ? 'on' : ''}" href="${base}?run=${r.id}">${ring(r.overall_score)}${r.finished_at?.slice(0, 10)}</a>`
   );
 
-  const done = !!run && run.status === 'done';
+  const unreachable = !!run && run.status === 'done' && !!run.reach_status && run.reach_status !== 'ok';
+  const done = !!run && run.status === 'done' && !unreachable;
+  const version = run?.engine_version ? ` / engine ${run.engine_version.slice(0, 7)}` : '';
   const body = html`<div class="crumb"><a href="/">Schools</a></div>
-    <div class="row spread"><div><h1>${school.name}</h1><div class="sub"><a href="${school.url}">${school.url.replace(/^https?:\/\//, '')}</a>${done ? ` / ${run.pages_crawled} pages` : ''}${p.access?.blocked ? ` / ${p.access.blocked} blocked` : ''}${done && run.finished_at ? ` / ${run.finished_at.slice(0, 10)}` : ''}</div></div>
+    <div class="row spread"><div><h1>${school.name}</h1><div class="sub"><a href="${school.url}">${school.url.replace(/^https?:\/\//, '')}</a>${done ? ` / ${run.pages_crawled} pages` : ''}${p.access?.blocked ? ` / ${p.access.blocked} blocked` : ''}${done && run.finished_at ? ` / ${run.finished_at.slice(0, 10)}` : ''}${done ? version : ''}</div></div>
       <div class="row">${done ? html`<a class="btn ghost" href="/runs/${run.id}/export.csv">CSV</a>` : raw('')}${run && (run.status === 'queued' || run.status === 'running') ? raw('') : html`<form method="post" action="${base}/run"><button type="submit">Run audit</button></form>`}</div></div>
-    <div style="margin-top:24px">${!run ? raw('<div class="empty">Not run yet</div>') : done ? raw('') : progress(run, p.tick, p.recent ?? [])}</div>
+    <div style="margin-top:24px">${!run ? raw('<div class="empty">Not run yet</div>') : unreachable ? reachPanel(run) : done ? raw('') : progress(run, p.tick, p.recent ?? [])}</div>
     ${done
       ? html`<div class="panel hero">${ring(run.overall_score, 'big')}<div class="cats">${cats}</div></div>
       <div class="row spread" style="margin:34px 0 12px"><div class="pills">
@@ -236,6 +244,18 @@ export function schoolView(p: SchoolPage): string {
       : raw('')}`;
   const active = !!run && (run.status === 'queued' || run.status === 'running');
   return layout(school.name, body, active && run ? (p.tick ? `1;url=/runs/${run.id}/tick?back=${encodeURIComponent(base)}` : '6') : null);
+}
+
+/** A site that could not be audited: the reason, and the evidence for it. No score. */
+function reachPanel(run: RunRow): Raw {
+  let attempts: { at: string; via: string; status: number; finalUrl: string; error?: string; robotsStatus?: number; robotsError?: string; outcome: string }[] = [];
+  try {
+    attempts = JSON.parse(run.reach_evidence || '{}').attempts ?? [];
+  } catch {
+    attempts = [];
+  }
+  return html`<div class="panel failed"><div class="phase">Not audited: ${run.reach_status ?? ''}</div><div class="muted">${reachMessage(run.reach_status ?? '')}</div>
+    ${attempts.length ? html`<ul class="feed">${attempts.map((a) => html`<li>${a.at.slice(0, 16).replace('T', ' ')} / ${a.via} / status ${a.status || 'none'}${a.robotsStatus !== undefined ? ` / robots.txt ${a.robotsStatus || 'none'}` : ''}${a.error ? ` / ${a.error}` : ''}${a.robotsError ? ` / robots.txt: ${a.robotsError}` : ''}${a.finalUrl ? ` / ${a.finalUrl}` : ''}</li>`)}</ul>` : raw('')}</div>`;
 }
 
 export function checkView(school: School, run: RunRow, r: ResultRow): string {
@@ -253,7 +273,7 @@ export function checkView(school: School, run: RunRow, r: ResultRow): string {
     <h1 style="margin-top:12px">${headline(r.check_id, r.status, r.title)}</h1>
     ${p ? plain : html`<div class="panel" style="margin-top:22px">${technical}</div>`}
     ${urls.length ? html`<h2>Where</h2><div class="addr">${urls.map((u) => html`<div><a href="${u.url}" data-view="${viewUrl(run.id, u.url)}">${u.url}</a>${u.note ? html`<div class="muted" style="font-size:13px">${u.note}</div>` : raw('')}</div>`)}</div>` : raw('')}
-    ${p ? html`<details class="tech"><summary>Technical detail</summary><div class="panel">${technical}<div class="muted" style="margin-top:10px">${r.title} / ${labels[r.category]?.label ?? r.category} / ${r.severity}</div></div></details>` : raw('')}`;
+    ${p ? html`<details class="tech"><summary>Technical detail</summary><div class="panel">${technical}<div class="muted" style="margin-top:10px">${r.title} / ${labels[r.category]?.label ?? r.category} / ${r.severity} / check version ${r.check_version ?? 1}${r.outcome ? ` / ${r.outcome}` : ''}${r.confidence ? ` / ${r.confidence} confidence` : ''}${r.found_on ? ` / found on ${r.found_on}` : ''}${r.rate_all_pages !== null && r.rate_all_pages !== undefined ? ` / home page ${r.home_value === 'false' || r.home_value === null ? 'no' : 'yes'}, ${r.pages_present} of ${r.pages_checked} key pages` : ''}${r.scored === 0 ? ' / not scored' : ''}</div></div></details>` : raw('')}`;
   return layout(r.title, body);
 }
 

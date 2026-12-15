@@ -54,6 +54,8 @@ export interface DfeRow {
   fix: string;
   /** For example "Only if you employ 250 or more people". */
   condition?: string;
+  /** For 'unsure': why we could not tell, in plain English. */
+  why?: string;
   /** Found, but out of date or with no readable date. */
   current?: 'current' | 'stale' | 'unknown';
   source: { label: string; url: string };
@@ -70,6 +72,17 @@ interface ResultLike extends CheckResult {
   checkId: string;
 }
 
+/** Why a row is 'unsure', from the first thing that stopped us. Never says "blocked" unless the site or robots.txt did. */
+function unsureWhy(pub: ResultLike): string {
+  if (pub.outcome === 'partial') return 'We found it, but it looks incomplete, so check this one by hand.';
+  const first = ((pub.evidence as { undetermined?: { why: string }[] } | undefined)?.undetermined ?? [])[0]?.why ?? '';
+  if (/robots\.txt/i.test(first)) return "We found a likely link, but that website's robots.txt asks tools like ours not to open it, so check this one by hand.";
+  if (/refused/i.test(first)) return 'We found a likely link, but the website refused to let us open it, so check this one by hand.';
+  if (/could not be read/i.test(first)) return "We found a likely document but couldn't read its text (it may be a scanned PDF), so check this one by hand.";
+  if (/limit|cap/i.test(first)) return "We found a likely link but didn't get to open it in this check, so check this one by hand.";
+  return 'The website blocked most of our requests, so check this one by hand.';
+}
+
 /** One row per DfE item that applies to the school, from the results of a run. */
 export function dfeChecklist(results: ResultLike[], items: AuditItem[], school: { phase: Phase; sector?: Sector }): DfeChecklist {
   const sector = school.sector ?? 'all';
@@ -79,13 +92,16 @@ export function dfeChecklist(results: ResultLike[], items: AuditItem[], school: 
     const basis = basisFor(item, sector);
     if (!basis || !appliesTo(item, school.phase, sector)) continue;
     const pub = byId.get(`audit.${item.id}`);
-    if (!pub || pub.status === 'na' && !/blocked/i.test(pub.summary)) continue;
+    const undetermined = pub?.outcome === 'not_determined' || (pub?.status === 'na' && /blocked|could not be checked/i.test(pub.summary));
+    if (!pub || (pub.status === 'na' && !undetermined)) continue;
     const cur = byId.get(`audit.${item.id}.current`);
     const urls: UrlNote[] = pub.urls ?? [];
     let state: DfeState = 'missing';
-    if (pub.status === 'pass' || (pub.status === 'warn' && urls.length) || (item.id === 'contact-details' && pub.status !== 'fail')) state = 'found';
+    if (pub.outcome === 'partial') state = 'unsure';
+    else if (pub.status === 'pass' || (pub.status === 'warn' && urls.length && pub.outcome !== 'not_found') || (item.id === 'contact-details' && pub.status !== 'fail')) state = 'found';
     else if (pub.status === 'na') state = 'unsure';
     else if (pub.status === 'fail' && urls.length) state = 'broken';
+    const why = state === 'unsure' ? unsureWhy(pub) : undefined;
     const current = state !== 'found' || !cur || cur.status === 'na' ? undefined : cur.status === 'pass' ? 'current' : cur.status === 'fail' ? 'stale' : 'unknown';
     rows.push({
       id: item.id,
@@ -96,6 +112,7 @@ export function dfeChecklist(results: ResultLike[], items: AuditItem[], school: 
       summary: state === 'found' && cur && cur.status !== 'na' && cur.status !== 'pass' ? cur.summary : pub.summary,
       fix: item.fix,
       ...(item.dfe?.condition ? { condition: item.dfe.condition } : {}),
+      ...(why ? { why } : {}),
       ...(current ? { current } : {}),
       source: sourceFor(item, sector)
     });
