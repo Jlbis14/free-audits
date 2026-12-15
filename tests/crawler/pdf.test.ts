@@ -30,3 +30,42 @@ describe('PDF text', () => {
     expect(hex(rc4(new TextEncoder().encode('Key'), new TextEncoder().encode('Plaintext')))).toBe('bbf316e8d940af0ad3');
   });
 });
+
+/** A one-page PDF with an uncompressed content stream and one font, enough for the reader. */
+function tinyPdf(content: string, font: string): Uint8Array {
+  const objs = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+    font
+  ];
+  return new TextEncoder().encode('%PDF-1.4\n' + objs.map((o, i) => `${i + 1} 0 obj\n${o}\nendobj\n`).join('') + 'trailer << /Root 1 0 R >>\n%%EOF');
+}
+
+describe('PDF layout and encodings', () => {
+  const body = 'This policy explains how we keep pupils with allergies safe in school every day.';
+  it('joins letters placed one at a time, and spaces words placed one at a time', async () => {
+    let x = 72;
+    let ops = '';
+    for (const word of ['Allergy', 'safety', 'policy']) {
+      for (const ch of word) {
+        ops += `BT /F1 12 Tf 1 0 0 1 ${x.toFixed(2)} 700 Tm (${ch}) Tj ET\n`;
+        x += 6.5;
+      }
+      x += 4;
+    }
+    ops += `BT /F1 12 Tf 72 680 Td (${body}) Tj ET\n`;
+    const t = await pdfText(tinyPdf(ops, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'));
+    expect(t).toMatch(/^Allergy safety policy\n/);
+  });
+  it('reads fonts whose codes are named in a /Differences encoding', async () => {
+    const names = ' Aacefghilnoprsty.'.split('');
+    const glyph = (c: string): string => (c === ' ' ? 'space' : c === '.' ? 'period' : c);
+    const code = (c: string): string => '\\' + (names.indexOf(c) + 1).toString(8).padStart(3, '0');
+    const text = 'Allergy safety policy. ' + 'Allergy safety policy. '.repeat(3);
+    const ops = `BT /F1 12 Tf 72 700 Td (${[...text].map(code).join('')}) Tj ET`;
+    const font = `<< /Type /Font /Subtype /TrueType /BaseFont /ABCDEF+Calibri /Encoding << /Type /Encoding /Differences [1 ${names.map((c) => '/' + glyph(c)).join(' ')}] >> >>`;
+    expect(await pdfText(tinyPdf(ops, font))).toMatch(/^Allergy safety policy\./);
+  });
+});
