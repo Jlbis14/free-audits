@@ -32,8 +32,8 @@ describe('follow-up pages: items one click below a key page', () => {
     expect(picks.some((u) => u.includes('/news/'))).toBe(false);
   });
 
-  it('puts links that name an item before plain hub links', () => {
-    expect(picks.indexOf(`${S}/curriculum/religious-education`)).toBeLessThan(picks.indexOf(`${S}/about/document-library`));
+  it('puts a document library before links that name one item (round 10 hand check)', () => {
+    expect(picks.indexOf(`${S}/about/document-library`)).toBeLessThan(picks.indexOf(`${S}/curriculum/religious-education`));
   });
 
   it('keeps follow-up pages out of page-level measures', () => {
@@ -522,5 +522,15 @@ describe('round 9 hand check patterns', () => {
     expect(pickKeyPages(h, [], S, 'secondary').find((p) => p.slot === 'term-dates')?.url).toBe(`${S}/calendar`);
     const cal = withSlot(page(html('Calendar', '<p>Term dates</p><p>Holiday School Closes School Opens Summer Tuesday 1st September 2026 Autumn mid-term Friday 23rd October 2026 Monday 2nd November 2026</p>'), `${S}/calendar`), 'term-dates');
     expect((await run('audit.term-dates', site([home([]), cal]))).outcome).toBe('found');
+  });
+});
+
+describe('round 10 hand check patterns', () => {
+  it('reads policy list pages before single subject pages', () => {
+    const subj = Array.from({ length: 30 }, (_, i) => `<a href="/curriculum/subject-${i}">Religious education ${i}</a>`).join(' ');
+    const pol = withSlot(page(html('Policies and documents', `${subj} <a href="/key-information/policies-and-documents/item/22/trust-policies">Trust Policies</a> <a href="/key-information/policies-and-documents/item/21/school-policies-and-documents">School Policies and Documents</a>`), `${S}/key-information/policies-and-documents`), 'policies');
+    const picks = schoolFollowUps([home([]), pol], auditItems, { phase: 'secondary', sector: 'academy' }, S, 5);
+    expect(picks).toContain(`${S}/key-information/policies-and-documents/item/22/trust-policies`);
+    expect(picks).toContain(`${S}/key-information/policies-and-documents/item/21/school-policies-and-documents`);
   });
 });
