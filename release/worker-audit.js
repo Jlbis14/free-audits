@@ -6383,7 +6383,7 @@ var audit_items_default = [
     ],
     negative: [
       "^(?!.*behaviou?r).*anti-?bullying",
-      "bullying policy",
+      "^(?!.*behaviou?r).*bullying policy",
       "\\bexams?\\b",
       "\\bjcq\\b"
     ],
@@ -6432,7 +6432,8 @@ var audit_items_default = [
     keywords: [
       "provider access( policy| statement)?",
       "baker clause",
-      "access for (education and training|technical education|apprenticeship) providers"
+      "access for (education( and)? training|technical education|apprenticeship) providers?",
+      "training providers? (access|policy)"
     ],
     content: [
       "provider access|baker clause|(education|training|apprenticeship) providers?|technical education"
@@ -6541,7 +6542,12 @@ var audit_items_default = [
       maintained: "must",
       academy: "must"
     },
-    fix: "Publish the name and contact details of the SENCO, usually in the SEN information report and on the contact page."
+    fix: "Publish the name and contact details of the SENCO, usually in the SEN information report and on the contact page.",
+    followKeywords: [
+      "our staff",
+      "staff list",
+      "meet (the|our) (team|staff)"
+    ]
   },
   {
     id: "curriculum",
@@ -6549,7 +6555,11 @@ var audit_items_default = [
     severity: "high",
     maxAgeMonths: 12,
     keywords: [
-      "curriculum"
+      "curriculum",
+      "areas of learning",
+      "learning areas",
+      "(our )?subjects",
+      "faculties"
     ],
     content: [
       "curriculum",
@@ -6589,7 +6599,14 @@ var audit_items_default = [
       maintained: "must",
       academy: "should"
     },
-    fix: "List the phonics and reading schemes you use in key stage 1, for example on the English or reading page."
+    fix: "List the phonics and reading schemes you use in key stage 1, for example on the English or reading page.",
+    followKeywords: [
+      "english",
+      "(early )?reading",
+      "literacy",
+      "read,? write,? inc",
+      "rwi"
+    ]
   },
   {
     id: "ks4-courses",
@@ -6600,10 +6617,10 @@ var audit_items_default = [
       "secondary"
     ],
     keywords: [
-      "key stage 4 (curriculum|options|courses)",
-      "ks4 (curriculum|options|courses)",
+      "key stage 4 (curriculum|options|courses|information)",
+      "ks4 (curriculum|options|courses|information)",
       "gcse (options|courses|subjects)",
-      "options (booklet|evening|process|information)",
+      "options (booklet|process|information)",
       "year 9 options",
       "^(ks4 |gcse |year 9 )?options$"
     ],
@@ -6614,7 +6631,17 @@ var audit_items_default = [
       maintained: "must",
       academy: "should"
     },
-    fix: "List the key stage 4 courses you offer, including GCSEs."
+    fix: "List the key stage 4 courses you offer, including GCSEs.",
+    textKeywords: [
+      "(our|the) gcse (offer|courses|subjects|options|curriculum)",
+      "key stage 4 curriculum"
+    ],
+    negative: [
+      "term dates",
+      "calendar",
+      "key dates",
+      "diary"
+    ]
   },
   {
     id: "re-withdrawal",
@@ -6624,7 +6651,8 @@ var audit_items_default = [
     keywords: [
       "re withdrawal",
       "withdrawal from (re|religious education)",
-      "religious education"
+      "religious education",
+      "\\b(re|r\\.e\\.?) policy"
     ],
     textKeywords: [
       "right to withdraw",
@@ -6653,7 +6681,9 @@ var audit_items_default = [
       "music development plan",
       "music (development )?plan summary",
       "music development (plan|summary)",
-      "music (action|hub) plan"
+      "music (action|hub) plan",
+      "music development doc(ument)?",
+      "music plan"
     ],
     textKeywords: [
       "music development plan"
@@ -6685,14 +6715,17 @@ var audit_items_default = [
     ],
     content: [
       "relationships",
-      "sex education|health education|rshe|pshe|puberty"
+      "sex education|health education|rshe|\\brse\\b|relationships education|puberty"
     ],
     dfe: {
       maintained: "must",
       academy: "must",
       source: "rse"
     },
-    fix: "Publish the relationships and sex education policy."
+    fix: "Publish the relationships and sex education policy.",
+    negative: [
+      "\\b(rse|rshe|pshe|education\\)?) consultation\\b"
+    ]
   },
   {
     id: "accessibility-plan",
@@ -6702,17 +6735,19 @@ var audit_items_default = [
     keywords: [
       "access(ibility)? (plan|policy|strategy)",
       "school access plan",
-      "single equalit(y|ies).{0,40}access(ibility)?"
+      "single equalit(y|ies).{0,40}access(ibility)?",
+      "accessibility (statement|policy) (and|&) plan"
     ],
     content: [
       "access(ibility|ible)?",
       "disab|physical environment|curriculum|plan"
     ],
     negative: [
-      "accessibility statement",
+      "^(?!.*plan).*accessibility statement",
       "website accessibility",
       "\\bexams?\\b",
-      "\\bjcq\\b"
+      "\\bjcq\\b",
+      "provider access"
     ],
     dfe: {
       maintained: "must",
@@ -6732,7 +6767,8 @@ var audit_items_default = [
       "mission",
       "(our )?vision",
       "(our )?core values",
-      "values and vision"
+      "values and vision",
+      "(school|our) values"
     ],
     content: [
       "values|ethos|vision|mission|aims"
@@ -6741,7 +6777,10 @@ var audit_items_default = [
       maintained: "should",
       academy: "should"
     },
-    fix: "Publish a page on the school values and ethos."
+    fix: "Publish a page on the school values and ethos.",
+    negative: [
+      "consultation"
+    ]
   },
   {
     id: "high-earners",
@@ -6750,9 +6789,10 @@ var audit_items_default = [
     maxAgeMonths: 12,
     keywords: [
       "high(er)?[- ](paid|earners)",
-      "executive pay",
+      "exec(utive)? pay",
       "(staff|employees) (paid|earning) (over|more than)",
-      "salaries (over|above)"
+      "salaries (over|above)",
+      "executive (salar(y|ies)|remuneration)"
     ],
     textKeywords: [
       "\xA3 ?100,?000",
@@ -6781,7 +6821,8 @@ var audit_items_default = [
     ],
     keywords: [
       "financial benchmarking",
-      "benchmarking (service|tool|website)"
+      "benchmarking (service|tool|website)",
+      "(schools? )?(financial )?bench ?marking"
     ],
     allowOn: [
       "gov"
@@ -6805,12 +6846,12 @@ var audit_items_default = [
     ],
     keywords: [
       "annual reports?( (and|&) (accounts|financial statements))?",
-      "(audited|financial) (accounts|statements)",
+      "(audited|financial) (accounts|statements?)",
       "report (and|&) accounts"
     ],
     content: [
       "annual report|financial statements|accounts",
-      "trustees?|statement of financial activities|balance sheet|auditor|governance statement|income|expenditure"
+      "trustees?|statement of financial activities|balance sheet|auditor|governance statement|income|expenditure|audited|directors['\u2019]? report|year ending"
     ],
     negative: [
       "bulletin",
@@ -6849,7 +6890,7 @@ var audit_items_default = [
     ],
     negative: [
       "^governance (news|vacanc)",
-      "governor vacanc"
+      "(governors?|trustees?) vacanc"
     ],
     dfe: {
       maintained: "must",
@@ -6887,7 +6928,11 @@ var audit_items_default = [
     keywords: [
       "(register|declarations?) of (business |pecuniary )?interests?",
       "(business|pecuniary) interests",
-      "business of interests?"
+      "business of interests?",
+      "governors?['\u2019]? (business |pecuniary )?interests?",
+      "governor declarations?",
+      "(business|financial|pecuniary) (and|&) (business|financial|pecuniary) interests?",
+      "pec\\w{3,5}ary interests"
     ],
     content: [
       "interest",
@@ -6900,7 +6945,10 @@ var audit_items_default = [
     fix: "Publish the business and financial interests of governors or trustees, including roles at other schools.",
     textKeywords: [
       "declarations? of (business |pecuniary )?interests?",
-      "(business|pecuniary) interests? (declared|register)"
+      "(business|pecuniary) interests? (declared|register)",
+      "interests? declared",
+      "(business|pecuniary)( and| or)?( other)? interests of",
+      "business (or|and) (pecuniary|other) interests"
     ],
     negative: [
       "related part(y|ies)"
@@ -6971,13 +7019,17 @@ var audit_items_default = [
     ],
     content: [
       "sports? premium|pe (and|&) sports?|primary pe",
-      "spend|allocation|\xA3|impact|swimming|funding"
+      "spend|allocation|\xA3|impact|swimming|funding|grants?"
     ],
     dfe: {
       maintained: "must",
       academy: "must"
     },
-    fix: "Publish how the PE and sport premium is spent and the impact it has had."
+    fix: "Publish how the PE and sport premium is spent and the impact it has had.",
+    followKeywords: [
+      "sports? funding",
+      "pe funding"
+    ]
   },
   {
     id: "swimming",
@@ -7058,7 +7110,8 @@ var audit_items_default = [
     maxAgeMonths: null,
     keywords: [
       "remote (education|learning)",
-      "online learning (offer|provision)"
+      "online learning (offer|provision)",
+      "online learning"
     ],
     content: [
       "remote (education|learning)|online learning|home learning"
@@ -7071,6 +7124,11 @@ var audit_items_default = [
     textKeywords: [
       "remote (education|learning) (offer|provision|plan|policy|information)",
       "provid\\w* remote (education|learning)"
+    ],
+    followKeywords: [
+      "home learning",
+      "learning at home",
+      "supporting (your child|learning) at home"
     ]
   },
   {
@@ -7079,27 +7137,36 @@ var audit_items_default = [
     severity: "medium",
     maxAgeMonths: null,
     keywords: [
-      "(the |our )?school day",
+      "(the |our )?(school|academy) day",
       "opening (hours|times)",
       "school (hours|times)",
       "(timings|length) of the (school )?day",
       "opening and closing times",
-      "(start|finish|arrival|collection) times"
+      "(start|finish|arrival|collection) times",
+      "school timetable",
+      "shape of the (school )?day"
     ],
     textKeywords: [
       "\\d{2}(\\.\\d+)? hours (per|a|each) week",
       "hours (per|a|each) week",
       "school day (starts|begins|finishes|ends)",
-      "(gates?|doors?) (open|close)s? at"
+      "(gates?|doors?) (open|close)s? at",
+      "hours (open|in school) (per|a|each) week"
     ],
     content: [
-      "\\d{1,2}[:.]\\d{2}|\\d{1,2} ?(am|pm)|hours"
+      "(\\d{1,2}[:.]\\d{2}|\\d{1,2} ?(am|pm))\\s*(am|pm)?\\s*(-|\u2013|\u2014|to|until|and)\\s*(\\d{1,2}[:.]\\d{2}|\\d{1,2} ?(am|pm))|\\d{2}(\\.\\d+)? hours|(starts?|begins?|opens?|finish(es)?|ends?|close[sd]?) (at )?\\d{1,2}[:.]\\d{2}|hours (open |in school )?(per|a|each) week:? ?\\d{2}"
     ],
     dfe: {
       maintained: "should",
       academy: "should"
     },
-    fix: "Publish the start and end times of the school day and the total hours per week, including breaks."
+    fix: "Publish the start and end times of the school day and the total hours per week, including breaks.",
+    followKeywords: [
+      "shape of the day",
+      "(school|daily) timings",
+      "school hours",
+      "timings of the day"
+    ]
   },
   {
     id: "uniform",
@@ -7130,7 +7197,8 @@ var audit_items_default = [
       "send (report|policy|local offer)",
       "send (&|and) inclusion",
       "special educational needs",
-      "local offer"
+      "local offer",
+      "sen(d)? information( report)?"
     ],
     content: [
       "special educational needs|\\bsend\\b|\\bsen\\b",
@@ -7156,7 +7224,9 @@ var audit_items_default = [
       "gcse results",
       "key stage [0-9]",
       "ks[245] (results|data)",
-      "school performance"
+      "school performance",
+      "(full|our|latest|20\\d\\d(-\\d\\d)?) (exam |gcse |a[- ]level |ks[245] |key stage [245] )?results",
+      "performance measures"
     ],
     content: [
       "results|progress 8|attainment 8|key stage|ks2|ks4|gcse|scaled score|expected standard|performance"
@@ -7175,7 +7245,11 @@ var audit_items_default = [
     fix: "Link to your page on the DfE Find and compare schools service and publish your headline results.",
     followKeywords: [
       "(student|pupil) outcomes",
-      "results"
+      "results",
+      "exams?",
+      "assessment (and|&) performance",
+      "performance (and|&) (results|assessment|data)",
+      "achievement"
     ]
   },
   {
@@ -7196,7 +7270,13 @@ var audit_items_default = [
       academy: "must",
       source: "allergy"
     },
-    fix: "Publish your allergy safety policy. The Children's Wellbeing and Schools Act 2026 requires every school to have one and publish it."
+    fix: "Publish your allergy safety policy. The Children's Wellbeing and Schools Act 2026 requires every school to have one and publish it.",
+    negative: [
+      "allerg(y|ies) information",
+      "medical (and|&) allerg",
+      "dietary requirements",
+      "allerg(y|ies) (and|&) (dietary|intoleran)"
+    ]
   },
   {
     id: "attendance",
@@ -7290,6 +7370,7 @@ var audit_items_default = [
     maxAgeMonths: 12,
     keywords: [
       "term dates",
+      "term ?[/&] ?(diary|holiday) dates",
       "school calendar",
       "school year dates"
     ],
@@ -7300,7 +7381,10 @@ var audit_items_default = [
     allowOn: [
       "la"
     ],
-    fix: "Publish term dates for the current and next academic year."
+    fix: "Publish term dates for the current and next academic year.",
+    textKeywords: [
+      "term dates\\b.{0,200}\\b(autumn|spring|summer)\\b"
+    ]
   }
 ];
 
@@ -7309,6 +7393,7 @@ var SKIP_EXT = /\.(pdf|docx?|xlsx?|pptx?|zip|jpe?g|png|gif|webp|svg|ico|mp[34]|m
 var TRACKING = /^(utm_|fbclid|gclid|mc_|_ga|replytocom$)/i;
 var JUNK_PATH = /\/(tag|category|author|feed|comments|wp-json|wp-admin|wp-login\.php|xmlrpc\.php|search)(\/|$)|\/page\/\d+\/?$/i;
 var JUNK_QUERY = /^(s|q|search|paged|share|print|format|amp|lang|orderby|order|date|day|week|month|year|view|ical|outlook|tribe-bar-date|eventdisplay)$/i;
+var DOC_CATEGORY = /\/[^/]*(polic|document|statutory|key-?info|governance|downloads)[^/]*\/(.*\/)?category\/|\/category\/[^/]*(polic|document|statutory|key-?info|governance)/i;
 var CALENDAR_PATH = /\/(calendar|events?|diary|whats-on)\/(.*\/)?(\d{4}[-/]\d{1,2}([-/]\d{1,2})?|list|month|week|day|ical)\/?$/i;
 function hostKey(u) {
   try {
@@ -7330,6 +7415,8 @@ function normalise(href, base) {
   }
   if (u.protocol !== "http:" && u.protocol !== "https:") return null;
   u.hash = "";
+  u.username = "";
+  u.password = "";
   for (const k of [...u.searchParams.keys()]) if (TRACKING.test(k) || u.searchParams.get(k) === "") u.searchParams.delete(k);
   u.hostname = u.hostname.toLowerCase();
   if (u.pathname.length > 1 && u.pathname.endsWith("/")) u.pathname = u.pathname.slice(0, -1);
@@ -7350,7 +7437,8 @@ function pageKey(u, origin) {
 function isCrawlable(u) {
   try {
     const x = new URL(u);
-    if (SKIP_EXT.test(x.pathname) || JUNK_PATH.test(x.pathname) || CALENDAR_PATH.test(x.pathname)) return false;
+    if (SKIP_EXT.test(x.pathname) || CALENDAR_PATH.test(x.pathname)) return false;
+    if (JUNK_PATH.test(x.pathname) && !(DOC_CATEGORY.test(x.pathname) && !/\/(tag|author|feed|comments|wp-json|wp-admin|wp-login\.php|xmlrpc\.php|search)(\/|$)/i.test(x.pathname))) return false;
     return ![...x.searchParams.keys()].some((k) => JUNK_QUERY.test(k));
   } catch {
     return false;
@@ -7693,19 +7781,35 @@ function yearOf(u) {
   const years = [...u.matchAll(/(?:^|[^0-9])(20\d\d)(?![0-9])/g)].map((m) => Number(m[1]));
   return years.length ? Math.max(...years) : 0;
 }
-var FILE_HOSTS = /(^|\.)(drive\.google\.com|docs\.google\.com|1drv\.ms|onedrive\.live\.com|sharepoint\.com|dropbox\.com|dropboxusercontent\.com|amazonaws\.com|cloudfront\.net|blob\.core\.windows\.net|googleusercontent\.com|schudio\.com|e4education\.co\.uk|juniperwebsites\.co\.uk|primarysite\.media|squarespace-cdn\.com|wixstatic\.com|usrfiles\.com|website-files\.com|webflow\.com|wp\.com|digitaloceanspaces\.com|r2\.dev|backblazeb2\.com|storage\.googleapis\.com|schoolspider\.co\.uk|spaces\.schoolspider\.co\.uk|schoolwebsite\.co\.uk|eschools\.co\.uk|fluencycms\.co\.uk|sitebuilder\.co\.uk|school-sites\.co\.uk)$/i;
+var FILE_HOSTS = /(^|\.)(drive\.google\.com|docs\.google\.com|1drv\.ms|onedrive\.live\.com|sharepoint\.com|dropbox\.com|dropboxusercontent\.com|amazonaws\.com|cloudfront\.net|blob\.core\.windows\.net|googleusercontent\.com|schudio\.com|e4education\.co\.uk|juniperwebsites\.co\.uk|primarysite\.media|squarespace-cdn\.com|wixstatic\.com|usrfiles\.com|website-files\.com|webflow\.com|wp\.com|digitaloceanspaces\.com|r2\.dev|backblazeb2\.com|storage\.googleapis\.com|schoolspider\.co\.uk|spaces\.schoolspider\.co\.uk|schoolwebsite\.co\.uk|eschools\.co\.uk|fluencycms\.co\.uk|sitebuilder\.co\.uk|school-sites\.co\.uk|reactfiles\.co\.uk|framerusercontent\.com|rackcdn\.com|nationalcollege\.com|schoolbus\.co\.uk|policyportal\.co\.uk|every\.education|yello\.link|iamcompliant\.com)$/i;
 var GOV_HOSTS = /(^|\.)(www\.gov\.uk|service\.gov\.uk|education\.gov\.uk|ofsted\.gov\.uk)$/i;
 var SOCIAL = /(^|\.)(facebook|twitter|x|instagram|youtube|linkedin|tiktok|flickr|vimeo)\.com$/i;
-var TRUST_HOST = /^(?!.*(trustpilot|nationaltrust|woodlandtrust|wildlifetrust|youthsporttrust|fedex|federal))(?:[a-z0-9-]+\.)?[a-z0-9-]*(trust|federation|fed(?=[a-z0-9-]*\.)|academies|mat(?=\.))[a-z0-9-]*\.(org|org\.uk|co\.uk|uk|com|school|cloud|net|education|academy)$/i;
+var TRUST_HOST = /^(?!.*(trustpilot|nationaltrust|woodlandtrust|wildlifetrust|youthsporttrust|fedex|federal))(?:[a-z0-9-]+\.)?[a-z0-9-]*(trust|federation|fed(?=[a-z0-9-]*\.)|academies|mat(?=\.))[a-z0-9-]*\.((?:[a-z0-9-]+\.)?sch\.uk|org|org\.uk|co\.uk|uk|com|school|cloud|net|education|academy)$/i;
 var TRUSTY = /\b(trust|federation|academies|multi[- ]academy|learning partnership|education partnership|diocese|diocesan)\b|\bmat\b/i;
-var STOP = /* @__PURE__ */ new Set(["trust", "academy", "academies", "multi", "learning", "education", "educational", "schools", "school", "limited", "federation", "partnership", "church", "england", "catholic", "diocese", "diocesan", "the", "and", "of", "saint"]);
+var STOP = /* @__PURE__ */ new Set(["trust", "academy", "academies", "multi", "learning", "education", "educational", "schools", "school", "limited", "federation", "partnership", "church", "england", "catholic", "diocese", "diocesan", "the", "and", "of", "saint", "company"]);
 function hostNamesGroup(host2, group) {
   const h = host2.replace(/[^a-z0-9]/gi, "").toLowerCase();
   const words2 = group.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length >= 4 && !STOP.has(w));
   if (words2.length && words2.every((w) => h.includes(w))) return true;
   const compact = group.toLowerCase().replace(/[^a-z0-9]/g, "");
-  return compact.length >= 8 && h.includes(compact);
+  if (compact.length >= 8 && h.includes(compact)) return true;
+  const label3 = host2.toLowerCase().replace(/^www\./, "").split(".")[0];
+  const core = acronym(group.replace(/\b(multi[- ]?academy (trust|company)|academy trust|trust)\b.*$/i, " "));
+  const known = core.length >= 2 ? [`${core}t`, `${core}trust`, `${core}mat`] : [];
+  return [acronym(group), acronym(group.replace(/[()]/g, " ")), ...known].some((i) => i.length >= 4 && label3.startsWith(i));
 }
+function linkNamesGroup(label3, group) {
+  const l = label3.toLowerCase().replace(/[’']/g, "");
+  const g = group.trim().toLowerCase().replace(/[’']/g, "");
+  if (g.length <= 3) return false;
+  if (l.includes(g)) return true;
+  const words2 = g.replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length >= 4 && !STOP.has(w));
+  return words2.length > 0 && words2.every((w) => new RegExp(`\\b${w}`).test(l)) && (words2.length >= 2 || TRUSTY.test(l));
+}
+function acronym(group) {
+  return group.toLowerCase().replace(/\(.*?\)/g, " ").replace(/[^a-z ]/g, " ").split(/\s+/).filter((w) => w && !/^(the|ltd|limited|and|of)$/.test(w)).map((w) => w[0]).join("");
+}
+var NOT_A_TRUST_SITE = /(^|\.)(wordpress\.com|blogspot\.com|wixsite\.com|onlinesafetyhub\.uk|applicaa\.com|parentseveningsystem\.co\.uk|schoolcloud\.co\.uk|eteach\.com|tes\.com|arbor-education\.com|parentpay\.com|issuu\.com|padlet\.com|sharepoint\.com|office\.com|google\.com)$/i;
 var FILE_LINK = /\.(pdf|docx?)(\?|$)|download|attachments?|\/files?\/|\/uploads?\//i;
 var hostOf = (u) => hostKey(u);
 var sameOrSub = (h, base) => !!h && !!base && (h === base || h.endsWith("." + base));
@@ -7730,14 +7834,15 @@ function trustHosts(ctx) {
   for (const l of home?.links ?? []) {
     if (l.internal) continue;
     const h = hostOf(l.href);
-    if (!h || SOCIAL.test(h) || GOV_HOSTS.test(h) || h.endsWith(".gov.uk") || FILE_HOSTS.test(h)) continue;
+    if (!h || SOCIAL.test(h) || GOV_HOSTS.test(h) || h.endsWith(".gov.uk") || FILE_HOSTS.test(h) || NOT_A_TRUST_SITE.test(h)) continue;
     if (TRUSTY.test(l.text) || TRUSTY.test(h.replace(/[.-]/g, " ")) || group.length > 3 && hostNamesGroup(h, group) || group.length > 3 && l.text.toLowerCase().includes(group.toLowerCase())) out.add(h);
   }
   for (const p of ctx.pages) {
     for (const l of p.links) {
       if (l.internal) continue;
       const h = hostOf(l.href);
-      if (h && TRUST_HOST.test(h) && !SOCIAL.test(h) && !GOV_HOSTS.test(h) && !h.endsWith(".gov.uk")) out.add(h);
+      if (!h || SOCIAL.test(h) || GOV_HOSTS.test(h) || h.endsWith(".gov.uk") || FILE_HOSTS.test(h) || NOT_A_TRUST_SITE.test(h)) continue;
+      if (TRUST_HOST.test(h) || group.length > 3 && (hostNamesGroup(h, group) || l.text.toLowerCase().includes(group.toLowerCase()))) out.add(h);
     }
   }
   const list = [...out].filter(Boolean).sort();
@@ -7836,7 +7941,7 @@ function candidates(ctx, item) {
   };
   const pageScore = /* @__PURE__ */ new Map();
   for (const p of live) {
-    const score2 = (kw.test(p.title ?? "") ? 2 : 0) + (kw.test(p.h1[0] ?? "") ? 2 : 0) + (kw.test(pathText(p.url)) ? 1 : 0) + (p.subheadings.some((h) => kw.test(h)) ? 1 : 0);
+    const score2 = (kw.test(p.title ?? "") ? 2 : 0) + (kw.test(p.h1[0] ?? "") ? 2 : 0) + (kw.test(pathText(p.url)) ? 1 : 0) + (p.subheadings.some((h) => kw.test(h) && !negated(item, h)) ? 1 : 0);
     if (!score2) continue;
     if (negated(item, p.title ?? "", p.h1[0] ?? "", pathText(p.url))) {
       rejected.push({ url: p.url, why: `Not this item: "${p.title ?? p.url}"` });
@@ -7851,7 +7956,7 @@ function candidates(ctx, item) {
     const fromScore = pageScore.get(p.url) ?? 0;
     for (const l of p.links) {
       const listedHost = item.linkHosts?.some((h) => hostOf(l.href).endsWith(h)) ?? false;
-      const textOk = kw.test(l.text);
+      const textOk = kw.test(l.text) || !!l.context && kw.test(l.context);
       const pathOk = kw.test(pathText(l.href));
       const onItemPage = fromScore >= 2 && isDocument(l.href);
       if (!textOk && !pathOk && !listedHost && !onItemPage) continue;
@@ -7866,7 +7971,7 @@ function candidates(ctx, item) {
         continue;
       }
       const score2 = Math.max((textOk ? 2 : 0) + (pathOk ? 1 : 0) + (listedHost ? 2 : 0), onItemPage ? fromScore - 1 : 0);
-      add({ url: l.href, label: l.text, score: score2, foundOn: where2, isDoc: isDocument(l.href) || !l.internal });
+      add({ url: l.href, label: l.text.length > 12 || !l.context ? l.text : l.context.slice(0, 100), score: score2, foundOn: where2, isDoc: isDocument(l.href) || !l.internal });
     }
   }
   for (const [from, d] of Object.entries(ctx.documents ?? {})) {
@@ -7874,7 +7979,7 @@ function candidates(ctx, item) {
     if (!parent || d.kind !== "html" || !d.links?.length) continue;
     const docs = d.links.filter((l) => isDocument(l.href) || /drive\.google\.com|docs\.google\.com|sharepoint\.com|1drv\.ms/.test(l.href));
     for (const l of d.links) {
-      const textOk = kw.test(l.text);
+      const textOk = kw.test(l.text) || !!l.context && kw.test(l.context);
       const pathOk = kw.test(pathText(l.href));
       const wrapped = docs.length <= 2 && docs.includes(l) && parent.score >= 2;
       if (!textOk && !pathOk && !wrapped) continue;
@@ -7957,12 +8062,59 @@ var mostlyUnread = (ctx) => {
   const html3 = ctx.pages.filter((p) => p.isHtml && p.status >= 200 && p.status < 300 && p.slot !== "follow" && p.slot !== "trust");
   const home = html3.find((p) => p.slot === "home");
   const emptyHome = !!home && (home.mainText || home.text || "").length < 100 && home.links.length === 0;
-  return html3.length > 0 && (emptyHome || html3.filter((p) => p.thin).length / html3.length > 0.5);
+  return html3.length > 0 && (emptyHome || homeNotRead(home) || html3.filter((p) => p.thin).length / html3.length > 0.5);
 };
+var BOT_CHECK = /just a moment|attention required|checking (the site connection security|your browser)|one moment, please|please enable cookies|requires cookies to be enabled|verify you are (a )?human/i;
+function homeNotRead(home) {
+  if (!home) return false;
+  const text2 = home.mainText || home.text || "";
+  if (text2.length < 600 && BOT_CHECK.test(`${home.title ?? ""} ${text2}`)) return true;
+  const web = home.links.filter((l) => /^https?:/i.test(l.href));
+  if (web.length < 5 || web.some((l) => l.internal)) return false;
+  const hosts = /* @__PURE__ */ new Map();
+  for (const l of web) hosts.set(hostOf(l.href), (hosts.get(hostOf(l.href)) ?? 0) + 1);
+  return Math.max(...hosts.values()) / web.length > 0.6;
+}
 var mostlyBlocked = (ctx) => {
-  const blocked = ctx.pages.filter((p) => p.blocked).length;
-  return blocked > 0 && blocked / Math.max(ctx.pages.length, 1) > 0.2;
+  const own = ctx.pages.filter((p) => p.slot !== "trust");
+  const blocked = own.filter((p) => p.blocked).length;
+  return blocked > 0 && blocked / Math.max(own.length, 1) > 0.2;
 };
+var hubBlocked = (ctx) => ctx.pages.some((p) => (p.slot === "policies" || p.slot === "statutory") && p.blocked);
+var TRUST_ITEMS = /* @__PURE__ */ new Set(["high-earners", "pay-gap", "finance", "interests", "whistleblowing", "governance", "trust-documents", "charging", "complaints", "equality", "accessibility-plan", "privacy", "behaviour", "safeguarding", "send", "admissions", "careers", "provider-access"]);
+var TRUST_SITE = /\btrust['’]?s?\b[^.\n]{0,25}?\b(web ?sites?|web ?pages?|site)\b/gi;
+var POINTER_VERB = /\b(see|visit|view|found|available|published|refer|go to|located|held|hosted|accessed|on|via|at)\b/i;
+function trustPointer(ctx, item) {
+  if (!TRUST_ITEMS.has(item.id)) return null;
+  const kw = compile([...item.keywords, ...item.textKeywords ?? []]);
+  for (const p of usable(ctx)) {
+    if (foundOn(p.finalUrl || p.url, ctx, item) !== "school") continue;
+    const text2 = p.mainText || p.text;
+    const aboutItem = kw.test(p.title ?? "") || kw.test(p.h1[0] ?? "") || kw.test(pathText(p.url));
+    for (const m of text2.matchAll(TRUST_SITE)) {
+      const at = m.index ?? 0;
+      const before = text2.slice(Math.max(0, at - 80), at);
+      if (!POINTER_VERB.test(before)) continue;
+      const near2 = text2.slice(Math.max(0, at - 250), at + m[0].length + 150);
+      if (aboutItem || kw.test(near2)) return { url: p.url, phrase: text2.slice(Math.max(0, at - 80), at + m[0].length).replace(/\s+/g, " ").trim() };
+    }
+  }
+  return null;
+}
+var SENTENCE = /\b(we|our|you|your|can|could|is|are|was|be|will|writes?|found|here|please|click|about|for pupils|with)\b|[.!?]\s*$/i;
+var DOC_WORD = /\b(polic(y|ies)|statements?|reports?|plans?|procedures?|strategy|information|arrangements|registers?|accounts|offer|charter|schedule|notice|guidance|agreement)\b/i;
+function listedOnly(ctx, item) {
+  const kw = compile(item.keywords);
+  for (const p of usable(ctx)) {
+    if (!p.unlinked?.length || foundOn(p.finalUrl || p.url, ctx, item) !== "school") continue;
+    for (const line of p.unlinked) {
+      if (line.length > 70 || line.split(/\s+/).length > 10 || !DOC_WORD.test(line) || SENTENCE.test(line)) continue;
+      if (!kw.test(line) || negated(item, line)) continue;
+      return { url: p.url, line };
+    }
+  }
+  return null;
+}
 function findEvidence(ctx, item) {
   let per = evCache.get(ctx);
   if (!per) evCache.set(ctx, per = /* @__PURE__ */ new Map());
@@ -8075,8 +8227,21 @@ function verdict(ctx, item) {
       ...base
     };
   }
-  const outcome = undetermined.length || mostlyBlocked(ctx) || mostlyUnread(ctx) ? "not_determined" : "not_found";
-  return { outcome, found: false, confidence: null, url: "", foundOn: null, title: "", phrase: "", kind: "none", page: null, doc: null, linkText: "", docUrls: [], ...base };
+  const none = { found: false, confidence: null, foundOn: null, title: "", kind: "none", page: null, doc: null, linkText: "", docUrls: [] };
+  if (undetermined.length || mostlyBlocked(ctx) || mostlyUnread(ctx) || hubBlocked(ctx)) return { outcome: "not_determined", url: "", phrase: "", ...none, ...base };
+  const trustTried = ctx.pages.filter((p) => p.slot === "trust");
+  if (TRUST_ITEMS.has(item.id) && trustTried.length && trustTried.every((p) => p.blocked)) {
+    return { outcome: "not_determined", url: "", phrase: "", ...none, ...base, undetermined: [{ url: trustTried[0].url, why: "The trust website refused the request, so it could not be checked" }, ...base.undetermined] };
+  }
+  const pointer = trustPointer(ctx, item);
+  if (pointer) {
+    const read = ctx.pages.some((p) => p.slot === "trust" && !p.blocked && p.isHtml && p.status >= 200 && p.status < 300);
+    const why = read ? "The school says it is on the trust website, and we did not find it in the trust pages we read" : "The school says it is on the trust website, which we could not find or read";
+    return { outcome: "not_determined", url: "", phrase: pointer.phrase, ...none, ...base, undetermined: [{ url: pointer.url, why }, ...base.undetermined] };
+  }
+  const listed = listedOnly(ctx, item);
+  if (listed) return { outcome: "listed", url: listed.url, phrase: listed.line, ...none, ...base };
+  return { outcome: "not_found", url: "", phrase: "", ...none, ...base };
 }
 
 // src/checks/audit/dfe.ts
@@ -8089,7 +8254,7 @@ function basisFor(item, sector = "all") {
 }
 
 // src/checks/audit/content-item.ts
-var STATUTORY_VERSION = 4;
+var STATUTORY_VERSION = 12;
 var where = (e) => e.foundOn === "trust" ? " on the trust website" : e.foundOn === "la" ? " on the local authority website" : e.foundOn === "gov" ? " on GOV.UK" : "";
 function evidenceOf(e) {
   return {
@@ -8120,6 +8285,9 @@ function published(item, ctx) {
     const why = e.undetermined[0]?.why ?? "The site blocked many pages";
     return { status: "na", summary: `${item.title} could not be checked. ${why}.`, urls: e.undetermined.slice(0, 5).map((u) => ({ url: u.url, note: u.why })), ...meta };
   }
+  if (e.outcome === "listed") {
+    return { ...warn(`${item.title} is named on the website ("${e.phrase.slice(0, 80)}") but not linked, so it cannot be opened.`, `Link the document where it is named. ${item.fix}`, [{ url: e.url, note: `Named here with no link: "${e.phrase.slice(0, 80)}"` }]), ...meta };
+  }
   const lead = e.broken.length ? `${item.title} was not found: the only link to it is broken.` : `${item.title} was not found.`;
   const fixText = e.broken.length ? `Repair the link or republish the document. ${item.fix}` : item.fix;
   if (item.dfe?.condition) return { ...warn(`${lead} ${item.dfe.condition}.`, fixText, brokenNotes), ...meta };
@@ -8143,7 +8311,7 @@ function current(item, ctx) {
   if (!appliesTo(item, ctx.school.phase, ctx.school.sector)) return na("Does not apply to this kind of school.");
   if (item.maxAgeMonths === null) return na("No review period applies.");
   const e = findEvidence(ctx, item);
-  if (e.outcome === "not_found") return na("Not found, so not assessed.");
+  if (e.outcome === "not_found" || e.outcome === "listed") return na("Not found, so not assessed.");
   if (e.outcome === "not_determined") return na("Could not be checked, so not assessed.");
   const bulk = bulkModifiedDays(ctx);
   const docs = e.doc && e.doc.status >= 200 && e.doc.status < 300 ? [e.doc.lastModified && bulk.has(new Date(e.doc.lastModified).toISOString().slice(0, 10)) ? { ...e.doc, lastModified: null } : e.doc] : [];
@@ -8885,10 +9053,41 @@ function detectBuilder(html3, generator) {
   for (const [name, re2] of BUILDERS) if (re2.test(head)) return name;
   return g.split(/[\s;]/)[0] || "";
 }
+var GENERIC_LINK = /^(please )?(click |tap )?(here|this link|link|more|more info(rmation)?|read more|find out more|view|download|open|see here|website|(view|open) ?(\/|and|&|or) ?download|(view|download|open) (the )?(file|document|pdf))\.?$/i;
+function linkWords(t) {
+  return t.replace(/([a-z0-9)\]])(PDF|DOCX?|XLSX?|PPTX?|Word|Excel|PowerPoint) (File|Document)(?=\b|Download)/g, "$1 $2 $3").replace(/(File|Document)(Download|View)\b/g, "$1 $2").replace(/([a-z])(pdf|docx?|xlsx?)$/, "$1 $2").replace(/_+/g, " ").replace(/\s{2,}/g, " ").trim();
+}
+function sentenceAround(a) {
+  let n = a.parentNode;
+  for (let i = 0; n && i < 4; i++, n = n.parentNode) {
+    const tag = (n.tagName ?? "").toLowerCase();
+    if (/^(p|li|td|dd|div|section|span|strong|em|b)$/.test(tag)) {
+      const t = clean(n.structuredText ?? n.text);
+      if (t.length > clean(a.text).length + 10 || /^(p|li|td|dd)$/.test(tag)) return t.length > 300 ? t.slice(0, 300) : t;
+    }
+  }
+  return "";
+}
 function contentText(root) {
   const main = root.querySelector('main, [role="main"], article, .entry-content, #content, .content') ?? root.querySelector("body") ?? root;
   for (const el of main.querySelectorAll(FURNITURE)) el.remove();
-  return clean(main.structuredText);
+  const unlinked = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const el of main.querySelectorAll("li, td, dt, dd, p")) {
+    if (unlinked.length >= 120) break;
+    if (el.querySelector("a, li, p, td")) continue;
+    let up = el.parentNode;
+    let inLink = false;
+    while (up && !inLink) {
+      if (up.tagName === "A") inLink = true;
+      up = up.parentNode;
+    }
+    const t = clean(el.text);
+    if (inLink || t.length < 4 || t.length > 100 || seen.has(t.toLowerCase())) continue;
+    seen.add(t.toLowerCase());
+    unlinked.push(t);
+  }
+  return { text: clean(main.structuredText), unlinked };
 }
 function parsePage(html3, url, status = 200, finalUrl = url) {
   const root = (0, import_node_html_parser.parse)(html3);
@@ -8910,6 +9109,11 @@ function parsePage(html3, url, status = 200, finalUrl = url) {
       if (!hiddenOrNav(h) && !h12.some((x) => x.toLowerCase() === t.toLowerCase())) h12.push(t);
     } else if (level <= 3 && subheadings.length < 40) subheadings.push(clean(h.text));
   }
+  for (const b of root.querySelectorAll("p > strong, p > b")) {
+    const t = clean(b.text);
+    if (subheadings.length >= 40) break;
+    if (t.length >= 8 && t.length <= 160 && clean(b.parentNode?.text ?? "") === t) subheadings.push(t);
+  }
   const images = root.querySelectorAll("img").map((i) => ({
     src: normalise(i.getAttribute("src") ?? "", finalUrl) ?? clean(i.getAttribute("src")),
     alt: i.hasAttribute("alt") ? clean(i.getAttribute("alt")) : null
@@ -8920,7 +9124,9 @@ function parsePage(html3, url, status = 200, finalUrl = url) {
     const href = normalise(a.getAttribute("href") ?? "", finalUrl);
     if (!href || seen.has(href + "|" + clean(a.text))) continue;
     seen.add(href + "|" + clean(a.text));
-    links.push({ href, text: clean(a.text || a.getAttribute("aria-label") || a.getAttribute("title") || "").slice(0, 100), internal: isSameSite(href, finalUrl), zone: zoneOf(a) });
+    const text3 = linkWords(clean(a.text || a.getAttribute("aria-label") || a.getAttribute("title") || "")).slice(0, 100);
+    const context = GENERIC_LINK.test(text3) ? sentenceAround(a) : "";
+    links.push({ href, text: text3, internal: isSameSite(href, finalUrl), zone: zoneOf(a), ...context ? { context } : {} });
   }
   const iframes = root.querySelectorAll("iframe[src], iframe[data-src]").map((f) => normalise(f.getAttribute("src") || f.getAttribute("data-src") || "", finalUrl)).filter((u) => !!u);
   const generatorTag = root.querySelector('meta[name="generator" i]');
@@ -8930,7 +9136,7 @@ function parsePage(html3, url, status = 200, finalUrl = url) {
   const tel = root.querySelectorAll('a[href^="tel:" i], a[href^="mailto:" i]').map((a) => clean(a.getAttribute("href")));
   for (const body of root.querySelectorAll("script, style, noscript")) body.remove();
   const text2 = clean(root.text) + (tel.length ? " " + tel.join(" ") : "");
-  const mainText = contentText(root);
+  const { text: mainText, unlinked } = contentText(root);
   return {
     url,
     finalUrl,
@@ -8959,7 +9165,8 @@ ${text2.slice(-4e3)}` : text2,
     h1All,
     generator,
     builder: detectBuilder(html3, generator),
-    thin: hasScript && mainText.length < 200
+    thin: hasScript && mainText.length < 200,
+    ...unlinked.length ? { unlinked } : {}
   };
 }
 function emptyPage(url, status, finalUrl = url, isHtml = false) {
@@ -9639,13 +9846,20 @@ var USER_AGENT = `${AGENT_NAME} (+${DEFAULT_INFO_URL})`;
 var MAX_RETRY_AFTER_MS = 2e4;
 var BLOCK_STATUS = /* @__PURE__ */ new Set([403, 406, 429]);
 var RETRY_STATUS = /* @__PURE__ */ new Set([429, 503]);
-var CHALLENGE = /<title>\s*(just a moment|attention required|access denied|request rejected|security check|sucuri website firewall|ddos protection)/i;
+var CHALLENGE = /<title>\s*(just a moment|attention required|access denied|request rejected|security check|sucuri website firewall|ddos protection|one moment, please)|please wait while your request is being verified|checking the site connection security/i;
 var CHALLENGE_REDIRECT = /http-equiv=["']?refresh["']?[^>]*(sgcaptcha|cdn-cgi\/challenge|_incapsula_resource|__cf_chl)/i;
+function isChallenge(html3) {
+  const head = html3.slice(0, 4e3);
+  return CHALLENGE.test(head) || CHALLENGE_REDIRECT.test(head);
+}
 var BUST = "_cb";
+var NOT_THERE = /* @__PURE__ */ new Set([400, 404, 410]);
 var DOC_READ_BYTES = 6e6;
 var DOC_TAIL_BYTES = 131072;
 var sleep = (ms) => ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve();
+var SIGNED = /[?&](x-amz-signature|x-goog-signature|signature|sig|token|expires|se)=/i;
 function bust(url) {
+  if (SIGNED.test(url)) return url;
   try {
     const u = new URL(url);
     u.searchParams.set(BUST, Math.random().toString(36).slice(2, 10));
@@ -9715,6 +9929,7 @@ async function fetchOnce(url, fetcher, opts, extra, redirect3, timeout) {
   const delays = opts.retryDelays ?? config.retryDelays;
   let last = { res: null };
   let networkRetried = false;
+  let plainTried = false;
   for (let i = 0; i <= delays.length; i++) {
     await pace(url);
     try {
@@ -9729,6 +9944,16 @@ async function fetchOnce(url, fetcher, opts, extra, redirect3, timeout) {
       return last;
     }
     const res = last.res;
+    if (opts.plainRetry && NOT_THERE.has(res.status) && !plainTried) {
+      plainTried = true;
+      await res.body?.cancel().catch(() => void 0);
+      await pace(url);
+      try {
+        return { res: await fetcher(url, init(extra, redirect3, timeout)) };
+      } catch (err) {
+        return { res: null, error: classifyError(err) };
+      }
+    }
     if (!RETRY_STATUS.has(res.status) || i === delays.length) return last;
     const wait = Math.min(retryAfterMs(res) ?? delays[i], MAX_RETRY_AFTER_MS);
     await res.body?.cancel().catch(() => void 0);
@@ -9813,7 +10038,7 @@ function directDocUrl(url) {
 }
 var firstLine = (text2) => text2.trim().split(/\n|\s{3,}/)[0]?.slice(0, 160) ?? "";
 async function fetchDocMeta(url, fetcher = fetch, opts = {}, analyse) {
-  const { res, error } = await fetchOnce(directDocUrl(url), fetcher, opts, {}, "follow", 3e4);
+  const { res, error } = await fetchOnce(directDocUrl(url), fetcher, { ...opts, plainRetry: true }, {}, "follow", 3e4);
   if (!res) return { url, status: 0, contentType: "", lastModified: null, pdfDate: null, error: error?.message ?? "No response", kind: "other", textLength: 0 };
   const contentType = (res.headers.get("content-type") ?? "").toLowerCase();
   const meta = { url, status: res.status, contentType, lastModified: res.headers.get("last-modified"), pdfDate: null, kind: "other", textLength: 0 };
@@ -9843,7 +10068,7 @@ async function fetchDocMeta(url, fetcher = fetch, opts = {}, analyse) {
       const page2 = parsePage(body, url, res.status, meta.finalUrl ?? url);
       meta.kind = "html";
       const hop = [
-        ...page2.links.filter((l) => l.zone !== "header" && l.zone !== "nav" && l.zone !== "footer").map((l) => ({ href: l.href, text: l.text })),
+        ...page2.links.filter((l) => l.zone !== "header" && l.zone !== "nav" && l.zone !== "footer").map((l) => ({ href: l.href, text: l.text, ...l.context ? { context: l.context } : {} })),
         ...(page2.iframes ?? []).map((src) => ({ href: src, text: "" }))
       ];
       if (hop.length) meta.links = hop.slice(0, 300);
@@ -9935,8 +10160,8 @@ function isAllowed(url, rules) {
 var TRANSIENT = /* @__PURE__ */ new Set(["timeout", "connect_error", "dns_fail", "http_5xx", "blocked", "robots_unreachable"]);
 var REACH_ATTEMPTS = 3;
 var REACH_RETRY_MS = 5 * 6e4;
-var PARKED = /(this domain (name )?(is|may be) (for sale|parked)|domain (is )?for sale|buy this domain|parked (free|domain)|sedoparking|parkingcrew|bodis\.com|dan\.com\/buy|hugedomains|domain has expired|renew (this|your) domain|this site can.t be reached|future home of something quite cool|website coming soon|domain is not configured|godaddy\.com\/domainsearch)/i;
-var CHALLENGE_TITLE = /(just a moment|attention required|access denied|request rejected|security check|sucuri website firewall|ddos protection|checking your browser)/i;
+var PARKED = /(this domain (name )?(is|may be) (for sale|parked)|domain (is )?for sale|buy this domain|parked (free|domain)|sedoparking|parkingcrew|bodis\.com|dan\.com\/buy|hugedomains|domain has expired|renew (this|your) domain|this site can.t be reached|future home of something quite cool|website coming soon|domain is not configured|godaddy\.com\/domainsearch|wwwizer\.com|naked domain redirect service)/i;
+var CHALLENGE_TITLE = /(just a moment|attention required|access denied|request rejected|security check|sucuri website firewall|ddos protection|checking your browser|one moment, please|checking the site connection security)/i;
 var titleOf = (html3) => (/<title[^>]*>([^<]*)<\/title>/i.exec(html3)?.[1] ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
 function classifyHome(r, startUrl) {
   if (r.status === 0) {
@@ -10853,11 +11078,21 @@ async function recentPages(db, runId, n = 8) {
 
 // src/crawler/follow.ts
 var FOLLOW_CAP = 45;
-var TRUST_CAP = 12;
-var HUB = /\b(grants?|funding|document(s| library)?|downloads?|files|key (info|information)|statutory|policies|policy|governors?|governance|trustees?|board|finance|financial|accounts|send|sen|inclusion|curriculum|subjects?|religious education|r\.?e\.?|pe|sport|premium|about( us)?|our school|our trust|information|parents?|safeguarding|equality|accessibility|vacancies|careers?)\b/i;
+var DEEP_CAP = 20;
+var DOC_HUB = /\b(polic(y|ies)|documents?|document library|downloads?|statutory|key (info|information)|categor(y|ies)|governance|financ(e|ial)|accounts|safeguarding|send|sen|information|compliance)\b/i;
+function deepFollowUps(follow, items, school, origin, have, cap = DEEP_CAP) {
+  const hubs = follow.filter((p) => DOC_HUB.test(`${p.title ?? ""} ${p.h1[0] ?? ""} ${words(p.finalUrl || p.url)}`));
+  if (!hubs.length) return [];
+  const apply = items.filter((i) => appliesTo(i, school.phase, school.sector ?? "all"));
+  const seen = new Set(have.map((u) => pageKey(u, origin)));
+  const links = hubs.filter((p) => p.isHtml && p.status >= 200 && p.status < 300 && isSameSite(p.url, origin)).flatMap((p) => p.links);
+  return rank(links, apply, (u) => isSameSite(u, origin), seen, origin).filter((p) => p.score >= 3).slice(0, cap).map((p) => p.url);
+}
+var TRUST_CAP = 20;
+var HUB = /\b(grants?|funding|document(s| library)?|downloads?|files|key (info|information)|statutory|policies|policy|governors?|governance|trustees?|board|finance|financial|accounts|send|sen|inclusion|curriculum|subjects?|religious education|r\.?e\.?|pe|sport|premium|about( us)?|our school|our trust|information|parents?|safeguarding|equality|accessibility|vacancies|careers?|compliance)\b/i;
 var SITEMAP = /\bsite ?map\b/i;
 var DATED = /\b20\d\d[-/ ]\d\d([-/ ]\d\d)?\b/;
-var JUNK = /accessibility\.asp|[?&](level|contrast|textsize|_cb)=|\/(img|image|thumbnail|thumbnail_img|dsc|photo)[-_]?\d+\/?$/i;
+var JUNK = /accessibility\.asp|[?&](level|contrast|textsize|_cb|analyticscookies|cookies)=|\/(img|image|thumbnail|thumbnail_img|dsc|photo)[-_]?\d+\/?$/i;
 var NEWSY = /\b(news|blog|story|stories|article|post|gallery|photos?|class(es)?|year \d|calendar|events?|20\d\d[-/]\d\d[-/]\d\d)\b/i;
 var words = (u) => {
   try {
@@ -10882,7 +11117,8 @@ var lastPart = (u) => {
     return "";
   }
 };
-function rank(links, items, keep, have, origin) {
+var POLICY_LIST = /\b(policies|(key |statutory |school |trust )?documents|document library|(statutory )?documentation|statutory information)\b/i;
+function rank(links, items, keep, have, origin, group = "") {
   const seen = new Set([...have].map(lastPart).filter((x) => BOILER.test(x)));
   const res = items.map((i) => compile([...i.keywords, ...i.followKeywords ?? []]));
   const best = /* @__PURE__ */ new Map();
@@ -10895,10 +11131,11 @@ function rank(links, items, keep, have, origin) {
       if (seen.has(last)) continue;
       seen.add(last);
     }
-    const label3 = `${l.text} ${words(u)}`;
+    const label3 = `${l.text} ${l.context ?? ""} ${words(u)}`;
     if (DATED.test(words(u)) || NEWSY.test(words(u)) && depth(u) > 2) continue;
     const itemHits = res.filter((r) => r.test(label3)).length;
-    const score2 = itemHits * 3 + (HUB.test(label3) ? 1 : 0) + (SITEMAP.test(label3) ? 6 : 0);
+    const aboutTrust = !!group && linkNamesGroup(l.text, group);
+    const score2 = itemHits * 3 + (HUB.test(label3) ? 1 : 0) + (SITEMAP.test(label3) ? 6 : 0) + (POLICY_LIST.test(l.text) ? 9 : 0) + (aboutTrust ? 3 : 0);
     if (!score2) continue;
     best.set(u, Math.max(best.get(u) ?? 0, score2));
   }
@@ -10908,37 +11145,59 @@ function schoolFollowUps(pages, items, school, origin, cap = FOLLOW_CAP) {
   const apply = items.filter((i) => appliesTo(i, school.phase, school.sector ?? "all"));
   const have = new Set(pages.flatMap((p) => [p.url, p.finalUrl].filter(Boolean)).map((u) => pageKey(u, origin)));
   const links = pages.filter((p) => p.isHtml && p.status >= 200 && p.status < 300 && isSameSite(p.url, origin)).flatMap((p) => p.links);
-  return rank(links, apply, (u) => isSameSite(u, origin), have, origin).slice(0, cap).map((p) => p.url);
+  return rank(links, apply, (u) => isSameSite(u, origin), have, origin, school.group_name ?? "").slice(0, cap).map((p) => p.url);
 }
-var TRUST_ITEMS = /* @__PURE__ */ new Set(["high-earners", "pay-gap", "finance", "interests", "whistleblowing", "governance", "trust-documents", "charging", "complaints", "equality", "accessibility-plan", "privacy", "behaviour", "safeguarding", "send", "admissions", "careers", "provider-access"]);
 function trustFollowUps(pages, items, school, trustHosts2, cap = TRUST_CAP) {
   if (!trustHosts2.length) return [];
+  const schoolHost = hostKey(pages.find((p) => p.slot === "home")?.finalUrl || pages.find((p) => p.slot === "home")?.url || "");
   const onTrust = (u) => trustHosts2.some((t) => {
     const h = hostKey(u);
+    if (schoolHost && (h === schoolHost || h.endsWith("." + schoolHost))) return false;
     return h === t || h.endsWith("." + t);
   });
   const have = new Set(pages.flatMap((p) => [p.url, p.finalUrl].filter(Boolean)));
   const trustPages = pages.filter((p) => onTrust(p.finalUrl || p.url) && p.isHtml && p.status >= 200 && p.status < 300);
   const out = [];
+  const links = [...trustPages.flatMap((p) => p.links), ...pages.flatMap((p) => p.links).filter((l) => onTrust(l.href))];
+  const originOf = (t) => {
+    const seen = [...trustPages.map((p) => p.finalUrl || p.url), ...links.map((l) => l.href)].find((u) => hostKey(u) === t);
+    try {
+      return seen ? new URL(seen).origin : `https://${t}`;
+    } catch {
+      return `https://${t}`;
+    }
+  };
   for (const t of trustHosts2) {
-    const home = `https://${t}/`;
+    const home = `${originOf(t)}/`;
     if (!trustPages.some((p) => hostKey(p.finalUrl || p.url) === t) && !have.has(home)) out.push(home);
   }
   const apply = items.filter((i) => TRUST_ITEMS.has(i.id) && appliesTo(i, school.phase, school.sector ?? "all"));
-  const links = [...trustPages.flatMap((p) => p.links), ...pages.flatMap((p) => p.links).filter((l) => onTrust(l.href))];
-  const origin = trustPages[0] ? new URL(trustPages[0].finalUrl || trustPages[0].url).origin : `https://${trustHosts2[0]}`;
+  const origin = trustPages[0] ? new URL(trustPages[0].finalUrl || trustPages[0].url).origin : originOf(trustHosts2[0]);
   for (const p of rank(links, apply, onTrust, have, origin)) out.push(p.url);
   return [...new Set(out)].filter((u) => !have.has(u)).slice(0, Math.max(0, cap - trustPages.length));
 }
 function trustToRead(hosts, pages, group) {
   const g = group.trim().toLowerCase();
+  const school = hostKey(pages.find((p) => p.slot === "home")?.finalUrl || pages[0]?.url || "");
   const named = /* @__PURE__ */ new Set();
-  for (const p of pages) for (const l of p.links) if (g.length > 3 && l.text.toLowerCase().includes(g)) named.add(hostKey(l.href));
-  if (g.length > 3) return hosts.filter((h) => hostNamesGroup(h, group) || named.has(h)).slice(0, 2);
+  const count = /* @__PURE__ */ new Map();
+  for (const p of pages) {
+    for (const l of p.links) {
+      const h = hostKey(l.href);
+      count.set(h, (count.get(h) ?? 0) + 1);
+      const label3 = `${l.text} ${l.context ?? ""}`.toLowerCase();
+      if (linkNamesGroup(label3, group)) named.add(h);
+    }
+  }
+  const usable2 = hosts.filter((h) => !NOT_A_TRUST_SITE.test(h) && h !== school && !(school && h.endsWith("." + school)));
+  const rank2 = (h) => (named.has(h) ? 8 : 0) + (TRUST_WORD.test(h.replace(/[.-]/g, " ")) || g.length > 3 && acronym(group).length >= 3 && h.replace(/^www\./, "").split(".")[0].endsWith(acronym(group).slice(1)) ? 4 : 0) + (g.length > 3 && hostNamesGroup(h, group) ? 2 : 0);
+  const order = (list) => [...list].sort((a, b) => rank2(b) - rank2(a) || (count.get(b) ?? 0) - (count.get(a) ?? 0) || (a < b ? -1 : 1));
+  if (g.length > 3) return order(usable2.filter((h) => hostNamesGroup(h, group) || named.has(h))).slice(0, 2);
   const home = pages.find((p) => p.slot === "home");
   const onHome = new Set((home?.links ?? []).map((l) => hostKey(l.href)));
-  return hosts.filter((h) => onHome.has(h) && !/sport|youth|charit|foundation|music|arts?\b/i.test(h)).slice(0, 2);
+  return order(usable2.filter((h) => onHome.has(h) && !/sport|youth|charit|foundation|music|arts?\b/i.test(h))).slice(0, 2);
 }
+var TRUST_WORD = /trust|federation|academies|\bmat\b|partnership/i;
 
 // src/checks/runner.ts
 async function runChecks(checks, ctx) {
@@ -11075,7 +11334,7 @@ var NEWSY2 = /\b(news|blog|story|stories|article|post|20\d\d[-/]\d\d[-/]\d\d)\b/
 var SLOTS = [
   { id: "home", match: /^$/ },
   { id: "statutory", match: /\b(key|statutory|school|important|required|parent)\s*information\b|\bkey info\b|\bstatutory\b/i },
-  { id: "policies", match: /\bpolic(y|ies)\b|\bpolicy documents\b/i, not: /\bprivacy|cookie/i },
+  { id: "policies", match: /\bpolic(y|ies)\b|\bpolicy documents\b/i, not: /\bprivacy|cookie|\bre polic/i },
   { id: "admissions", match: /\badmissions?\b/i },
   { id: "curriculum", match: /\bcurriculum\b/i },
   { id: "send", match: /\bsend\b|\bsen\b|special educational needs|\binclusion\b|\blocal offer\b|\bsen(d)?co\b/i },
@@ -11085,7 +11344,7 @@ var SLOTS = [
   { id: "governance", match: /\bgovern(ance|ors?|ing)\b|\btrustees?\b/i },
   { id: "ofsted", match: /\bofsted\b|\bperformance\b|\bresults\b|\bexam(ination)?s? data\b/i, not: /\bnews\b/i },
   { id: "contact", match: /\bcontact( us)?\b|\bfind us\b|\bget in touch\b/i },
-  { id: "term-dates", match: /\bterm dates\b|\bschool calendar\b|\bholiday dates\b|\bterm and holiday\b/i },
+  { id: "term-dates", match: /\bterm dates\b|\bterm ?[/&] ?(diary|holiday) dates\b|\bschool calendar\b|\bholiday dates\b|\bterm and holiday\b|^\s*calendar\s*$/i },
   { id: "equality", match: /\bequalit(y|ies)\b|\bdiversity\b/i },
   { id: "accessibility-plan", match: /\baccess(ibility)? plan\b|\baccessibility\b/i, not: /\bstatement\b/i },
   { id: "complaints", match: /\bcomplaints?\b/i, not: /\bexam/i },
@@ -11118,9 +11377,9 @@ function pickKeyPages(home, sitemapUrls, origin, phase = "all") {
   for (const slot of SLOTS.slice(1)) {
     if (slot.phases && phase !== "all" && !slot.phases.includes(phase)) continue;
     const ok = (text2, url) => (slot.match.test(text2) || slot.match.test(pathWords(url))) && !(slot.not && (slot.not.test(text2) || slot.not.test(pathWords(url)))) && (slot.id === "news" ? depth2(url) <= 2 : !NEWSY2.test(pathWords(url)));
-    const rank2 = (list) => list.map((c) => ({ ...c, url: pageKey(c.url, origin) })).filter((c) => !taken.has(c.url)).sort((a, b) => Number(!a.byText) - Number(!b.byText) || depth2(a.url) - depth2(b.url) || a.url.length - b.url.length || (a.url < b.url ? -1 : a.url > b.url ? 1 : 0))[0];
-    const fromNav = rank2(internal.filter((l) => l.zone !== "main" && ok(l.text, l.href)).map((l) => ({ url: l.href, via: "nav", byText: slot.match.test(l.text) })));
-    const fromHome = fromNav ?? rank2(internal.filter((l) => ok(l.text, l.href)).map((l) => ({ url: l.href, via: "home", byText: slot.match.test(l.text) })));
+    const rank2 = (list) => list.map((c) => ({ ...c, url: pageKey(c.url, origin) })).filter((c) => !taken.has(c.url)).sort((a, b) => Number(!a.byText) - Number(!b.byText) || depth2(a.url) - depth2(b.url) || (a.words ?? 0) - (b.words ?? 0) || a.url.length - b.url.length || (a.url < b.url ? -1 : a.url > b.url ? 1 : 0))[0];
+    const fromNav = rank2(internal.filter((l) => l.zone !== "main" && ok(l.text, l.href)).map((l) => ({ url: l.href, via: "nav", byText: slot.match.test(l.text), words: l.text.split(/\s+/).length })));
+    const fromHome = fromNav ?? rank2(internal.filter((l) => ok(l.text, l.href)).map((l) => ({ url: l.href, via: "home", byText: slot.match.test(l.text), words: l.text.split(/\s+/).length })));
     const fromMap = fromHome ?? rank2(sitemapUrls.filter((u) => isSameSite(u, origin) && isCrawlable(u) && ok("", u)).map((u) => ({ url: u, via: "sitemap" })));
     if (fromMap) {
       taken.add(fromMap.url);
@@ -11222,7 +11481,7 @@ async function fetchVitals(url, key, fetcher = fetch) {
 
 // src/version.ts
 function engineVersion(env) {
-  const built = false ? "" : "2.0.0+106f0ed601b1";
+  const built = false ? "" : "2.0.0+5e23f7c34dff";
   return built || env?.ENGINE_VERSION || "dev";
 }
 
@@ -11247,8 +11506,14 @@ async function render(env, urls) {
   const r = getRenderer();
   if (!r || !env.BROWSER || !urls.length) return /* @__PURE__ */ new Map();
   try {
-    const out = await r(env.BROWSER, urls.slice(0, RENDER_CAP));
-    return new Map(out.filter((x) => x.html && (x.status === 0 || x.status < 400)).map((x) => [x.url, { html: x.html, status: x.status || 200 }]));
+    let out = await r(env.BROWSER, urls.slice(0, RENDER_CAP));
+    const checked = out.filter((x) => isChallenge(x.html)).map((x) => x.url);
+    if (checked.length) {
+      await new Promise((res) => setTimeout(res, 6e3));
+      const again = new Map((await r(env.BROWSER, checked)).map((x) => [x.url, x]));
+      out = out.map((x) => again.get(x.url) ?? x);
+    }
+    return new Map(out.filter((x) => x.html && (x.status === 0 || x.status < 400) && !isChallenge(x.html)).map((x) => [x.url, { html: x.html, status: x.status || 200 }]));
   } catch {
     return /* @__PURE__ */ new Map();
   }
@@ -11368,7 +11633,7 @@ async function step(env, runId) {
         const origin = s.origin;
         if (!s.followQueue?.length) {
           const round2 = (s.followRound ?? 0) + 1;
-          if (round2 > 3) {
+          if (round2 > 4) {
             delete s.followQueue;
             s.phase = "documents";
             break;
@@ -11377,11 +11642,12 @@ async function step(env, runId) {
           const pages2 = await loadPages(env.DB, runId);
           const sch = ctxSchool(school);
           const own = pages2.filter((p) => p.slot !== "trust");
-          const ownFollow = own.filter((p) => p.slot === "follow").length;
-          const want = round2 <= 2 ? schoolFollowUps(round2 === 1 ? own : own.filter((p) => p.slot === "follow"), auditItems, sch, origin, FOLLOW_CAP - ownFollow).filter((u) => !pages2.some((p) => p.url === u) && isAllowed(u, s.robots?.rules)) : [];
+          const ownFollow = own.filter((p) => p.slot === "follow");
+          const fresh = (u) => !pages2.some((p) => p.url === u || p.finalUrl === u) && isAllowed(u, s.robots?.rules);
+          const want = round2 <= 2 ? schoolFollowUps(round2 === 1 ? own : ownFollow, auditItems, sch, origin, FOLLOW_CAP - ownFollow.length).filter(fresh) : round2 === 3 ? deepFollowUps(ownFollow, auditItems, sch, origin, pages2.map((p) => p.finalUrl || p.url), DEEP_CAP).filter(fresh) : [];
           const trust = round2 >= 2 ? trustFollowUps(pages2, auditItems, sch, trustToRead(trustHosts({ pages: pages2, school: sch }), pages2, sch.group_name ?? "")) : [];
           s.followQueue = [...want.map((u) => `S ${u}`), ...trust.slice(0, TRUST_CAP).map((u) => `T ${u}`)];
-          if (!s.followQueue.length && round2 >= 3) {
+          if (!s.followQueue.length && round2 >= 4) {
             s.phase = "documents";
             break;
           }
@@ -11390,14 +11656,18 @@ async function step(env, runId) {
         const next = s.followQueue.splice(0, tickMode(env) ? TICK.batch : BATCH);
         const ours = next.filter((x) => x.startsWith("S ")).map((x) => x.slice(2));
         const theirs = [];
+        const refused = [];
         s.hostRules ??= {};
         for (const x of next.filter((y) => y.startsWith("T "))) {
           const u = x.slice(2);
           if (await mayFetch(u, origin, s.robots?.rules, s.hostRules, fetch, polite(env))) theirs.push(u);
+          else refused.push({ ...emptyPage(u, 0), blocked: true, fetchError: "The trust website refused the request, or its robots.txt could not be read", slot: "trust" });
         }
         let pages = await crawlBatch([...ours, ...theirs]);
         pages = await rescue(env, pages);
+        const blockedTrust = pages.filter((p) => theirs.includes(p.url) && p.blocked).map((p) => ({ ...p, slot: "trust" }));
         pages = pages.filter((p) => p.isHtml && p.status >= 200 && p.status < 400).map((p) => ({ ...p, slot: theirs.includes(p.url) ? "trust" : "follow" }));
+        pages.push(...blockedTrust, ...refused);
         await savePages(env.DB, runId, pages);
         break;
       }
