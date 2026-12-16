@@ -42,7 +42,7 @@
     ],
     "negative": [
       "^(?!.*behaviou?r).*anti-?bullying",
-      "bullying policy",
+      "^(?!.*behaviou?r).*bullying policy",
       "\\bexams?\\b",
       "\\bjcq\\b"
     ],
@@ -411,7 +411,8 @@
       "mission",
       "(our )?vision",
       "(our )?core values",
-      "values and vision"
+      "values and vision",
+      "(school|our) values"
     ],
     "content": [
       "values|ethos|vision|mission|aims"
@@ -461,7 +462,8 @@
     ],
     "keywords": [
       "financial benchmarking",
-      "benchmarking (service|tool|website)"
+      "benchmarking (service|tool|website)",
+      "(schools? )?(financial )?bench ?marking"
     ],
     "allowOn": [
       "gov"
@@ -490,7 +492,7 @@
     ],
     "content": [
       "annual report|financial statements|accounts",
-      "trustees?|statement of financial activities|balance sheet|auditor|governance statement|income|expenditure"
+      "trustees?|statement of financial activities|balance sheet|auditor|governance statement|income|expenditure|audited|directors['’]? report|year ending"
     ],
     "negative": [
       "bulletin",
@@ -748,7 +750,8 @@
     "maxAgeMonths": null,
     "keywords": [
       "remote (education|learning)",
-      "online learning (offer|provision)"
+      "online learning (offer|provision)",
+      "online learning"
     ],
     "content": [
       "remote (education|learning)|online learning|home learning"
@@ -834,7 +837,8 @@
       "send (report|policy|local offer)",
       "send (&|and) inclusion",
       "special educational needs",
-      "local offer"
+      "local offer",
+      "sen(d)? information( report)?"
     ],
     "content": [
       "special educational needs|\\bsend\\b|\\bsen\\b",

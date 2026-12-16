@@ -109,7 +109,8 @@ const GENERIC_LINK = /^(please )?(click |tap )?(here|this link|link|more|more in
  */
 export function linkWords(t: string): string {
   return t
-    .replace(/([a-z0-9)\]])(PDF|DOCX?|XLSX?|PPTX?|Word|Excel|PowerPoint) (File|Document)\b/g, '$1 $2 $3')
+    .replace(/([a-z0-9)\]])(PDF|DOCX?|XLSX?|PPTX?|Word|Excel|PowerPoint) (File|Document)(?=\b|Download)/g, '$1 $2 $3')
+    .replace(/(File|Document)(Download|View)\b/g, '$1 $2')
     .replace(/([a-z])(pdf|docx?|xlsx?)$/, '$1 $2')
     .replace(/_+/g, ' ')
     .replace(/\s{2,}/g, ' ')
