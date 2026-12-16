@@ -52,7 +52,7 @@ describe('DfE duties', () => {
     expect(row('benchmarking')?.source.url).toContain('what-maintained-schools-must-publish-online');
     expect(row('allergy')?.source.url).toContain('allergy-safety-in-schools');
     expect(row('cookies')).toBeUndefined();
-    expect(list.counts.found + list.counts.missing).toBe(list.rows.length);
+    expect(list.counts.found + list.counts.missing + list.counts.unsure).toBe(list.rows.length);
     expect(list.counts.must.total + list.counts.should.total).toBe(list.rows.length);
   });
 

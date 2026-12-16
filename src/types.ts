@@ -26,7 +26,8 @@ export interface School {
 export type FoundOn = 'school' | 'trust' | 'la' | 'gov' | 'other';
 export type Confidence = 'high' | 'medium' | 'low';
 /** Statutory items have three outcomes, plus partial for details that are only half there. */
-export type Outcome = 'found' | 'not_found' | 'not_determined' | 'partial';
+/** listed: named on a page with no link to it (a policy list in plain text). Not found, but reported apart. */
+export type Outcome = 'found' | 'not_found' | 'not_determined' | 'partial' | 'listed';
 
 /** One status per site, recorded before any check runs. Sites that are not 'ok' are left out of every percentage. */
 export type ReachStatus =
@@ -80,6 +81,8 @@ export interface PageData {
   text: string;
   /** Text of the page's own content, without menus, sidebars and footers. */
   mainText?: string;
+  /** Short list items, cells and paragraphs in the content with no link in them, such as a policy named but not linked. */
+  unlinked?: string[];
   cookieBanner: boolean;
   /** Addresses of embedded frames, such as YouTube videos or Facebook posts. */
   iframes?: string[];

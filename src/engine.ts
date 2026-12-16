@@ -1,7 +1,7 @@
 import { auditItems, allChecks } from './checks/registry';
 import { PAGE_CAP } from './limits';
 import { analyser, nextDocuments, trustHosts, DOC_CAP } from './checks/audit/matcher';
-import { FOLLOW_CAP, TRUST_CAP, schoolFollowUps, trustFollowUps, trustToRead } from './crawler/follow';
+import { DEEP_CAP, FOLLOW_CAP, TRUST_CAP, deepFollowUps, schoolFollowUps, trustFollowUps, trustToRead } from './crawler/follow';
 import { homePage } from './checks/helpers';
 import { runChecks } from './checks/runner';
 import scoring from '../config/scoring.json';
@@ -236,7 +236,7 @@ export async function step(env: Env, runId: number): Promise<Step> {
         const origin = s.origin as string;
         if (!s.followQueue?.length) {
           const round = (s.followRound ?? 0) + 1;
-          if (round > 3) {
+          if (round > 4) {
             delete s.followQueue;
             s.phase = 'documents';
             break;
@@ -245,16 +245,20 @@ export async function step(env: Env, runId: number): Promise<Step> {
           const pages = await loadPages(env.DB, runId);
           const sch = ctxSchool(school);
           const own = pages.filter((p) => p.slot !== 'trust');
-          const ownFollow = own.filter((p) => p.slot === 'follow').length;
+          const ownFollow = own.filter((p) => p.slot === 'follow');
+          const fresh = (u: string) => !pages.some((p) => p.url === u || p.finalUrl === u) && isAllowed(u, s.robots?.rules);
           // Round 1: links on the key pages. Round 2: links on the follow-up pages (a document library's sub-pages), and the trust's home page.
-          // Round 3: pages on the trust's site.
+          // Round 3: links that name an item on policy and document list pages (a policy two clicks below a category page), and the trust's pages.
+          // Round 4: the trust's pages again, from what round 3 read there.
           const want =
             round <= 2
-              ? schoolFollowUps(round === 1 ? own : own.filter((p) => p.slot === 'follow'), auditItems, sch, origin, FOLLOW_CAP - ownFollow).filter((u) => !pages.some((p) => p.url === u) && isAllowed(u, s.robots?.rules))
-              : [];
+              ? schoolFollowUps(round === 1 ? own : ownFollow, auditItems, sch, origin, FOLLOW_CAP - ownFollow.length).filter(fresh)
+              : round === 3
+                ? deepFollowUps(ownFollow, auditItems, sch, origin, pages.map((p) => p.finalUrl || p.url), DEEP_CAP).filter(fresh)
+                : [];
           const trust = round >= 2 ? trustFollowUps(pages, auditItems, sch, trustToRead(trustHosts({ pages, school: sch }), pages, sch.group_name ?? '')) : [];
           s.followQueue = [...want.map((u) => `S ${u}`), ...trust.slice(0, TRUST_CAP).map((u) => `T ${u}`)];
-          if (!s.followQueue.length && round >= 3) {
+          if (!s.followQueue.length && round >= 4) {
             s.phase = 'documents';
             break;
           }

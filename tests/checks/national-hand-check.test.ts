@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { contentChecks } from '../../src/checks/audit/content-item';
 import { auditItems } from '../../src/checks/registry';
 import { livePages, allLivePages } from '../../src/checks/helpers';
-import { schoolFollowUps, trustFollowUps, trustToRead } from '../../src/crawler/follow';
+import { deepFollowUps, schoolFollowUps, trustFollowUps, trustToRead } from '../../src/crawler/follow';
 import type { CheckContext, DocMeta, PageData } from '../../src/types';
 import { ctxOf, page, readDoc } from '../helpers';
 
@@ -230,5 +230,80 @@ describe('round 3 hand check patterns', () => {
     const { parsePage } = await import('../../src/crawler/parse');
     const p = parsePage('<html><body><a href="/inspection">Inspection Reports​​​</a></body></html>', `${S}/`);
     expect(p.links[0].text).toBe('Inspection Reports');
+  });
+});
+
+describe('round 4 handover: listed, trust pointers and could-not-check', () => {
+  it('reports a policy named in a list with no link as listed, not missing', async () => {
+    const pol = withSlot(page(html('Policies', '<ul><li>Behaviour Policy</li><li>Charging and Remissions Policy</li><li><a href="/uploads/safeguarding.pdf">Safeguarding policy</a></li></ul>'), `${S}/policies`), 'policies');
+    const r = await run('audit.behaviour', site([home([]), pol]));
+    expect(r.outcome).toBe('listed');
+    expect(r.status).toBe('warn');
+    expect(r.summary).toMatch(/not linked/);
+  });
+
+  it('does not take a linked name or a news line as a listing', async () => {
+    const { parsePage } = await import('../../src/crawler/parse');
+    const p = parsePage('<html><body><main><ul><li><a href="/b.pdf">Behaviour policy</a></li><li><strong>Uniform</strong> list</li></ul><p>Our behaviour this week was great and we all had fun on the trip.</p></main></body></html>', `${S}/`);
+    expect(p.unlinked).toEqual(['Uniform list', 'Our behaviour this week was great and we all had fun on the trip.']);
+    const r = await run('audit.behaviour', site([withSlot(p, 'home')]));
+    expect(r.outcome).not.toBe('listed');
+  });
+
+  it('reads "see the trust website" for a trust item as could not check, not missing', async () => {
+    const fin = withSlot(page(html('Financial information', '<p>Our academy trust publishes its annual accounts and details of executive pay. Please see the Example Learning Trust website for these.</p>'), `${S}/financial-information`), 'follow');
+    const r = await run('audit.high-earners', site([home([]), fin], [], { sector: 'academy' }));
+    expect(r.outcome).toBe('not_determined');
+    expect(JSON.stringify(r.urls)).toMatch(/trust website/);
+  });
+
+  it('still finds the item on the trust site when the pointer is followed', async () => {
+    const h = page(html('Home', `<a href="${T}/">Part of the Example Learning Trust</a>`), `${S}/`);
+    const fin = withSlot(page(html('Financial information', '<p>Please see the trust website for executive pay.</p>'), `${S}/financial-information`), 'follow');
+    const pay = withSlot(page(html('Executive pay', '<p>The number of employees with a salary over £100,000 was 2, in the bands £100,000 to £110,000 and £120,000 to £130,000.</p>'), `${T}/executive-pay`), 'trust');
+    const r = await run('audit.high-earners', site([h, fin, pay], [], { sector: 'academy' }));
+    expect(r.outcome).toBe('found');
+    expect(r.found_on).toBe('trust');
+  });
+
+  it('counts could-not-check apart from missing in the DfE list', async () => {
+    const { dfeChecklist } = await import('../../src/checks/audit/dfe');
+    const results = [
+      { checkId: 'audit.behaviour', status: 'warn', summary: 'named', outcome: 'listed', urls: [{ url: `${S}/policies` }] },
+      { checkId: 'audit.complaints', status: 'na', summary: 'Complaints policy could not be checked.', outcome: 'not_determined', urls: [] },
+      { checkId: 'audit.equality', status: 'fail', summary: 'not found', outcome: 'not_found', urls: [] }
+    ] as never;
+    const list = dfeChecklist(results, auditItems, { phase: 'primary', sector: 'maintained' });
+    const by = (id: string) => list.rows.find((r) => r.id === id)!;
+    expect(by('behaviour').state).toBe('listed');
+    expect(by('complaints').state).toBe('unsure');
+    expect(by('equality').state).toBe('missing');
+    expect(list.counts.unsure).toBeGreaterThanOrEqual(1);
+    expect(list.counts.found + list.counts.missing + list.counts.unsure).toBe(list.rows.length);
+  });
+});
+
+describe('round 4 handover: a third look below policy category pages', () => {
+  const cat = withSlot(page(html('Policies: Safeguarding', '<a href="/policies-key-documents/category/8/whistleblowing">Whistleblowing</a> <a href="/policies-key-documents/category/8/staff-code">Staff code of conduct</a> <a href="/gallery/sports">Sports gallery</a>'), `${S}/policies-key-documents/category/8`), 'follow');
+  const news = withSlot(page(html('Year 4 trip', '<a href="/policies-key-documents/category/3/behaviour">Behaviour policy</a>'), `${S}/year-4/trip`), 'follow');
+
+  it('reads item links on a policy category page', () => {
+    const picks = deepFollowUps([cat], auditItems, { phase: 'primary', sector: 'academy' }, S, [cat.url]);
+    expect(picks).toEqual([`${S}/policies-key-documents/category/8/whistleblowing`]);
+  });
+
+  it('does not take a third look from pages that are not policy or document lists', () => {
+    expect(deepFollowUps([news], auditItems, { phase: 'primary', sector: 'academy' }, S, [news.url])).toEqual([]);
+  });
+});
+
+describe('round 4 handover: category pages of a policy library', () => {
+  it('crawls policy and document categories, but still skips blog categories', async () => {
+    const { isCrawlable } = await import('../../src/crawler/url');
+    expect(isCrawlable(`${S}/policies-key-documents/category/8/safeguarding`)).toBe(true);
+    expect(isCrawlable(`${S}/category/policies/`)).toBe(true);
+    expect(isCrawlable(`${S}/category/news/`)).toBe(false);
+    expect(isCrawlable(`${S}/blog/category/sport/`)).toBe(false);
+    expect(isCrawlable(`${S}/policies/tag/old/`)).toBe(false);
   });
 });
