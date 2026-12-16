@@ -445,3 +445,49 @@ describe('round 6 recheck', () => {
     expect(picks).toContain(`${S}/compliance`);
   });
 });
+
+describe('round 7 hand check patterns', () => {
+  it('reads the trust site when the school sits on a subdomain of it', () => {
+    const S2 = 'https://riverside.exampletrust.org';
+    const h = { ...page(html('Home', '<a href="https://www.exampletrust.org/">View the Trust website</a>'), `${S2}/`), slot: 'home' };
+    const more = Array.from({ length: 25 }, (_, i) => ({ ...page(html(`Page ${i}`, '<p>x</p>'), `${S2}/p${i}`), slot: 'follow' }));
+    const urls = trustFollowUps([h, ...more], auditItems, { phase: 'primary', sector: 'academy' }, ['exampletrust.org']);
+    expect(urls).toContain('https://www.exampletrust.org/');
+  });
+});
+
+describe('round 7 wording and sites', () => {
+  it('reads "Planpdf", a policy on every.education, interests in a table and a music development document', async () => {
+    const { linkWords } = await import('../../src/crawler/parse');
+    expect(linkWords('Equality and Accessibility Planpdf')).toBe('Equality and Accessibility Plan pdf');
+    const pol = withSlot(page(html('Policies', '<a href="https://www.every.education/Open/SingleDocumentEmbedLink?guid=1">Riverside PSHE including RSE Policy</a>'), `${S}/policies`), 'policies');
+    const r = await run('audit.rse', site([home([]), pol], [], { sector: 'academy' }));
+    expect(r.outcome).not.toBe('not_found');
+    const gov = withSlot(page(html('School Trustees', '<p><strong>Business and Other Interests of the Current Trustees</strong></p><table><tr><td>Trustee</td><td>Business or Pecuniary Interests</td></tr><tr><td>A Smith</td><td>None</td></tr></table>'), `${S}/our-school/school-governors`), 'governance');
+    expect((await run('audit.interests', site([home([]), gov], [], { sector: 'academy' }))).outcome).toBe('found');
+  });
+
+  it('reads a domain redirect error page as no website', async () => {
+    const { classifyHome } = await import('../../src/crawler/reach');
+    expect(classifyHome({ status: 200, finalUrl: `${S}/`, blocked: false, body: '<html><head><title>Oops, something is wrong</title></head><body>naked domain redirect service <a href="http://www.wwwizer.com/">WWWizer</a></body></html>' }, `${S}/`)).toBe('parked');
+  });
+});
+
+describe('a policies page that refuses us', () => {
+  it('makes items we could not find "could not check"', async () => {
+    const refused = { ...page('', `${S}/statutory/school-policies`), status: 403, isHtml: false, blocked: true, slot: 'policies' } as PageData;
+    const other = withSlot(page(html('About us', '<p>Welcome</p>'), `${S}/about`), 'about');
+    expect((await run('audit.accessibility-plan', site([home([]), refused, other, ...Array.from({ length: 10 }, (_, i) => withSlot(page(html(`P${i}`, '<p>x</p>'), `${S}/p${i}`), 'follow'))], [], { sector: 'academy' }))).outcome).toBe('not_determined');
+  });
+});
+
+describe('round 7 recheck', () => {
+  it('reads interests under a bold paragraph heading and a "Shape of the Day" page', async () => {
+    const rows = Array.from({ length: 400 }, (_, i) => `<tr><td>Trustee ${i}</td><td>None declared, appointed by members</td></tr>`).join('');
+    const gov = withSlot(page(html('School Trustees', `<p>Our trustees are listed below. They are appointed by the members.</p>${'<p>Trustee biography text. </p>'.repeat(200)}<p><strong>Business and Other Interests of the Current Trustees</strong></p><table>${rows}</table>`), `${S}/our-school/school-governors`), 'governance');
+    const ri = await run('audit.interests', site([home([]), gov], [], { sector: 'academy' }));
+    expect(ri.outcome, JSON.stringify(ri).slice(0, 400)).toBe('found');
+    const day = withSlot(page(html('Shape of the Day', '<table><tr><td>Period 1</td><td>08:50</td><td>09:50</td></tr></table><p>Total number of hours open per week: 32.5</p>'), `${S}/shape-of-the-day`), 'follow');
+    expect((await run('audit.opening-hours', site([home([]), day], [], { phase: 'secondary', sector: 'academy' }))).outcome).toBe('found');
+  });
+});
