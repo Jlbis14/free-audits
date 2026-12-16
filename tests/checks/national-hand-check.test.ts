@@ -545,6 +545,15 @@ describe('round 11 hand check patterns', () => {
     expect(urls).toContain(`${T}/statutory-information/statutory-documentation`);
   });
 
+  it('reads "View/download" links by the card heading above them', async () => {
+    const h = withSlot(page(html('Home', `<a href="${T}/">Riverside Learning Trust</a>`), `${S}/`), 'home');
+    const card = (y: number) => `<div class="doc-card"><div class="doc-card-content"><h3>${y} Riverside Learning Trust Financial Statement</h3></div><a href="${T}/uploads/${y}-fs.pdf">View/download</a></div>`;
+    const sd = withSlot(page(html('Statutory Documentation', `<div class="grid">${card(2024)}${card(2025)}</div>`), `${T}/statutory-documentation`), 'trust');
+    const doc = readDoc(`${T}/uploads/2025-fs.pdf`, 'Riverside Learning Trust annual report and financial statements for the year ended 31 August 2025. Trustees report. Independent auditor report.');
+    const r = await run('audit.finance', site([h, sd], [doc], { sector: 'academy', group_name: 'RIVERSIDE LEARNING TRUST' }));
+    expect(r.outcome).toBe('found');
+  });
+
   it('reads an "Achievement" page for results', () => {
     const p = withSlot(page(html('Key information', `<a href="/key-information/achievement-1">Achievement</a>`), `${S}/key-information`), 'statutory');
     expect(schoolFollowUps([home([]), p], auditItems, { phase: 'primary', sector: 'academy' }, S)).toContain(`${S}/key-information/achievement-1`);
@@ -566,6 +575,11 @@ describe('round 11 hand check patterns', () => {
   it('does not take a parent app page that mentions allergy information', async () => {
     const app = withSlot(page(html('Parents Communication App', '<h2>Updating Medical &amp; Allergy Information</h2><p>Find out how to check and update your child\'s medical, allergy and health information.</p>'), `${S}/parents/parent-app`), 'follow');
     expect((await run('audit.allergy', site([home([]), app]))).outcome).not.toBe('found');
+  });
+
+  it('does not take a school meals page with a food allergies section', async () => {
+    const meals = withSlot(page(html('School Meals', '<h2>Food Allergies &amp; Dietary Requirements</h2><p>Please tell the school about any food allergies or intolerances.</p>'), `${S}/parents/school-meals`), 'follow');
+    expect((await run('audit.allergy', site([home([]), meals]))).outcome).not.toBe('found');
   });
 
   it('does not take a trustee vacancies page as governance', async () => {
