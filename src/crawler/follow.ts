@@ -3,7 +3,7 @@
 // a governors page with declarations of interest, an RE page with the right to withdraw, a trust's executive pay page.
 // These pages are read for the statutory checks only. They carry slot 'follow' or 'trust', so page-level measures
 // (sharing images, titles, mobile and so on) stay "of the key pages", comparable with earlier runs.
-import { acronym, compile, appliesTo, hostNamesGroup, NOT_A_TRUST_SITE, TRUST_ITEMS } from '../checks/audit/matcher';
+import { acronym, compile, appliesTo, hostNamesGroup, linkNamesGroup, NOT_A_TRUST_SITE, TRUST_ITEMS } from '../checks/audit/matcher';
 import { hostKey, isCrawlable, isDocument, isSameSite, pageKey } from './url';
 import type { AuditItem, PageData, Phase, Sector } from '../types';
 
@@ -73,7 +73,7 @@ interface Pick {
 }
 
 /** Ranks links: 3 for each statutory item whose words they carry, 1 for a hub word. Stable: score, depth, address. */
-function rank(links: { href: string; text: string; context?: string }[], items: AuditItem[], keep: (u: string) => boolean, have: Set<string>, origin: string): Pick[] {
+function rank(links: { href: string; text: string; context?: string }[], items: AuditItem[], keep: (u: string) => boolean, have: Set<string>, origin: string, group = ''): Pick[] {
   const seen = new Set([...have].map(lastPart).filter((x) => BOILER.test(x)));
   const res = items.map((i) => compile([...i.keywords, ...(i.followKeywords ?? [])]));
   const best = new Map<string, number>();
@@ -93,7 +93,9 @@ function rank(links: { href: string; text: string; context?: string }[], items: 
     const itemHits = res.filter((r) => r.test(label)).length;
     // An HTML site map lists every page: read it first, so the next round can pick from all of them.
     // A list of policies or documents names many items at once: read it early too (round 10 hand check).
-    const score = itemHits * 3 + (HUB.test(label) ? 1 : 0) + (SITEMAP.test(label) ? 6 : 0) + (POLICY_LIST.test(l.text) ? 9 : 0);
+    // A page about the school's trust lists the trust's documents and links its website (round 12 hand check).
+    const aboutTrust = !!group && linkNamesGroup(l.text, group);
+    const score = itemHits * 3 + (HUB.test(label) ? 1 : 0) + (SITEMAP.test(label) ? 6 : 0) + (POLICY_LIST.test(l.text) ? 9 : 0) + (aboutTrust ? 3 : 0);
     if (!score) continue;
     best.set(u, Math.max(best.get(u) ?? 0, score));
   }
@@ -106,11 +108,11 @@ function rank(links: { href: string; text: string; context?: string }[], items: 
  * The school's own follow-up pages: links on any page already read that name a statutory item or a hub.
  * A link that names an item always comes before a plain hub link.
  */
-export function schoolFollowUps(pages: PageData[], items: AuditItem[], school: { phase: Phase; sector?: Sector }, origin: string, cap = FOLLOW_CAP): string[] {
+export function schoolFollowUps(pages: PageData[], items: AuditItem[], school: { phase: Phase; sector?: Sector; group_name?: string | null }, origin: string, cap = FOLLOW_CAP): string[] {
   const apply = items.filter((i) => appliesTo(i, school.phase, school.sector ?? 'all'));
   const have = new Set(pages.flatMap((p) => [p.url, p.finalUrl].filter(Boolean) as string[]).map((u) => pageKey(u, origin)));
   const links = pages.filter((p) => p.isHtml && p.status >= 200 && p.status < 300 && isSameSite(p.url, origin)).flatMap((p) => p.links);
-  return rank(links, apply, (u) => isSameSite(u, origin), have, origin).slice(0, cap).map((p) => p.url);
+  return rank(links, apply, (u) => isSameSite(u, origin), have, origin, school.group_name ?? '').slice(0, cap).map((p) => p.url);
 }
 
 export { TRUST_ITEMS };
@@ -164,7 +166,7 @@ export function trustToRead(hosts: string[], pages: PageData[], group: string): 
       const h = hostKey(l.href);
       count.set(h, (count.get(h) ?? 0) + 1);
       const label = `${l.text} ${l.context ?? ''}`.toLowerCase();
-      if (g.length > 3 && label.includes(g)) named.add(h);
+      if (linkNamesGroup(label, group)) named.add(h);
     }
   }
   const usable = hosts.filter((h) => !NOT_A_TRUST_SITE.test(h) && h !== school && !(school && h.endsWith('.' + school)));
