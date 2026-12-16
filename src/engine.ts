@@ -9,7 +9,7 @@ import { aiEnabled } from './ai/client';
 import { aiReview } from './ai/review';
 import { getAxe } from './crawler/axe-hook';
 import { crawlBatch, discoveredLinks } from './crawler/crawl';
-import { configureFetch, fetchDocMeta, userAgent } from './crawler/fetch';
+import { configureFetch, fetchDocMeta, isChallenge, userAgent } from './crawler/fetch';
 import { KEY_PAGE_COUNT, pickKeyPages, sortedQueue, type KeyPick } from './crawler/key-pages';
 import { emptyPage, parsePage } from './crawler/parse';
 import { REACH_ATTEMPTS, REACH_RETRY_MS, TRANSIENT, reachOnce, type ReachAttempt } from './crawler/reach';
@@ -101,7 +101,8 @@ async function render(env: Env, urls: string[]): Promise<Map<string, { html: str
   if (!r || !env.BROWSER || !urls.length) return new Map();
   try {
     const out = await r(env.BROWSER, urls.slice(0, RENDER_CAP));
-    return new Map(out.filter((x) => x.html && (x.status === 0 || x.status < 400)).map((x) => [x.url, { html: x.html, status: x.status || 200 }]));
+    // A bot check page that the browser was shown is not the page: it stays blocked (round 6 hand check).
+    return new Map(out.filter((x) => x.html && (x.status === 0 || x.status < 400) && !isChallenge(x.html)).map((x) => [x.url, { html: x.html, status: x.status || 200 }]));
   } catch {
     return new Map();
   }
