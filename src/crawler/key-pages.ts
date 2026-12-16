@@ -26,7 +26,7 @@ export const SLOTS: Slot[] = [
   { id: 'governance', match: /\bgovern(ance|ors?|ing)\b|\btrustees?\b/i },
   { id: 'ofsted', match: /\bofsted\b|\bperformance\b|\bresults\b|\bexam(ination)?s? data\b/i, not: /\bnews\b/i },
   { id: 'contact', match: /\bcontact( us)?\b|\bfind us\b|\bget in touch\b/i },
-  { id: 'term-dates', match: /\bterm dates\b|\bterm ?[/&] ?(diary|holiday) dates\b|\bschool calendar\b|\bholiday dates\b|\bterm and holiday\b/i },
+  { id: 'term-dates', match: /\bterm dates\b|\bterm ?[/&] ?(diary|holiday) dates\b|\bschool calendar\b|\bholiday dates\b|\bterm and holiday\b|^\s*calendar\s*$/i },
   { id: 'equality', match: /\bequalit(y|ies)\b|\bdiversity\b/i },
   { id: 'accessibility-plan', match: /\baccess(ibility)? plan\b|\baccessibility\b/i, not: /\bstatement\b/i },
   { id: 'complaints', match: /\bcomplaints?\b/i, not: /\bexam/i },

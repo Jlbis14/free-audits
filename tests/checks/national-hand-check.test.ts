@@ -506,3 +506,21 @@ describe('round 8 hand check patterns', () => {
     expect((await run('audit.finance', site([home([[`${T}/`, 'Example Learning Trust']]), fin], [], { sector: 'academy', group_name: 'Example Learning Trust' }))).outcome).toBe('found');
   });
 });
+
+describe('round 9 hand check patterns', () => {
+  it('reads a trust site named only in a link\'s words', async () => {
+    const { trustHosts } = await import('../../src/checks/audit/matcher');
+    const pol = withSlot(page(html('Policies', '<a href="https://www.rvst.example.org/our-policies">RIVERSIDE VALLEY SCHOOLS TRUST POLICIES</a>'), `${S}/policies`), 'policies');
+    expect(trustHosts(site([home([]), pol], [], { sector: 'academy', group_name: 'RIVERSIDE VALLEY SCHOOLS TRUST' }))).toContain('rvst.example.org');
+  });
+
+  it('takes an "Accessibility Statement and Plan", a plain "Calendar" menu link, and term dates in its text', async () => {
+    const pol = withSlot(page(html('Policies', '<a href="/policies/accessibility_statement_and_plan">TALA Accessibility Statement and Plan (Oct 2026)</a>'), `${S}/policies`), 'policies');
+    expect((await run('audit.accessibility-plan', site([home([]), pol], [], { sector: 'academy' }))).outcome).not.toBe('not_found');
+    const { pickKeyPages } = await import('../../src/crawler/key-pages');
+    const h = page(`<html><body><nav><a href="/calendar/">Calendar</a></nav></body></html>`, `${S}/`);
+    expect(pickKeyPages(h, [], S, 'secondary').find((p) => p.slot === 'term-dates')?.url).toBe(`${S}/calendar`);
+    const cal = withSlot(page(html('Calendar', '<p>Term dates</p><p>Holiday School Closes School Opens Summer Tuesday 1st September 2026 Autumn mid-term Friday 23rd October 2026 Monday 2nd November 2026</p>'), `${S}/calendar`), 'term-dates');
+    expect((await run('audit.term-dates', site([home([]), cal]))).outcome).toBe('found');
+  });
+});
