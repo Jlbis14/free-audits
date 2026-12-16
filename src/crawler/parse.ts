@@ -103,6 +103,18 @@ export function detectBuilder(html: string, generator: string | null): string {
 const GENERIC_LINK = /^(please )?(click |tap )?(here|this link|link|more|more info(rmation)?|read more|find out more|view|download|see here|website)\.?$/i;
 
 /** The sentence or list item around a link, at most 240 characters. */
+/**
+ * Link words as a visitor reads them. Some school site builders glue the file type to the name ("Articles of
+ * AssociationPDF File") and some files keep their underscores ("music_development_plan_summary") (round 6 hand check).
+ */
+export function linkWords(t: string): string {
+  return t
+    .replace(/([a-z0-9)\]])(PDF|DOCX?|XLSX?|PPTX?|Word|Excel|PowerPoint) (File|Document)\b/g, '$1 $2 $3')
+    .replace(/_+/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
 function sentenceAround(a: { parentNode: unknown; text: string }): string {
   let n = a.parentNode as { tagName?: string; text?: string; parentNode?: unknown } | null;
   for (let i = 0; n && i < 4; i++, n = n.parentNode as typeof n) {
@@ -176,7 +188,7 @@ export function parsePage(html: string, url: string, status = 200, finalUrl = ur
     const href = normalise(a.getAttribute('href') ?? '', finalUrl);
     if (!href || seen.has(href + '|' + clean(a.text))) continue;
     seen.add(href + '|' + clean(a.text));
-    const text = clean(a.text || a.getAttribute('aria-label') || a.getAttribute('title') || '').slice(0, 100);
+    const text = linkWords(clean(a.text || a.getAttribute('aria-label') || a.getAttribute('title') || '')).slice(0, 100);
     const context = GENERIC_LINK.test(text) ? sentenceAround(a) : '';
     links.push({ href, text, internal: isSameSite(href, finalUrl), zone: zoneOf(a), ...(context ? { context } : {}) });
   }
