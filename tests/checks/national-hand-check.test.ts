@@ -534,3 +534,48 @@ describe('round 10 hand check patterns', () => {
     expect(picks).toContain(`${S}/key-information/policies-and-documents/item/21/school-policies-and-documents`);
   });
 });
+
+describe('round 11 hand check patterns', () => {
+  it('reads the trust\'s "Statutory Information" list before careers and about pages', () => {
+    const h = withSlot(page(html('Home', `<a href="${T}/">Riverside Multi Academy Trust</a>`), `${S}/`), 'home');
+    const extra = Array.from({ length: 12 }, (_, i) => `<a href="${T}/about-us/page-${i}">About us ${i}</a>`).join(' ');
+    const th = withSlot(page(html('Statutory information', `${extra} <a href="${T}/careers">Careers</a> <a href="${T}/statutory-information/statutory-information">Statutory Information</a> <a href="${T}/statutory-information/statutory-documentation">Statutory Documentation</a>`), `${T}/statutory-information`), 'trust');
+    const urls = trustFollowUps([h, th], auditItems, { phase: 'primary', sector: 'academy' }, ['trust.example'], 4);
+    expect(urls).toContain(`${T}/statutory-information/statutory-information`);
+    expect(urls).toContain(`${T}/statutory-information/statutory-documentation`);
+  });
+
+  it('reads an "Achievement" page for results', () => {
+    const p = withSlot(page(html('Key information', `<a href="/key-information/achievement-1">Achievement</a>`), `${S}/key-information`), 'statutory');
+    expect(schoolFollowUps([home([]), p], auditItems, { phase: 'primary', sector: 'academy' }, S)).toContain(`${S}/key-information/achievement-1`);
+  });
+
+  it('takes "Exec Pay 2024-2025" on a trust reports page', async () => {
+    const h = withSlot(page(html('Home', `<a href="${T}/">Riverside Trust</a>`), `${S}/`), 'home');
+    const rep = withSlot(page(html('Reports and accounts', `<a href="${T}/uploads/exec-pay.pdf">Exec Pay 2024-2025</a>`), `${T}/reports-and-accounts`), 'trust');
+    const doc = readDoc(`${T}/uploads/exec-pay.pdf`, 'Executive pay 2024-2025. Number of employees with benefits over £100,000: £100,001 - £110,000: 1.');
+    expect((await run('audit.high-earners', site([h, rep], [doc], { sector: 'academy' }))).outcome).toBe('found');
+  });
+
+  it('takes a "Music Plan" link', async () => {
+    const pol = withSlot(page(html('Music', `<a href="${S}/docs/music-plan-riverside.pdf">Music Plan Riverside</a>`), `${S}/music`), 'follow');
+    const doc = readDoc(`${S}/docs/music-plan-riverside.pdf`, 'Music development plan summary 2026-27. Our music curriculum, co-curricular music and musical experiences.');
+    expect((await run('audit.music-plan', site([home([]), pol], [doc]))).outcome).toBe('found');
+  });
+
+  it('does not take a parent app page that mentions allergy information', async () => {
+    const app = withSlot(page(html('Parents Communication App', '<h2>Updating Medical &amp; Allergy Information</h2><p>Find out how to check and update your child\'s medical, allergy and health information.</p>'), `${S}/parents/parent-app`), 'follow');
+    expect((await run('audit.allergy', site([home([]), app]))).outcome).not.toBe('found');
+  });
+
+  it('does not take a trustee vacancies page as governance', async () => {
+    const h = withSlot(page(html('Home', `<a href="${T}/">Riverside Trust</a>`), `${S}/`), 'home');
+    const v = withSlot(page(html('Current Trustee Vacancies', '<p>Current Trustee Vacancies. Working for the trust. Become a local trust committee member.</p>'), `${T}/current-trustee-vacancies`), 'trust');
+    expect((await run('audit.governance', site([h, v], [], { sector: 'academy' }))).outcome).not.toBe('found');
+  });
+
+  it('does not take an RSE consultation page as the RSE policy', async () => {
+    const c = withSlot(page(html('Riverside Junior School - RSE Consultation', '<p>RSE Consultation (Relationships and Sex Education). Our governing body is updating our PSHE policy. Please share your views in our survey.</p>'), `${S}/curriculum/pshe/rse-consultation`), 'follow');
+    expect((await run('audit.rse', site([home([]), c]))).outcome).not.toBe('found');
+  });
+});

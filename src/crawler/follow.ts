@@ -65,7 +65,7 @@ const lastPart = (u: string): string => {
   }
 };
 
-const POLICY_LIST = /\b(policies|(key |statutory |school |trust )?documents|document library)\b/i;
+const POLICY_LIST = /\b(policies|(key |statutory |school |trust )?documents|document library|(statutory )?documentation|statutory information)\b/i;
 
 interface Pick {
   url: string;
