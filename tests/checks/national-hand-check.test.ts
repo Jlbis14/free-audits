@@ -204,3 +204,31 @@ describe('round 2 hand check patterns', () => {
     expect(r.status).toBe('pass');
   });
 });
+
+describe('round 3 hand check patterns', () => {
+  it('counts the trust domain above a school subdomain as the trust', async () => {
+    const { registrable } = await import('../../src/checks/audit/matcher');
+    expect(registrable('riverside.examplelearning.org.uk')).toBe('examplelearning.org.uk');
+    expect(registrable('www.school.org')).toBe('school.org');
+    const sch = 'https://riverside.examplelearning.org.uk';
+    const home2 = page(html('Home', '<a href="https://www.examplelearning.org.uk/cookies-policy">Cookies policy</a>'), `${sch}/`);
+    const pol = withSlot(page(html('Cookies policy', '<p>We use cookies. You can manage cookies and analytics cookies in settings.</p>'), 'https://www.examplelearning.org.uk/cookies-policy'), 'trust');
+    const r = await run('audit.cookies', site([home2, pol], [], { url: `${sch}/` }));
+    expect(r.found_on).toBe('trust');
+  });
+
+  it('does not treat other schools in a council sch.uk area as the trust', async () => {
+    const { registrable } = await import('../../src/checks/audit/matcher');
+    expect(registrable('riverside.kent.sch.uk')).toBe('kent.sch.uk');
+    const sch = 'https://riverside.kent.sch.uk';
+    const home2 = page(html('Home', '<a href="https://other.kent.sch.uk/cookies">Cookies</a>'), `${sch}/`);
+    const r = await run('audit.cookies', site([home2], [], { url: `${sch}/` }));
+    expect(r.found_on).toBeUndefined();
+  });
+
+  it('ignores zero-width characters in link text', async () => {
+    const { parsePage } = await import('../../src/crawler/parse');
+    const p = parsePage('<html><body><a href="/inspection">Inspection Reports​​​</a></body></html>', `${S}/`);
+    expect(p.links[0].text).toBe('Inspection Reports');
+  });
+});

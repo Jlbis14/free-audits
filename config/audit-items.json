@@ -545,7 +545,8 @@
     "maxAgeMonths": 12,
     "keywords": [
       "(register|declarations?) of (business |pecuniary )?interests?",
-      "(business|pecuniary) interests"
+      "(business|pecuniary) interests",
+      "business of interests?"
     ],
     "content": [
       "interest",
@@ -830,7 +831,11 @@
       "maintained": "must",
       "academy": "must"
     },
-    "fix": "Link to your page on the DfE Find and compare schools service and publish your headline results."
+    "fix": "Link to your page on the DfE Find and compare schools service and publish your headline results.",
+    "followKeywords": [
+      "(student|pupil) outcomes",
+      "results"
+    ]
   },
   {
     "id": "allergy",

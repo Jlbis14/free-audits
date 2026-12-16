@@ -60,6 +60,22 @@ const FILE_LINK = /\.(pdf|docx?)(\?|$)|download|attachments?|\/files?\/|\/upload
 const hostOf = (u: string): string => hostKey(u);
 const sameOrSub = (h: string, base: string): boolean => !!h && !!base && (h === base || h.endsWith('.' + base));
 
+/** The part of a host its owner registered: examplelearning.org.uk for riverside.examplelearning.org.uk, school.org for www.school.org. */
+const UK_SLD = /^(co|org|ac|net|ltd|plc|me|sch|gov|nhs|police)$/;
+export function registrable(host: string): string {
+  const parts = host.replace(/^www\./, '').split('.');
+  const n = parts.length >= 3 && parts[parts.length - 1] === 'uk' && UK_SLD.test(parts[parts.length - 2]) ? 3 : 2;
+  return parts.slice(-n).join('.');
+}
+/**
+ * A school site on a subdomain of its trust's domain (riverside.examplelearning.org.uk): other hosts on that domain are the
+ * trust's (round 3 hand check). Not for sch.uk or gov.uk, where the shared part is a council area, not an owner.
+ */
+const sameOwner = (h: string, school: string): boolean => {
+  const r = registrable(school);
+  return !!h && !!school && !/\.(sch|gov)\.uk$/.test(r) && registrable(h) === r && h !== school;
+};
+
 const trustCache = new WeakMap<object, string[]>();
 
 /**
@@ -96,6 +112,7 @@ export function foundOn(url: string, ctx: Pick<CheckContext, 'pages' | 'school'>
   const school = hostOf(ctx.school.url);
   if (sameOrSub(h, school) || FILE_HOSTS.test(h)) return 'school';
   if (trustHosts(ctx).some((t) => sameOrSub(h, t))) return 'trust';
+  if (sameOwner(h, school)) return 'trust';
   if (item?.linkHosts?.some((x) => h.endsWith(x)) || GOV_HOSTS.test(h)) return 'gov';
   if (h.endsWith('.gov.uk')) return 'la';
   return 'other';
