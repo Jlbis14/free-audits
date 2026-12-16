@@ -11,7 +11,7 @@ import { getAxe } from './crawler/axe-hook';
 import { crawlBatch, discoveredLinks } from './crawler/crawl';
 import { configureFetch, fetchDocMeta, userAgent } from './crawler/fetch';
 import { KEY_PAGE_COUNT, pickKeyPages, sortedQueue, type KeyPick } from './crawler/key-pages';
-import { parsePage } from './crawler/parse';
+import { emptyPage, parsePage } from './crawler/parse';
 import { REACH_ATTEMPTS, REACH_RETRY_MS, TRANSIENT, reachOnce, type ReachAttempt } from './crawler/reach';
 import { getRenderer } from './crawler/render-hook';
 import { readHttps, readRobots, readSitemap } from './crawler/sitemap';
@@ -267,16 +267,21 @@ export async function step(env: Env, runId: number): Promise<Step> {
         const next = s.followQueue.splice(0, tickMode(env) ? TICK.batch : BATCH);
         const ours = next.filter((x) => x.startsWith('S ')).map((x) => x.slice(2));
         const theirs: string[] = [];
+        const refused: PageData[] = [];
         s.hostRules ??= {};
         for (const x of next.filter((y) => y.startsWith('T '))) {
           const u = x.slice(2);
           if (await mayFetch(u, origin, s.robots?.rules, s.hostRules, fetch, polite(env))) theirs.push(u);
+          // Kept as a refused trust page, so trust-level items there read "could not check", not "not found".
+          else refused.push({ ...emptyPage(u, 0), blocked: true, fetchError: 'The trust website refused the request, or its robots.txt could not be read', slot: 'trust' });
         }
         let pages = await crawlBatch([...ours, ...theirs]);
         pages = await rescue(env, pages);
         // Only readable web pages are kept. A follow-up link that turns out to be a PDF or Word file is left for the
         // documents phase, which reads its text; stored as a page it would hide the document behind an empty page.
+        const blockedTrust = pages.filter((p) => theirs.includes(p.url) && p.blocked).map((p) => ({ ...p, slot: 'trust' }));
         pages = pages.filter((p) => p.isHtml && p.status >= 200 && p.status < 400).map((p) => ({ ...p, slot: theirs.includes(p.url) ? 'trust' : 'follow' }));
+        pages.push(...blockedTrust, ...refused);
         await savePages(env.DB, runId, pages);
         break;
       }

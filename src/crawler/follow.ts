@@ -3,7 +3,7 @@
 // a governors page with declarations of interest, an RE page with the right to withdraw, a trust's executive pay page.
 // These pages are read for the statutory checks only. They carry slot 'follow' or 'trust', so page-level measures
 // (sharing images, titles, mobile and so on) stay "of the key pages", comparable with earlier runs.
-import { compile, appliesTo, hostNamesGroup, TRUST_ITEMS } from '../checks/audit/matcher';
+import { acronym, compile, appliesTo, hostNamesGroup, NOT_A_TRUST_SITE, TRUST_ITEMS } from '../checks/audit/matcher';
 import { hostKey, isCrawlable, isDocument, isSameSite, pageKey } from './url';
 import type { AuditItem, PageData, Phase, Sector } from '../types';
 
@@ -71,7 +71,7 @@ interface Pick {
 }
 
 /** Ranks links: 3 for each statutory item whose words they carry, 1 for a hub word. Stable: score, depth, address. */
-function rank(links: { href: string; text: string }[], items: AuditItem[], keep: (u: string) => boolean, have: Set<string>, origin: string): Pick[] {
+function rank(links: { href: string; text: string; context?: string }[], items: AuditItem[], keep: (u: string) => boolean, have: Set<string>, origin: string): Pick[] {
   const seen = new Set([...have].map(lastPart).filter((x) => BOILER.test(x)));
   const res = items.map((i) => compile([...i.keywords, ...(i.followKeywords ?? [])]));
   const best = new Map<string, number>();
@@ -85,7 +85,7 @@ function rank(links: { href: string; text: string }[], items: AuditItem[], keep:
       if (seen.has(last)) continue;
       seen.add(last);
     }
-    const label = `${l.text} ${words(u)}`;
+    const label = `${l.text} ${l.context ?? ''} ${words(u)}`;
     // News and calendar addresses are skipped, except short ones some builders use for real pages (/news/send).
     if (DATED.test(words(u)) || (NEWSY.test(words(u)) && depth(u) > 2)) continue;
     const itemHits = res.filter((r) => r.test(label)).length;
@@ -122,13 +122,23 @@ export function trustFollowUps(pages: PageData[], items: AuditItem[], school: { 
   const have = new Set(pages.flatMap((p) => [p.url, p.finalUrl].filter(Boolean) as string[]));
   const trustPages = pages.filter((p) => onTrust(p.finalUrl || p.url) && p.isHtml && p.status >= 200 && p.status < 300);
   const out: string[] = [];
+  const links = [...trustPages.flatMap((p) => p.links), ...pages.flatMap((p) => p.links).filter((l) => onTrust(l.href))];
+  // The trust's address as the school links it (www.example.org, not example.org): a bare host can redirect, and the
+  // pages read must keep the address the links use (round 4 hand check).
+  const originOf = (t: string): string => {
+    const seen = [...trustPages.map((p) => p.finalUrl || p.url), ...links.map((l) => l.href)].find((u) => hostKey(u) === t);
+    try {
+      return seen ? new URL(seen).origin : `https://${t}`;
+    } catch {
+      return `https://${t}`;
+    }
+  };
   for (const t of trustHosts) {
-    const home = `https://${t}/`;
+    const home = `${originOf(t)}/`;
     if (!trustPages.some((p) => hostKey(p.finalUrl || p.url) === t) && !have.has(home)) out.push(home);
   }
   const apply = items.filter((i) => TRUST_ITEMS.has(i.id) && appliesTo(i, school.phase, school.sector ?? 'all'));
-  const links = [...trustPages.flatMap((p) => p.links), ...pages.flatMap((p) => p.links).filter((l) => onTrust(l.href))];
-  const origin = trustPages[0] ? new URL(trustPages[0].finalUrl || trustPages[0].url).origin : `https://${trustHosts[0]}`;
+  const origin = trustPages[0] ? new URL(trustPages[0].finalUrl || trustPages[0].url).origin : originOf(trustHosts[0]);
   for (const p of rank(links, apply, onTrust, have, origin)) out.push(p.url);
   return [...new Set(out)].filter((u) => !have.has(u)).slice(0, Math.max(0, cap - trustPages.length));
 }
@@ -140,10 +150,27 @@ export function trustFollowUps(pages: PageData[], items: AuditItem[], school: { 
  */
 export function trustToRead(hosts: string[], pages: PageData[], group: string): string[] {
   const g = group.trim().toLowerCase();
+  const school = hostKey(pages.find((p) => p.slot === 'home')?.finalUrl || pages[0]?.url || '');
   const named = new Set<string>();
-  for (const p of pages) for (const l of p.links) if (g.length > 3 && l.text.toLowerCase().includes(g)) named.add(hostKey(l.href));
-  if (g.length > 3) return hosts.filter((h) => hostNamesGroup(h, group) || named.has(h)).slice(0, 2);
+  const count = new Map<string, number>();
+  for (const p of pages) {
+    for (const l of p.links) {
+      const h = hostKey(l.href);
+      count.set(h, (count.get(h) ?? 0) + 1);
+      const label = `${l.text} ${l.context ?? ''}`.toLowerCase();
+      if (g.length > 3 && label.includes(g)) named.add(h);
+    }
+  }
+  const usable = hosts.filter((h) => !NOT_A_TRUST_SITE.test(h) && h !== school && !(school && h.endsWith('.' + school)));
+  // Several hosts can carry the trust's name: its sister schools (examplesixthform.com), a blog, the trust itself.
+  // The trust's own site is the one a link names, then the one whose address says trust, then the most linked.
+  const rank = (h: string): number =>
+    (named.has(h) ? 8 : 0) + (TRUST_WORD.test(h.replace(/[.-]/g, ' ')) || (g.length > 3 && acronym(group).length >= 3 && h.replace(/^www\./, '').split('.')[0].endsWith(acronym(group).slice(1))) ? 4 : 0) + (g.length > 3 && hostNamesGroup(h, group) ? 2 : 0);
+  const order = (list: string[]) => [...list].sort((a, b) => rank(b) - rank(a) || (count.get(b) ?? 0) - (count.get(a) ?? 0) || (a < b ? -1 : 1));
+  if (g.length > 3) return order(usable.filter((h) => hostNamesGroup(h, group) || named.has(h))).slice(0, 2);
   const home = pages.find((p) => p.slot === 'home');
   const onHome = new Set((home?.links ?? []).map((l) => hostKey(l.href)));
-  return hosts.filter((h) => onHome.has(h) && !/sport|youth|charit|foundation|music|arts?\b/i.test(h)).slice(0, 2);
+  return order(usable.filter((h) => onHome.has(h) && !/sport|youth|charit|foundation|music|arts?\b/i.test(h))).slice(0, 2);
 }
+
+const TRUST_WORD = /trust|federation|academies|\bmat\b|partnership/i;

@@ -38,7 +38,7 @@ export function yearOf(u: string): number {
 // ---------- Where a candidate lives ----------
 
 // Places schools keep their own files. A file here, linked from the school's site, is the school's.
-const FILE_HOSTS = /(^|\.)(drive\.google\.com|docs\.google\.com|1drv\.ms|onedrive\.live\.com|sharepoint\.com|dropbox\.com|dropboxusercontent\.com|amazonaws\.com|cloudfront\.net|blob\.core\.windows\.net|googleusercontent\.com|schudio\.com|e4education\.co\.uk|juniperwebsites\.co\.uk|primarysite\.media|squarespace-cdn\.com|wixstatic\.com|usrfiles\.com|website-files\.com|webflow\.com|wp\.com|digitaloceanspaces\.com|r2\.dev|backblazeb2\.com|storage\.googleapis\.com|schoolspider\.co\.uk|spaces\.schoolspider\.co\.uk|schoolwebsite\.co\.uk|eschools\.co\.uk|fluencycms\.co\.uk|sitebuilder\.co\.uk|school-sites\.co\.uk)$/i;
+const FILE_HOSTS = /(^|\.)(drive\.google\.com|docs\.google\.com|1drv\.ms|onedrive\.live\.com|sharepoint\.com|dropbox\.com|dropboxusercontent\.com|amazonaws\.com|cloudfront\.net|blob\.core\.windows\.net|googleusercontent\.com|schudio\.com|e4education\.co\.uk|juniperwebsites\.co\.uk|primarysite\.media|squarespace-cdn\.com|wixstatic\.com|usrfiles\.com|website-files\.com|webflow\.com|wp\.com|digitaloceanspaces\.com|r2\.dev|backblazeb2\.com|storage\.googleapis\.com|schoolspider\.co\.uk|spaces\.schoolspider\.co\.uk|schoolwebsite\.co\.uk|eschools\.co\.uk|fluencycms\.co\.uk|sitebuilder\.co\.uk|school-sites\.co\.uk|reactfiles\.co\.uk|framerusercontent\.com|rackcdn\.com|nationalcollege\.com|schoolbus\.co\.uk|policyportal\.co\.uk)$/i;
 // National government services. Council sites are other .gov.uk hosts.
 const GOV_HOSTS = /(^|\.)(www\.gov\.uk|service\.gov\.uk|education\.gov\.uk|ofsted\.gov\.uk)$/i;
 const SOCIAL = /(^|\.)(facebook|twitter|x|instagram|youtube|linkedin|tiktok|flickr|vimeo)\.com$/i;
@@ -54,8 +54,28 @@ export function hostNamesGroup(host: string, group: string): boolean {
   const words = group.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length >= 4 && !STOP.has(w));
   if (words.length && words.every((w) => h.includes(w))) return true;
   const compact = group.toLowerCase().replace(/[^a-z0-9]/g, '');
-  return compact.length >= 8 && h.includes(compact);
+  if (compact.length >= 8 && h.includes(compact)) return true;
+  // Trusts known by their initials: ascatonline.co.uk for All Saints Catholic Academy Trust (round 4 hand check).
+  const label = host.toLowerCase().replace(/^www\./, '').split('.')[0];
+  const initials = acronym(group);
+  return initials.length >= 4 && label.startsWith(initials);
 }
+
+/** First letters of a trust's name, without "the" and "limited": ascat for All Saints Catholic Academy Trust. */
+export function acronym(group: string): string {
+  return group
+    .toLowerCase()
+    .replace(/\(.*?\)/g, ' ')
+    .replace(/[^a-z ]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w && !/^(the|ltd|limited|and|of)$/.test(w))
+    .map((w) => w[0])
+    .join('');
+}
+
+// Services that schools and trusts use but that are not a trust's own website: blogs, parent apps, job boards.
+export const NOT_A_TRUST_SITE = /(^|\.)(wordpress\.com|blogspot\.com|wixsite\.com|onlinesafetyhub\.uk|applicaa\.com|parentseveningsystem\.co\.uk|schoolcloud\.co\.uk|eteach\.com|tes\.com|arbor-education\.com|parentpay\.com|issuu\.com|padlet\.com|sharepoint\.com|office\.com|google\.com)$/i;
+
 const FILE_LINK = /\.(pdf|docx?)(\?|$)|download|attachments?|\/files?\/|\/uploads?\//i;
 const hostOf = (u: string): string => hostKey(u);
 const sameOrSub = (h: string, base: string): boolean => !!h && !!base && (h === base || h.endsWith('.' + base));
@@ -92,14 +112,14 @@ export function trustHosts(ctx: Pick<CheckContext, 'pages' | 'school'>): string[
   for (const l of home?.links ?? []) {
     if (l.internal) continue;
     const h = hostOf(l.href);
-    if (!h || SOCIAL.test(h) || GOV_HOSTS.test(h) || h.endsWith('.gov.uk') || FILE_HOSTS.test(h)) continue;
+    if (!h || SOCIAL.test(h) || GOV_HOSTS.test(h) || h.endsWith('.gov.uk') || FILE_HOSTS.test(h) || NOT_A_TRUST_SITE.test(h)) continue;
     if (TRUSTY.test(l.text) || TRUSTY.test(h.replace(/[.-]/g, ' '))  || (group.length > 3 && hostNamesGroup(h, group)) || (group.length > 3 && l.text.toLowerCase().includes(group.toLowerCase()))) out.add(h);
   }
   for (const p of ctx.pages) {
     for (const l of p.links) {
       if (l.internal) continue;
       const h = hostOf(l.href);
-      if (!h || SOCIAL.test(h) || GOV_HOSTS.test(h) || h.endsWith('.gov.uk') || FILE_HOSTS.test(h)) continue;
+      if (!h || SOCIAL.test(h) || GOV_HOSTS.test(h) || h.endsWith('.gov.uk') || FILE_HOSTS.test(h) || NOT_A_TRUST_SITE.test(h)) continue;
       // Any page's link to a trust-looking host, or to a host that carries the GIAS trust name (a footer or a
       // "see the trust website" page, not only the home page).
       if (TRUST_HOST.test(h) || (group.length > 3 && hostNamesGroup(h, group))) out.add(h);
@@ -258,7 +278,8 @@ export function candidates(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial
     const fromScore = pageScore.get(p.url) ?? 0;
     for (const l of p.links) {
       const listedHost = item.linkHosts?.some((h) => hostOf(l.href).endsWith(h)) ?? false;
-      const textOk = kw.test(l.text);
+      // "here" in "All trust policies, including whistleblowing, can be downloaded here": the sentence names it.
+      const textOk = kw.test(l.text) || (!!l.context && kw.test(l.context));
       const pathOk = kw.test(pathText(l.href));
       // A document linked from a page about this item is a candidate even if its link says only "Download".
       const onItemPage = fromScore >= 2 && isDocument(l.href);
@@ -276,7 +297,7 @@ export function candidates(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial
         continue;
       }
       const score = Math.max((textOk ? 2 : 0) + (pathOk ? 1 : 0) + (listedHost ? 2 : 0), onItemPage ? fromScore - 1 : 0);
-      add({ url: l.href, label: l.text, score, foundOn: where, isDoc: isDocument(l.href) || !l.internal });
+      add({ url: l.href, label: l.text.length > 12 || !l.context ? l.text : l.context.slice(0, 100), score, foundOn: where, isDoc: isDocument(l.href) || !l.internal });
     }
   }
 
@@ -287,7 +308,7 @@ export function candidates(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial
     if (!parent || d.kind !== 'html' || !d.links?.length) continue;
     const docs = d.links.filter((l) => isDocument(l.href) || /drive\.google\.com|docs\.google\.com|sharepoint\.com|1drv\.ms/.test(l.href));
     for (const l of d.links) {
-      const textOk = kw.test(l.text);
+      const textOk = kw.test(l.text) || (!!l.context && kw.test(l.context));
       const pathOk = kw.test(pathText(l.href));
       const wrapped = docs.length <= 2 && docs.includes(l) && parent.score >= 2;
       if (!textOk && !pathOk && !wrapped) continue;
@@ -440,8 +461,10 @@ const mostlyUnread = (ctx: Pick<CheckContext, 'pages'>): boolean => {
 };
 
 const mostlyBlocked = (ctx: Pick<CheckContext, 'pages'>): boolean => {
-  const blocked = ctx.pages.filter((p) => p.blocked).length;
-  return blocked > 0 && blocked / Math.max(ctx.pages.length, 1) > 0.2;
+  // The trust's own pages are judged on their own (a refused trust site makes only trust items "could not check").
+  const own = ctx.pages.filter((p) => p.slot !== 'trust');
+  const blocked = own.filter((p) => p.blocked).length;
+  return blocked > 0 && blocked / Math.max(own.length, 1) > 0.2;
 };
 
 /** Items a trust usually publishes for its schools. */
@@ -617,10 +640,15 @@ function verdict(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial<Pick<Chec
   }
   const none = { found: false, confidence: null, foundOn: null, title: '', kind: 'none' as const, page: null, doc: null, linkText: '', docUrls: [] };
   if (undetermined.length || mostlyBlocked(ctx) || mostlyUnread(ctx)) return { outcome: 'not_determined', url: '', phrase: '', ...none, ...base };
+  // The trust's website refused every request: a trust-level item may well be there, so we could not check it.
+  const trustTried = ctx.pages.filter((p) => p.slot === 'trust');
+  if (TRUST_ITEMS.has(item.id) && trustTried.length && trustTried.every((p) => p.blocked)) {
+    return { outcome: 'not_determined', url: '', phrase: '', ...none, ...base, undetermined: [{ url: trustTried[0].url, why: 'The trust website refused the request, so it could not be checked' }, ...base.undetermined] };
+  }
   // The school says it is on the trust's website, and we did not find it there: we could not check, not missing.
   const pointer = trustPointer(ctx, item);
   if (pointer) {
-    const read = ctx.pages.some((p) => p.slot === 'trust' && p.isHtml && p.status >= 200 && p.status < 300);
+    const read = ctx.pages.some((p) => p.slot === 'trust' && !p.blocked && p.isHtml && p.status >= 200 && p.status < 300);
     const why = read ? 'The school says it is on the trust website, and we did not find it in the trust pages we read' : 'The school says it is on the trust website, which we could not find or read';
     return { outcome: 'not_determined', url: '', phrase: pointer.phrase, ...none, ...base, undetermined: [{ url: pointer.url, why }, ...base.undetermined] };
   }

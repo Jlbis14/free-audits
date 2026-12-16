@@ -99,6 +99,22 @@ export function detectBuilder(html: string, generator: string | null): string {
   return g.split(/[\s;]/)[0] || '';
 }
 
+// Links that say nothing about where they go: "All trust policies can be downloaded here" (round 4 hand check).
+const GENERIC_LINK = /^(please )?(click |tap )?(here|this link|link|more|more info(rmation)?|read more|find out more|view|download|see here|website)\.?$/i;
+
+/** The sentence or list item around a link, at most 240 characters. */
+function sentenceAround(a: { parentNode: unknown; text: string }): string {
+  let n = a.parentNode as { tagName?: string; text?: string; parentNode?: unknown } | null;
+  for (let i = 0; n && i < 4; i++, n = n.parentNode as typeof n) {
+    const tag = (n.tagName ?? '').toLowerCase();
+    if (/^(p|li|td|dd|div|section|span|strong|em|b)$/.test(tag)) {
+      const t = clean(n.text);
+      if (t.length > clean(a.text).length + 10 || /^(p|li|td|dd)$/.test(tag)) return t.length > 300 ? t.slice(0, 300) : t;
+    }
+  }
+  return '';
+}
+
 /** The page's own content, without the furniture, so a date in a sidebar is not read as the page's date. */
 function contentText(root: ReturnType<typeof parse>): { text: string; unlinked: string[] } {
   const main = root.querySelector('main, [role="main"], article, .entry-content, #content, .content') ?? root.querySelector('body') ?? root;
@@ -160,7 +176,9 @@ export function parsePage(html: string, url: string, status = 200, finalUrl = ur
     const href = normalise(a.getAttribute('href') ?? '', finalUrl);
     if (!href || seen.has(href + '|' + clean(a.text))) continue;
     seen.add(href + '|' + clean(a.text));
-    links.push({ href, text: clean(a.text || a.getAttribute('aria-label') || a.getAttribute('title') || '').slice(0, 100), internal: isSameSite(href, finalUrl), zone: zoneOf(a) });
+    const text = clean(a.text || a.getAttribute('aria-label') || a.getAttribute('title') || '').slice(0, 100);
+    const context = GENERIC_LINK.test(text) ? sentenceAround(a) : '';
+    links.push({ href, text, internal: isSameSite(href, finalUrl), zone: zoneOf(a), ...(context ? { context } : {}) });
   }
   const iframes = root
     .querySelectorAll('iframe[src], iframe[data-src]')
