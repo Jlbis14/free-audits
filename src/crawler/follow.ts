@@ -65,6 +65,8 @@ const lastPart = (u: string): string => {
   }
 };
 
+const POLICY_LIST = /\b(policies|(key |statutory |school |trust )?documents|document library)\b/i;
+
 interface Pick {
   url: string;
   score: number;
@@ -90,7 +92,8 @@ function rank(links: { href: string; text: string; context?: string }[], items: 
     if (DATED.test(words(u)) || (NEWSY.test(words(u)) && depth(u) > 2)) continue;
     const itemHits = res.filter((r) => r.test(label)).length;
     // An HTML site map lists every page: read it first, so the next round can pick from all of them.
-    const score = itemHits * 3 + (HUB.test(label) ? 1 : 0) + (SITEMAP.test(label) ? 6 : 0);
+    // A list of policies or documents names many items at once: read it early too (round 10 hand check).
+    const score = itemHits * 3 + (HUB.test(label) ? 1 : 0) + (SITEMAP.test(label) ? 6 : 0) + (POLICY_LIST.test(l.text) ? 9 : 0);
     if (!score) continue;
     best.set(u, Math.max(best.get(u) ?? 0, score));
   }
