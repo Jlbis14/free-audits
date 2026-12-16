@@ -262,7 +262,8 @@ export function candidates(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial
 
   const pageScore = new Map<string, number>();
   for (const p of live) {
-    const score = (kw.test(p.title ?? '') ? 2 : 0) + (kw.test(p.h1[0] ?? '') ? 2 : 0) + (kw.test(pathText(p.url)) ? 1 : 0) + (p.subheadings.some((h) => kw.test(h)) ? 1 : 0);
+    // A subheading that says it is something else ("Medical & Allergy Information") does not count (round 11).
+    const score = (kw.test(p.title ?? '') ? 2 : 0) + (kw.test(p.h1[0] ?? '') ? 2 : 0) + (kw.test(pathText(p.url)) ? 1 : 0) + (p.subheadings.some((h) => kw.test(h) && !negated(item, h)) ? 1 : 0);
     if (!score) continue;
     if (negated(item, p.title ?? '', p.h1[0] ?? '', pathText(p.url))) {
       rejected.push({ url: p.url, why: `Not this item: "${p.title ?? p.url}"` });

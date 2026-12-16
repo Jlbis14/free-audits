@@ -336,7 +336,8 @@
       "music (development )?plan summary",
       "music development (plan|summary)",
       "music (action|hub) plan",
-      "music development doc(ument)?"
+      "music development doc(ument)?",
+      "music plan"
     ],
     "textKeywords": [
       "music development plan"
@@ -375,7 +376,10 @@
       "academy": "must",
       "source": "rse"
     },
-    "fix": "Publish the relationships and sex education policy."
+    "fix": "Publish the relationships and sex education policy.",
+    "negative": [
+      "\\b(rse|rshe|pshe|education\\)?) consultation\\b"
+    ]
   },
   {
     "id": "accessibility-plan",
@@ -436,7 +440,7 @@
     "maxAgeMonths": 12,
     "keywords": [
       "high(er)?[- ](paid|earners)",
-      "executive pay",
+      "exec(utive)? pay",
       "(staff|employees) (paid|earning) (over|more than)",
       "salaries (over|above)",
       "executive (salar(y|ies)|remuneration)"
@@ -537,7 +541,7 @@
     ],
     "negative": [
       "^governance (news|vacanc)",
-      "governor vacanc"
+      "(governors?|trustees?) vacanc"
     ],
     "dfe": {
       "maintained": "must",
@@ -894,7 +898,8 @@
       "results",
       "exams?",
       "assessment (and|&) performance",
-      "performance (and|&) (results|assessment|data)"
+      "performance (and|&) (results|assessment|data)",
+      "achievement"
     ]
   },
   {
@@ -915,7 +920,11 @@
       "academy": "must",
       "source": "allergy"
     },
-    "fix": "Publish your allergy safety policy. The Children's Wellbeing and Schools Act 2026 requires every school to have one and publish it."
+    "fix": "Publish your allergy safety policy. The Children's Wellbeing and Schools Act 2026 requires every school to have one and publish it.",
+    "negative": [
+      "allerg(y|ies) information",
+      "medical (and|&) allerg"
+    ]
   },
   {
     "id": "attendance",
