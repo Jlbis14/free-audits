@@ -115,8 +115,11 @@ export { TRUST_ITEMS };
 /** Pages on the trust's website: its home page first, then links there that name a trust-level item or a hub. */
 export function trustFollowUps(pages: PageData[], items: AuditItem[], school: { phase: Phase; sector?: Sector }, trustHosts: string[], cap = TRUST_CAP): string[] {
   if (!trustHosts.length) return [];
+  // A school on a subdomain of its trust (riverside.example-trust.org) is not the trust's site (round 7 hand check).
+  const schoolHost = hostKey(pages.find((p) => p.slot === 'home')?.finalUrl || pages.find((p) => p.slot === 'home')?.url || '');
   const onTrust = (u: string) => trustHosts.some((t) => {
     const h = hostKey(u);
+    if (schoolHost && (h === schoolHost || h.endsWith('.' + schoolHost))) return false;
     return h === t || h.endsWith('.' + t);
   });
   const have = new Set(pages.flatMap((p) => [p.url, p.finalUrl].filter(Boolean) as string[]));
