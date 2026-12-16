@@ -184,3 +184,23 @@ describe('round 1 hand check patterns', () => {
     expect(picks.filter((u) => u.endsWith('cookie-policy')).length).toBeLessThanOrEqual(1);
   });
 });
+
+describe('round 2 hand check patterns', () => {
+  it('says "could not check", not "not found", when only an empty home page was read', async () => {
+    const blank = withSlot(page('<html><head><title>School</title></head><body></body></html>', `${S}/`), 'home');
+    const r = await run('audit.attendance', site([blank]));
+    expect(r.outcome).toBe('not_determined');
+  });
+
+  it('takes an "Allergen Policy" as the allergy policy', async () => {
+    const pol = withSlot(page(html('Allergen Policy', '<p>This allergen policy sets out how we manage allergies and anaphylaxis in school.</p>'), `${S}/allergen-policy`), 'follow');
+    const r = await run('audit.allergy', site([home([['/allergen-policy', 'Allergen Policy']]), pol]));
+    expect(r.status).toBe('pass');
+  });
+
+  it('reads the school day from a contact page', async () => {
+    const c = withSlot(page(html('Contact Details', '<p>Our school day starts at 8:45am and finishes at 3:15pm. The gate will open at 8:35am each day.</p>'), `${S}/contact`), 'contact');
+    const r = await run('audit.opening-hours', site([home([['/contact', 'Contact']]), c]));
+    expect(r.status).toBe('pass');
+  });
+});

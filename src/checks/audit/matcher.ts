@@ -412,7 +412,11 @@ const evCache = new WeakMap<object, Map<string, Evidence>>();
 /** Most key pages built by script and left unread (no browser, or the browser was refused): nothing can be called missing. */
 const mostlyUnread = (ctx: Pick<CheckContext, 'pages'>): boolean => {
   const html = ctx.pages.filter((p) => p.isHtml && p.status >= 200 && p.status < 300 && p.slot !== 'follow' && p.slot !== 'trust');
-  return html.length > 0 && html.filter((p) => p.thin).length / html.length > 0.5;
+  // A site whose home page came back empty (no text, no links: a bot
+  // check or a page built entirely by script), was not read: missing items there are "could not check" (round 2).
+  const home = html.find((p) => p.slot === 'home');
+  const emptyHome = !!home && (home.mainText || home.text || '').length < 100 && home.links.length === 0;
+  return html.length > 0 && (emptyHome || html.filter((p) => p.thin).length / html.length > 0.5);
 };
 
 const mostlyBlocked = (ctx: Pick<CheckContext, 'pages'>): boolean => {
