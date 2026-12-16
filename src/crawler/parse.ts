@@ -110,6 +110,7 @@ const GENERIC_LINK = /^(please )?(click |tap )?(here|this link|link|more|more in
 export function linkWords(t: string): string {
   return t
     .replace(/([a-z0-9)\]])(PDF|DOCX?|XLSX?|PPTX?|Word|Excel|PowerPoint) (File|Document)\b/g, '$1 $2 $3')
+    .replace(/([a-z])(pdf|docx?|xlsx?)$/, '$1 $2')
     .replace(/_+/g, ' ')
     .replace(/\s{2,}/g, ' ')
     .trim();
@@ -175,6 +176,12 @@ export function parsePage(html: string, url: string, status = 200, finalUrl = ur
       // Menus and mobile copies of the heading are not what a visitor sees as the page heading.
       if (!hiddenOrNav(h) && !h1.some((x) => x.toLowerCase() === t.toLowerCase())) h1.push(t);
     } else if (level <= 3 && subheadings.length < 40) subheadings.push(clean(h.text));
+  }
+  // A bold paragraph used as a heading ("Business and Other Interests of the Current Trustees") (round 7 hand check).
+  for (const b of root.querySelectorAll('p > strong, p > b')) {
+    const t = clean(b.text);
+    if (subheadings.length >= 40) break;
+    if (t.length >= 8 && t.length <= 160 && clean(b.parentNode?.text ?? '') === t) subheadings.push(t);
   }
 
   const images = root.querySelectorAll('img').map((i) => ({

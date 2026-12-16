@@ -330,7 +330,8 @@
       "music development plan",
       "music (development )?plan summary",
       "music development (plan|summary)",
-      "music (action|hub) plan"
+      "music (action|hub) plan",
+      "music development doc(ument)?"
     ],
     "textKeywords": [
       "music development plan"
@@ -583,7 +584,9 @@
     "textKeywords": [
       "declarations? of (business |pecuniary )?interests?",
       "(business|pecuniary) interests? (declared|register)",
-      "interests? declared"
+      "interests? declared",
+      "(business|pecuniary)( and| or)?( other)? interests of",
+      "business (or|and) (pecuniary|other) interests"
     ],
     "negative": [
       "related part(y|ies)"
@@ -777,22 +780,30 @@
       "(timings|length) of the (school )?day",
       "opening and closing times",
       "(start|finish|arrival|collection) times",
-      "school timetable"
+      "school timetable",
+      "shape of the (school )?day"
     ],
     "textKeywords": [
       "\\d{2}(\\.\\d+)? hours (per|a|each) week",
       "hours (per|a|each) week",
       "school day (starts|begins|finishes|ends)",
-      "(gates?|doors?) (open|close)s? at"
+      "(gates?|doors?) (open|close)s? at",
+      "hours (open|in school) (per|a|each) week"
     ],
     "content": [
-      "(\\d{1,2}[:.]\\d{2}|\\d{1,2} ?(am|pm))\\s*(am|pm)?\\s*(-|–|—|to|until|and)\\s*(\\d{1,2}[:.]\\d{2}|\\d{1,2} ?(am|pm))|\\d{2}(\\.\\d+)? hours|(starts?|begins?|opens?|finish(es)?|ends?|close[sd]?) (at )?\\d{1,2}[:.]\\d{2}"
+      "(\\d{1,2}[:.]\\d{2}|\\d{1,2} ?(am|pm))\\s*(am|pm)?\\s*(-|–|—|to|until|and)\\s*(\\d{1,2}[:.]\\d{2}|\\d{1,2} ?(am|pm))|\\d{2}(\\.\\d+)? hours|(starts?|begins?|opens?|finish(es)?|ends?|close[sd]?) (at )?\\d{1,2}[:.]\\d{2}|hours (open |in school )?(per|a|each) week:? ?\\d{2}"
     ],
     "dfe": {
       "maintained": "should",
       "academy": "should"
     },
-    "fix": "Publish the start and end times of the school day and the total hours per week, including breaks."
+    "fix": "Publish the start and end times of the school day and the total hours per week, including breaks.",
+    "followKeywords": [
+      "shape of the day",
+      "(school|daily) timings",
+      "school hours",
+      "timings of the day"
+    ]
   },
   {
     "id": "uniform",
@@ -850,7 +861,8 @@
       "key stage [0-9]",
       "ks[245] (results|data)",
       "school performance",
-      "(full|our|latest|20\\d\\d(-\\d\\d)?) (exam |gcse |a[- ]level |ks[245] |key stage [245] )?results"
+      "(full|our|latest|20\\d\\d(-\\d\\d)?) (exam |gcse |a[- ]level |ks[245] |key stage [245] )?results",
+      "performance measures"
     ],
     "content": [
       "results|progress 8|attainment 8|key stage|ks2|ks4|gcse|scaled score|expected standard|performance"
