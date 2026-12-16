@@ -195,6 +195,8 @@ export interface AuditItem {
   sectors?: Exclude<Sector, 'all'>[];
   /** Also found when the words appear in a page's own text, for details that sit inside a page, such as the length of the school week. */
   textKeywords?: string[];
+  /** Extra words for choosing follow-up pages to read, for example the RE page that states the right to withdraw. */
+  followKeywords?: string[];
   /** What DfE (or another statutory source) asks for: 'must' or 'should' for each kind of school. */
   dfe?: { maintained?: Basis; academy?: Basis; source?: string; condition?: string };
   fix: string;
@@ -299,6 +301,8 @@ export interface Env {
   ENGINE_VERSION?: string;
   /** "true" to read every page the crawl can find (up to MAX_PAGES) after the key pages. Default: key pages only. */
   DEEP_CRAWL?: string;
+  /** "false" skips the follow-up pages read for the statutory checks. */
+  FOLLOW_UPS?: string;
   /** "true" to allow localhost and private addresses as schools. Local testing only. */
   ALLOW_PRIVATE_HOSTS?: string;
 }

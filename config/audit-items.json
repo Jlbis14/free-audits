@@ -160,7 +160,8 @@
       "academy"
     ],
     "keywords": [
-      "whistle-?blowing"
+      "whistle-?blowing",
+      "confidential reporting"
     ],
     "content": [
       "whistle-?blow|public interest disclosure|protected disclosure|raising concerns"
@@ -280,7 +281,8 @@
     "maxAgeMonths": null,
     "keywords": [
       "re withdrawal",
-      "withdrawal from (re|religious education)"
+      "withdrawal from (re|religious education)",
+      "religious education"
     ],
     "textKeywords": [
       "right to withdraw",
@@ -294,7 +296,11 @@
       "maintained": "must",
       "academy": "should"
     },
-    "fix": "Explain that parents can withdraw their child from all or part of religious education, and how, on the curriculum or RE page."
+    "fix": "Explain that parents can withdraw their child from all or part of religious education, and how, on the curriculum or RE page.",
+    "followKeywords": [
+      "religious education",
+      "collective worship"
+    ]
   },
   {
     "id": "music-plan",
@@ -407,7 +413,11 @@
       "maintained": "must",
       "academy": "must"
     },
-    "fix": "Publish how many staff are paid over £100,000 a year, in £10,000 bands. A short table is fine, and say so if there are none."
+    "fix": "Publish how many staff are paid over £100,000 a year, in £10,000 bands. A short table is fine, and say so if there are none.",
+    "followKeywords": [
+      "financial information",
+      "finances?"
+    ]
   },
   {
     "id": "benchmarking",
@@ -464,7 +474,12 @@
     "dfe": {
       "academy": "must"
     },
-    "fix": "Publish the trust's latest audited annual report and accounts by 31 January."
+    "fix": "Publish the trust's latest audited annual report and accounts by 31 January.",
+    "followKeywords": [
+      "financial information",
+      "finances?",
+      "accounts"
+    ]
   },
   {
     "id": "governance",
@@ -529,7 +544,14 @@
       "maintained": "should",
       "academy": "must"
     },
-    "fix": "Publish the business and financial interests of governors or trustees, including roles at other schools."
+    "fix": "Publish the business and financial interests of governors or trustees, including roles at other schools.",
+    "textKeywords": [
+      "declarations? of (business |pecuniary )?interests?",
+      "(business|pecuniary) interests? (declared|register)"
+    ],
+    "negative": [
+      "related part(y|ies)"
+    ]
   },
   {
     "id": "ofsted",
@@ -612,7 +634,8 @@
       "primary"
     ],
     "keywords": [
-      "swimming (data|figures|attainment|results)"
+      "swimming (data|figures|attainment|results)",
+      "(pe|sports?)( (and|&))?( sports?)? premium"
     ],
     "textKeywords": [
       "25 ?(metres|meters|m)",
@@ -620,7 +643,7 @@
     ],
     "content": [
       "swim",
-      "25 ?(metres|meters|m)|self-?rescue|strokes|%"
+      "25 ?(metres|meters|m)\\b|self[- ]?rescue"
     ],
     "dfe": {
       "maintained": "must",
@@ -884,7 +907,8 @@
     "severity": "medium",
     "maxAgeMonths": null,
     "keywords": [
-      "cookies?( policy| notice)?"
+      "cookies?( policy| notice)?",
+      "compliance information"
     ],
     "content": [
       "cookie"
