@@ -41,7 +41,8 @@ export function sourceFor(item: AuditItem, sector: Sector = 'all'): { label: str
   return DFE_SOURCES[key] ?? DFE_SOURCES.maintained;
 }
 
-export type DfeState = 'found' | 'missing' | 'broken' | 'unsure';
+/** 'listed': named on a page (a policy list) with no link to open, so not published. 'unsure': we could not tell. */
+export type DfeState = 'found' | 'missing' | 'broken' | 'listed' | 'unsure';
 
 export interface DfeRow {
   id: string;
@@ -65,7 +66,11 @@ export interface DfeChecklist {
   sector: Sector;
   checked: string;
   rows: DfeRow[];
-  counts: { found: number; missing: number; must: { found: number; total: number }; should: { found: number; total: number } };
+  /**
+   * missing: not found, broken links, or named with no link. unsure: could not be checked, never counted as missing
+   * (handover, 16 Dec 2026). found + missing + unsure = rows.
+   */
+  counts: { found: number; missing: number; unsure: number; listed: number; must: { found: number; total: number }; should: { found: number; total: number } };
 }
 
 interface ResultLike extends CheckResult {
@@ -79,6 +84,7 @@ function unsureWhy(pub: ResultLike): string {
     return note ? `We found part of it. ${note}` : 'We found it, but it looks incomplete, so check this one by hand.';
   }
   const first = ((pub.evidence as { undetermined?: { why: string }[] } | undefined)?.undetermined ?? [])[0]?.why ?? '';
+  if (/trust website/i.test(first)) return "The school's website says this is on the trust's website, but we couldn't find it there, so check this one by hand.";
   if (/robots\.txt/i.test(first)) return "We found a likely link, but that website's robots.txt asks tools like ours not to open it, so check this one by hand.";
   if (/refused/i.test(first)) return 'We found a likely link, but the website refused to let us open it, so check this one by hand.';
   if (/could not be read/i.test(first)) return "We found a likely document but couldn't read its text (it may be a scanned PDF), so check this one by hand.";
@@ -103,10 +109,11 @@ export function dfeChecklist(results: ResultLike[], items: AuditItem[], school: 
     const urls: UrlNote[] = pub.urls ?? [];
     let state: DfeState = 'missing';
     if (pub.outcome === 'partial') state = 'unsure';
+    else if (pub.outcome === 'listed') state = 'listed';
     else if (pub.status === 'pass' || (pub.status === 'warn' && urls.length && pub.outcome !== 'not_found') || (item.id === 'contact-details' && pub.status !== 'fail')) state = 'found';
     else if (pub.status === 'na') state = 'unsure';
     else if (pub.status === 'fail' && urls.length) state = 'broken';
-    const why = state === 'unsure' ? unsureWhy(pub) : undefined;
+    const why = state === 'unsure' ? unsureWhy(pub) : state === 'listed' ? "It's named on the website, but not linked, so parents can't open it." : undefined;
     const current = state !== 'found' || !cur || cur.status === 'na' ? undefined : cur.status === 'pass' ? 'current' : cur.status === 'fail' ? 'stale' : 'unknown';
     rows.push({
       id: item.id,
@@ -127,6 +134,10 @@ export function dfeChecklist(results: ResultLike[], items: AuditItem[], school: 
     sector,
     checked: DFE_CHECKED,
     rows,
-    counts: { found: rows.filter((r) => r.state === 'found').length, missing: rows.filter((r) => r.state !== 'found').length, must: tally('must'), should: tally('should') }
+    counts: {
+      found: rows.filter((r) => r.state === 'found').length,
+      missing: rows.filter((r) => r.state === 'missing' || r.state === 'broken' || r.state === 'listed').length,
+      unsure: rows.filter((r) => r.state === 'unsure').length,
+      listed: rows.filter((r) => r.state === 'listed').length, must: tally('must'), should: tally('should') }
   };
 }

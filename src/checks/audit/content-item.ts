@@ -4,8 +4,8 @@ import { assessFreshness } from './freshness';
 import { basisFor } from './dfe';
 import { appliesTo, findEvidence, type Evidence } from './matcher';
 
-/** Version 4: follow-up pages on the school site, pages on the trust website, script-built pages and the hand-check fixes. Version 3: documents one click further (trust policy lists, wrapper pages) are followed; exam versions ruled out. Version 2: every candidate is opened and its text must match (brief P0.4); three outcomes; no default dates (P0.5). */
-export const STATUTORY_VERSION = 4;
+/** Version 5: deeper policy pages, "listed but not linked", and "see the trust website" read as a pointer. Version 4: follow-up pages on the school site, pages on the trust website, script-built pages and the hand-check fixes. Version 3: documents one click further (trust policy lists, wrapper pages) are followed; exam versions ruled out. Version 2: every candidate is opened and its text must match (brief P0.4); three outcomes; no default dates (P0.5). */
+export const STATUTORY_VERSION = 5;
 
 const where = (e: Evidence): string => (e.foundOn === 'trust' ? ' on the trust website' : e.foundOn === 'la' ? ' on the local authority website' : e.foundOn === 'gov' ? ' on GOV.UK' : '');
 
@@ -41,6 +41,10 @@ function published(item: AuditItem, ctx: CheckContext): CheckResult {
     const why = e.undetermined[0]?.why ?? 'The site blocked many pages';
     return { status: 'na', summary: `${item.title} could not be checked. ${why}.`, urls: e.undetermined.slice(0, 5).map((u) => ({ url: u.url, note: u.why })), ...meta };
   }
+  if (e.outcome === 'listed') {
+    // Named in a list on the site, but with no link: a reader knows it exists but cannot open it.
+    return { ...warn(`${item.title} is named on the website ("${e.phrase.slice(0, 80)}") but not linked, so it cannot be opened.`, `Link the document where it is named. ${item.fix}`, [{ url: e.url, note: `Named here with no link: "${e.phrase.slice(0, 80)}"` }]), ...meta };
+  }
   // Not found.
   const lead = e.broken.length ? `${item.title} was not found: the only link to it is broken.` : `${item.title} was not found.`;
   const fixText = e.broken.length ? `Repair the link or republish the document. ${item.fix}` : item.fix;
@@ -70,7 +74,7 @@ function current(item: AuditItem, ctx: CheckContext): CheckResult {
   if (!appliesTo(item, ctx.school.phase, ctx.school.sector)) return na('Does not apply to this kind of school.');
   if (item.maxAgeMonths === null) return na('No review period applies.');
   const e = findEvidence(ctx, item);
-  if (e.outcome === 'not_found') return na('Not found, so not assessed.');
+  if (e.outcome === 'not_found' || e.outcome === 'listed') return na('Not found, so not assessed.');
   if (e.outcome === 'not_determined') return na('Could not be checked, so not assessed.');
   const bulk = bulkModifiedDays(ctx);
   // Only the matched page or document is dated: another candidate's date says nothing about this one.

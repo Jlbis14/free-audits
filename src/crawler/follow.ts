@@ -3,12 +3,31 @@
 // a governors page with declarations of interest, an RE page with the right to withdraw, a trust's executive pay page.
 // These pages are read for the statutory checks only. They carry slot 'follow' or 'trust', so page-level measures
 // (sharing images, titles, mobile and so on) stay "of the key pages", comparable with earlier runs.
-import { compile, appliesTo, hostNamesGroup } from '../checks/audit/matcher';
+import { compile, appliesTo, hostNamesGroup, TRUST_ITEMS } from '../checks/audit/matcher';
 import { hostKey, isCrawlable, isDocument, isSameSite, pageKey } from './url';
 import type { AuditItem, PageData, Phase, Sector } from '../types';
 
 /** Most follow-up pages on the school's own site. */
 export const FOLLOW_CAP = 45;
+/**
+ * Extra pages for a third look, only below policy and document category pages (policies/category/8/...), where a
+ * policy can sit two clicks below the key pages (handover, 16 Dec 2026).
+ */
+export const DEEP_CAP = 20;
+// A follow-up page that is a list of policies or documents, or one category of such a list.
+const DOC_HUB = /\b(polic(y|ies)|documents?|document library|downloads?|statutory|key (info|information)|categor(y|ies)|governance|financ(e|ial)|accounts|safeguarding|send|sen|information)\b/i;
+
+/** Pages for the third look: links on follow-up pages that are policy or document lists, ranked as before. */
+export function deepFollowUps(follow: PageData[], items: AuditItem[], school: { phase: Phase; sector?: Sector }, origin: string, have: string[], cap = DEEP_CAP): string[] {
+  const hubs = follow.filter((p) => DOC_HUB.test(`${p.title ?? ''} ${p.h1[0] ?? ''} ${words(p.finalUrl || p.url)}`));
+  if (!hubs.length) return [];
+  const apply = items.filter((i) => appliesTo(i, school.phase, school.sector ?? 'all'));
+  const seen = new Set(have.map((u) => pageKey(u, origin)));
+  const links = hubs.filter((p) => p.isHtml && p.status >= 200 && p.status < 300 && isSameSite(p.url, origin)).flatMap((p) => p.links);
+  // Only links that name an item: a hub word alone is not worth a third look.
+  return rank(links, apply, (u) => isSameSite(u, origin), seen, origin).filter((p) => p.score >= 3).slice(0, cap).map((p) => p.url);
+}
+
 /** Most pages read on the trust's website, home page included. */
 export const TRUST_CAP = 12;
 
@@ -91,8 +110,7 @@ export function schoolFollowUps(pages: PageData[], items: AuditItem[], school: {
   return rank(links, apply, (u) => isSameSite(u, origin), have, origin).slice(0, cap).map((p) => p.url);
 }
 
-/** Items a trust usually publishes for its schools. */
-export const TRUST_ITEMS = new Set(['high-earners', 'pay-gap', 'finance', 'interests', 'whistleblowing', 'governance', 'trust-documents', 'charging', 'complaints', 'equality', 'accessibility-plan', 'privacy', 'behaviour', 'safeguarding', 'send', 'admissions', 'careers', 'provider-access']);
+export { TRUST_ITEMS };
 
 /** Pages on the trust's website: its home page first, then links there that name a trust-level item or a hub. */
 export function trustFollowUps(pages: PageData[], items: AuditItem[], school: { phase: Phase; sector?: Sector }, trustHosts: string[], cap = TRUST_CAP): string[] {
