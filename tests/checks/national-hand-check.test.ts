@@ -307,3 +307,46 @@ describe('round 4 handover: category pages of a policy library', () => {
     expect(isCrawlable(`${S}/policies/tag/old/`)).toBe(false);
   });
 });
+
+describe('round 4 hand check patterns', () => {
+  it('knows a trust by its initials', async () => {
+    const { hostNamesGroup, acronym } = await import('../../src/checks/audit/matcher');
+    expect(acronym('All Saints Example Academy Trust')).toBe('aseat');
+    expect(hostNamesGroup('www.aseatonline.co.uk', 'All Saints Example Academy Trust')).toBe(true);
+    expect(hostNamesGroup('www.asda.com', 'All Saints Example Academy Trust')).toBe(false);
+  });
+
+  it('reads the trust itself, not a blog or a sister school that shares its name', () => {
+    const h = page(html('Home', '<a href="https://riversideecocouncil.wordpress.com/">Eco council blog</a> <a href="https://www.riverside6a.com/">Riverside Sixth Form Academy</a> <a href="https://www.riversidelearningtrust.co.uk/policies">Riverside Learning Trust | Policies</a>'), `${S}/`);
+    const hosts = ['riversideecocouncil.wordpress.com', 'www.riverside6a.com', 'www.riversidelearningtrust.co.uk'];
+    const pick = trustToRead(hosts, [withSlot(h, 'home')], 'Riverside Learning Trust');
+    expect(pick[0]).toBe('www.riversidelearningtrust.co.uk');
+    expect(pick).not.toContain('riversideecocouncil.wordpress.com');
+  });
+
+  it('takes the sentence around a "here" link as its label', async () => {
+    const { parsePage } = await import('../../src/crawler/parse');
+    const p = parsePage(`<html><body><main><p>All trust-wide policies can be downloaded <a href="${T}/trust-policies">here</a>, including the Whistleblowing Policy and the Complaints Procedure.</p></main></body></html>`, `${S}/documents`);
+    expect(p.links[0].context).toMatch(/Whistleblowing Policy/);
+    const list = withSlot(p, 'follow');
+    const pol = withSlot(page(html('Trust policies', '<p>Whistleblowing policy. How staff can raise concerns about wrongdoing, and protected disclosure.</p>'), `${T}/trust-policies`), 'trust');
+    const r = await run('audit.whistleblowing', site([home([[`${T}/`, 'Example Learning Trust']]), list, pol], [], { sector: 'academy' }));
+    expect(r.outcome).toBe('found');
+  });
+
+  it('reads "Register of Governors’ Interests" and "Our GCSE offer"', async () => {
+    const reg = withSlot(page(html('Register of Governors’ Interests', '<p>Governor: Mr A Smith. Business interests: none. Appointed by the board.</p>'), `${S}/register-of-governors-interests`), 'follow');
+    expect((await run('audit.interests', site([home([]), reg], [], { sector: 'maintained' }))).outcome).toBe('found');
+    const cur = withSlot(page(html('All-through curriculum', '<p>Our GCSE offer is broad and balanced, with English, maths, science, French and history or geography, and two options.</p>'), `${S}/about/curriculum`), 'curriculum');
+    expect((await run('audit.ks4-courses', site([home([]), cur], [], { phase: 'secondary', sector: 'academy' }))).outcome).toBe('found');
+  });
+});
+
+describe('a trust website that refuses us', () => {
+  it('makes trust-level items could not check, not missing, and leaves school items alone', async () => {
+    const refused = { ...page('', `${T}/`), status: 0, isHtml: false, blocked: true, slot: 'trust' } as PageData;
+    const ctx = site([home([[`${T}/`, 'Example Learning Trust']]), refused], [], { sector: 'academy' });
+    expect((await run('audit.finance', ctx)).outcome).toBe('not_determined');
+    expect((await run('audit.uniform', ctx)).outcome).toBe('not_found');
+  });
+});

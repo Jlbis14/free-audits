@@ -53,6 +53,8 @@ export interface Fetched {
 export interface FetchOptions {
   /** Pause before each retry after a 429 or 503 (when the site gives no Retry-After), in milliseconds. */
   retryDelays?: number[];
+  /** Documents: after a 400, 404 or 410, ask once more without the cache-buster. */
+  plainRetry?: boolean;
 }
 
 const MAX_RETRY_AFTER_MS = 20_000;
@@ -62,6 +64,7 @@ const CHALLENGE = /<title>\s*(just a moment|attention required|access denied|req
 // Bot checks that answer with a short page sending the browser elsewhere (SiteGround's sgcaptcha answers 202).
 const CHALLENGE_REDIRECT = /http-equiv=["']?refresh["']?[^>]*(sgcaptcha|cdn-cgi\/challenge|_incapsula_resource|__cf_chl)/i;
 const BUST = '_cb';
+const NOT_THERE = new Set([400, 404, 410]);
 // Large policies often carry images. Read the first part, where the text and dates are, and stop.
 const DOC_READ_BYTES = 6_000_000;
 const DOC_TAIL_BYTES = 131_072;
@@ -69,7 +72,11 @@ const DOC_TAIL_BYTES = 131_072;
 const sleep = (ms: number): Promise<void> => (ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve());
 
 /** Adds a throwaway parameter so no cache between us and the site can answer. */
+// Signed file links (S3, Azure, Google Cloud) stop working if anything is added to them (round 4 hand check).
+const SIGNED = /[?&](x-amz-signature|x-goog-signature|signature|sig|token|expires|se)=/i;
+
 export function bust(url: string): string {
+  if (SIGNED.test(url)) return url;
   try {
     const u = new URL(url);
     u.searchParams.set(BUST, Math.random().toString(36).slice(2, 10));
@@ -157,6 +164,7 @@ async function fetchOnce(url: string, fetcher: Fetcher, opts: FetchOptions, extr
   const delays = opts.retryDelays ?? config.retryDelays;
   let last: Attempt = { res: null };
   let networkRetried = false;
+  let plainTried = false;
   for (let i = 0; i <= delays.length; i++) {
     await pace(url);
     try {
@@ -172,6 +180,18 @@ async function fetchOnce(url: string, fetcher: Fetcher, opts: FetchOptions, extr
       return last;
     }
     const res = last.res as Response;
+    // Some redirect pages match their address exactly, so the cache-buster turns them into a 404 (a trust's
+    // /chargingremissions link to its policy PDF, round 4 hand check, 16 Dec 2026). Ask once more without it.
+    if (opts.plainRetry && NOT_THERE.has(res.status) && !plainTried) {
+      plainTried = true;
+      await res.body?.cancel().catch(() => undefined);
+      await pace(url);
+      try {
+        return { res: await fetcher(url, init(extra, redirect, timeout)) };
+      } catch (err) {
+        return { res: null, error: classifyError(err) };
+      }
+    }
     if (!RETRY_STATUS.has(res.status) || i === delays.length) return last;
     const wait = Math.min(retryAfterMs(res) ?? delays[i], MAX_RETRY_AFTER_MS);
     await res.body?.cancel().catch(() => undefined);
@@ -273,7 +293,7 @@ const firstLine = (text: string): string => text.trim().split(/\n|\s{3,}/)[0]?.s
 
 /** Fetches a policy document or page and reads its text: PDF, Word (.docx), plain text or HTML. */
 export async function fetchDocMeta(url: string, fetcher: Fetcher = fetch, opts: FetchOptions = {}, analyse?: Analyse): Promise<DocMeta> {
-  const { res, error } = await fetchOnce(directDocUrl(url), fetcher, opts, {}, 'follow', 30000);
+  const { res, error } = await fetchOnce(directDocUrl(url), fetcher, { ...opts, plainRetry: true }, {}, 'follow', 30000);
   if (!res) return { url, status: 0, contentType: '', lastModified: null, pdfDate: null, error: error?.message ?? 'No response', kind: 'other', textLength: 0 };
   const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
   const meta: DocMeta = { url, status: res.status, contentType, lastModified: res.headers.get('last-modified'), pdfDate: null, kind: 'other', textLength: 0 };
@@ -303,7 +323,7 @@ export async function fetchDocMeta(url: string, fetcher: Fetcher = fetch, opts: 
       const page = parsePage(body, url, res.status, meta.finalUrl ?? url);
       meta.kind = 'html';
       const hop = [
-        ...page.links.filter((l) => l.zone !== 'header' && l.zone !== 'nav' && l.zone !== 'footer').map((l) => ({ href: l.href, text: l.text })),
+        ...page.links.filter((l) => l.zone !== 'header' && l.zone !== 'nav' && l.zone !== 'footer').map((l) => ({ href: l.href, text: l.text, ...(l.context ? { context: l.context } : {}) })),
         ...(page.iframes ?? []).map((src) => ({ href: src, text: '' }))
       ];
       if (hop.length) meta.links = hop.slice(0, 300);

@@ -273,7 +273,11 @@
       "maintained": "must",
       "academy": "should"
     },
-    "fix": "List the key stage 4 courses you offer, including GCSEs."
+    "fix": "List the key stage 4 courses you offer, including GCSEs.",
+    "textKeywords": [
+      "(our|the) gcse (offer|courses|subjects|options|curriculum)",
+      "key stage 4 curriculum"
+    ]
   },
   {
     "id": "re-withdrawal",
@@ -546,7 +550,9 @@
     "keywords": [
       "(register|declarations?) of (business |pecuniary )?interests?",
       "(business|pecuniary) interests",
-      "business of interests?"
+      "business of interests?",
+      "governors?['’]? (business |pecuniary )?interests?",
+      "governor declarations?"
     ],
     "content": [
       "interest",
@@ -559,7 +565,8 @@
     "fix": "Publish the business and financial interests of governors or trustees, including roles at other schools.",
     "textKeywords": [
       "declarations? of (business |pecuniary )?interests?",
-      "(business|pecuniary) interests? (declared|register)"
+      "(business|pecuniary) interests? (declared|register)",
+      "interests? declared"
     ],
     "negative": [
       "related part(y|ies)"
@@ -730,6 +737,9 @@
     "textKeywords": [
       "remote (education|learning) (offer|provision|plan|policy|information)",
       "provid\\w* remote (education|learning)"
+    ],
+    "followKeywords": [
+      "home learning"
     ]
   },
   {
@@ -815,7 +825,8 @@
       "gcse results",
       "key stage [0-9]",
       "ks[245] (results|data)",
-      "school performance"
+      "school performance",
+      "(full|our|latest|20\\d\\d(-\\d\\d)?) (exam |gcse |a[- ]level |ks[245] |key stage [245] )?results"
     ],
     "content": [
       "results|progress 8|attainment 8|key stage|ks2|ks4|gcse|scaled score|expected standard|performance"
@@ -834,7 +845,8 @@
     "fix": "Link to your page on the DfE Find and compare schools service and publish your headline results.",
     "followKeywords": [
       "(student|pupil) outcomes",
-      "results"
+      "results",
+      "exams?"
     ]
   },
   {

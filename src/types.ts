@@ -52,6 +52,8 @@ export interface LinkInfo {
   internal: boolean;
   /** Where on the page the link sits. Header and footer links are the site's own profile links. */
   zone?: 'header' | 'nav' | 'footer' | 'main';
+  /** For a link that says only "here" or "click here": the sentence around it, which says what it links to. */
+  context?: string;
 }
 
 export interface ImageInfo {
@@ -114,7 +116,7 @@ export interface DocMeta {
   text?: string;
   blocked?: boolean;
   /** For an HTML page: its main-area links and embedded frames, so documents one click further on can be opened next round. */
-  links?: { href: string; text: string }[];
+  links?: { href: string; text: string; context?: string }[];
   /** Blocked because robots.txt for its host does not allow it (or could not be read), not refused by the server. */
   robots?: boolean;
   /** pdf, docx or html; 'other' when the text could not be read. */
