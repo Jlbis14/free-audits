@@ -8,13 +8,16 @@ import { hostKey, isCrawlable, isDocument, isSameSite, pageKey } from './url';
 import type { AuditItem, PageData, Phase, Sector } from '../types';
 
 /** Most follow-up pages on the school's own site. */
-export const FOLLOW_CAP = 30;
+export const FOLLOW_CAP = 45;
 /** Most pages read on the trust's website, home page included. */
 export const TRUST_CAP = 12;
 
 // Pages that hold lists of documents or statutory details, whatever they are called.
-const HUB = /\b(document(s| library)?|downloads?|files|key (info|information)|statutory|policies|policy|governors?|governance|trustees?|board|finance|financial|accounts|send|sen|inclusion|curriculum|subjects?|religious education|r\.?e\.?|pe|sport|premium|about( us)?|our school|our trust|information|parents?|safeguarding|equality|accessibility|vacancies|careers?)\b/i;
+const HUB = /\b(grants?|funding|document(s| library)?|downloads?|files|key (info|information)|statutory|policies|policy|governors?|governance|trustees?|board|finance|financial|accounts|send|sen|inclusion|curriculum|subjects?|religious education|r\.?e\.?|pe|sport|premium|about( us)?|our school|our trust|information|parents?|safeguarding|equality|accessibility|vacancies|careers?)\b/i;
+const SITEMAP = /\bsite ?map\b/i;
 const DATED = /\b20\d\d[-/ ]\d\d([-/ ]\d\d)?\b/;
+// Accessibility toggles (accessibility.asp?level=high-vis) and image attachment pages (/img_8767) repeat other pages.
+const JUNK = /accessibility\.asp|[?&](level|contrast|textsize|_cb)=|\/(img|image|thumbnail|thumbnail_img|dsc|photo)[-_]?\d+\/?$/i;
 const NEWSY = /\b(news|blog|story|stories|article|post|gallery|photos?|class(es)?|year \d|calendar|events?|20\d\d[-/]\d\d[-/]\d\d)\b/i;
 
 const words = (u: string): string => {
@@ -32,6 +35,17 @@ const depth = (u: string): number => {
   }
 };
 
+// Site-wide pages that some builders repeat under every section.
+const BOILER = /^(cookies?(-policy)?|privacy(-policy|-notice)?|(help-)?accessibility(-statement)?|terms|site-?map|contact(-us)?)$/;
+const lastPart = (u: string): string => {
+  try {
+    const x = new URL(u);
+    return x.search ? '' : (x.pathname.split('/').filter(Boolean).pop() ?? '').toLowerCase();
+  } catch {
+    return '';
+  }
+};
+
 interface Pick {
   url: string;
   score: number;
@@ -39,17 +53,25 @@ interface Pick {
 
 /** Ranks links: 3 for each statutory item whose words they carry, 1 for a hub word. Stable: score, depth, address. */
 function rank(links: { href: string; text: string }[], items: AuditItem[], keep: (u: string) => boolean, have: Set<string>, origin: string): Pick[] {
+  const seen = new Set([...have].map(lastPart).filter((x) => BOILER.test(x)));
   const res = items.map((i) => compile([...i.keywords, ...(i.followKeywords ?? [])]));
   const best = new Map<string, number>();
   for (const l of links) {
     if (!keep(l.href) || isDocument(l.href) || !isCrawlable(l.href)) continue;
     const u = pageKey(l.href, origin);
-    if (have.has(u)) continue;
+    if (have.has(u) || JUNK.test(u)) continue;
+    // The same page under another section (/curriculum/cookie-policy and /parents/cookie-policy): read it once.
+    const last = lastPart(u);
+    if (BOILER.test(last)) {
+      if (seen.has(last)) continue;
+      seen.add(last);
+    }
     const label = `${l.text} ${words(u)}`;
     // News and calendar addresses are skipped, except short ones some builders use for real pages (/news/send).
     if (DATED.test(words(u)) || (NEWSY.test(words(u)) && depth(u) > 2)) continue;
     const itemHits = res.filter((r) => r.test(label)).length;
-    const score = itemHits * 3 + (HUB.test(label) ? 1 : 0);
+    // An HTML site map lists every page: read it first, so the next round can pick from all of them.
+    const score = itemHits * 3 + (HUB.test(label) ? 1 : 0) + (SITEMAP.test(label) ? 6 : 0);
     if (!score) continue;
     best.set(u, Math.max(best.get(u) ?? 0, score));
   }
