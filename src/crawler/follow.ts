@@ -15,7 +15,7 @@ export const FOLLOW_CAP = 45;
  */
 export const DEEP_CAP = 20;
 // A follow-up page that is a list of policies or documents, or one category of such a list.
-const DOC_HUB = /\b(polic(y|ies)|documents?|document library|downloads?|statutory|key (info|information)|categor(y|ies)|governance|financ(e|ial)|accounts|safeguarding|send|sen|information)\b/i;
+const DOC_HUB = /\b(polic(y|ies)|documents?|document library|downloads?|statutory|key (info|information)|categor(y|ies)|governance|financ(e|ial)|accounts|safeguarding|send|sen|information|compliance)\b/i;
 
 /** Pages for the third look: links on follow-up pages that are policy or document lists, ranked as before. */
 export function deepFollowUps(follow: PageData[], items: AuditItem[], school: { phase: Phase; sector?: Sector }, origin: string, have: string[], cap = DEEP_CAP): string[] {
@@ -32,7 +32,7 @@ export function deepFollowUps(follow: PageData[], items: AuditItem[], school: { 
 export const TRUST_CAP = 20;
 
 // Pages that hold lists of documents or statutory details, whatever they are called.
-const HUB = /\b(grants?|funding|document(s| library)?|downloads?|files|key (info|information)|statutory|policies|policy|governors?|governance|trustees?|board|finance|financial|accounts|send|sen|inclusion|curriculum|subjects?|religious education|r\.?e\.?|pe|sport|premium|about( us)?|our school|our trust|information|parents?|safeguarding|equality|accessibility|vacancies|careers?)\b/i;
+const HUB = /\b(grants?|funding|document(s| library)?|downloads?|files|key (info|information)|statutory|policies|policy|governors?|governance|trustees?|board|finance|financial|accounts|send|sen|inclusion|curriculum|subjects?|religious education|r\.?e\.?|pe|sport|premium|about( us)?|our school|our trust|information|parents?|safeguarding|equality|accessibility|vacancies|careers?|compliance)\b/i;
 const SITEMAP = /\bsite ?map\b/i;
 const DATED = /\b20\d\d[-/ ]\d\d([-/ ]\d\d)?\b/;
 // Accessibility toggles (accessibility.asp?level=high-vis) and image attachment pages (/img_8767) repeat other pages.
