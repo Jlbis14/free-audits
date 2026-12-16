@@ -100,7 +100,14 @@ async function render(env: Env, urls: string[]): Promise<Map<string, { html: str
   const r = getRenderer();
   if (!r || !env.BROWSER || !urls.length) return new Map();
   try {
-    const out = await r(env.BROWSER, urls.slice(0, RENDER_CAP));
+    let out = await r(env.BROWSER, urls.slice(0, RENDER_CAP));
+    // Some hosts show a short "One moment, please" check that sets a cookie and reloads: ask once more a little later.
+    const checked = out.filter((x) => isChallenge(x.html)).map((x) => x.url);
+    if (checked.length) {
+      await new Promise((res) => setTimeout(res, 6000));
+      const again = new Map((await r(env.BROWSER, checked)).map((x) => [x.url, x]));
+      out = out.map((x) => again.get(x.url) ?? x);
+    }
     // A bot check page that the browser was shown is not the page: it stays blocked (round 6 hand check).
     return new Map(out.filter((x) => x.html && (x.status === 0 || x.status < 400) && !isChallenge(x.html)).map((x) => [x.url, { html: x.html, status: x.status || 200 }]));
   } catch {
