@@ -497,7 +497,7 @@
     ],
     "keywords": [
       "annual reports?( (and|&) (accounts|financial statements))?",
-      "(audited|financial) (accounts|statements)",
+      "(audited|financial) (accounts|statements?)",
       "report (and|&) accounts"
     ],
     "content": [
@@ -923,7 +923,9 @@
     "fix": "Publish your allergy safety policy. The Children's Wellbeing and Schools Act 2026 requires every school to have one and publish it.",
     "negative": [
       "allerg(y|ies) information",
-      "medical (and|&) allerg"
+      "medical (and|&) allerg",
+      "dietary requirements",
+      "allerg(y|ies) (and|&) (dietary|intoleran)"
     ]
   },
   {
