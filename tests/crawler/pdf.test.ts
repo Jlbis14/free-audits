@@ -69,3 +69,25 @@ describe('PDF layout and encodings', () => {
     expect(await pdfText(tinyPdf(ops, font))).toMatch(/^Allergy safety policy\./);
   });
 });
+
+describe('PDF words set in wide letters (national sample, 15 Dec 2026)', () => {
+  const body = 'This register lists the business interests of every governor at the school.';
+  it('does not split "Name" and "interest" when kerned pieces are placed one by one', async () => {
+    // Helvetica advances: N .722, a .556, m .833, e .556, i .222, n .556, t .278, r .333, s .5
+    const pieces: [string, number][] = [['N', 0.722], ['am', 1.389], ['e', 0.556]];
+    let x = 72;
+    let ops = '';
+    for (const [str, w] of pieces) {
+      ops += `BT /F1 12 Tf 1 0 0 1 ${x.toFixed(2)} 700 Tm (${str}) Tj ET\n`;
+      x += w * 12;
+    }
+    x += 3.3;
+    for (const [str, w] of [['in', 0.778], ['terest', 2.501]] as [string, number][]) {
+      ops += `BT /F1 12 Tf 1 0 0 1 ${x.toFixed(2)} 700 Tm (${str}) Tj ET\n`;
+      x += w * 12;
+    }
+    ops += `BT /F1 12 Tf 72 680 Td (${body}) Tj ET\n`;
+    const pdf = tinyPdf(ops, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+    expect(await pdfText(pdf)).toMatch(/^Name interest\n/);
+  });
+});

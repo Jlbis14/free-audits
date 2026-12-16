@@ -11,7 +11,8 @@ import { allLivePages, homePage } from '../helpers';
 export { homePage };
 
 export function compile(keywords: string[]): RegExp {
-  return new RegExp('\\b(?:' + keywords.join('|') + ')\\b', 'i');
+  // Not \b: a keyword that starts with a symbol, such as "£100,000", never has a word boundary before it.
+  return new RegExp('(?<!\\w)(?:' + keywords.join('|') + ')(?!\\w)', 'i');
 }
 
 export function appliesTo(item: AuditItem, phase: Phase, sector: Sector = 'all'): boolean {
@@ -37,11 +38,11 @@ export function yearOf(u: string): number {
 // ---------- Where a candidate lives ----------
 
 // Places schools keep their own files. A file here, linked from the school's site, is the school's.
-const FILE_HOSTS = /(^|\.)(drive\.google\.com|docs\.google\.com|1drv\.ms|onedrive\.live\.com|sharepoint\.com|dropbox\.com|dropboxusercontent\.com|amazonaws\.com|cloudfront\.net|blob\.core\.windows\.net|googleusercontent\.com|schudio\.com|e4education\.co\.uk|juniperwebsites\.co\.uk|primarysite\.media|squarespace-cdn\.com|wixstatic\.com|usrfiles\.com)$/i;
+const FILE_HOSTS = /(^|\.)(drive\.google\.com|docs\.google\.com|1drv\.ms|onedrive\.live\.com|sharepoint\.com|dropbox\.com|dropboxusercontent\.com|amazonaws\.com|cloudfront\.net|blob\.core\.windows\.net|googleusercontent\.com|schudio\.com|e4education\.co\.uk|juniperwebsites\.co\.uk|primarysite\.media|squarespace-cdn\.com|wixstatic\.com|usrfiles\.com|website-files\.com|webflow\.com|wp\.com|digitaloceanspaces\.com|r2\.dev|backblazeb2\.com|storage\.googleapis\.com|schoolspider\.co\.uk|spaces\.schoolspider\.co\.uk|schoolwebsite\.co\.uk|eschools\.co\.uk|fluencycms\.co\.uk|sitebuilder\.co\.uk|school-sites\.co\.uk)$/i;
 // National government services. Council sites are other .gov.uk hosts.
 const GOV_HOSTS = /(^|\.)(www\.gov\.uk|service\.gov\.uk|education\.gov\.uk|ofsted\.gov\.uk)$/i;
 const SOCIAL = /(^|\.)(facebook|twitter|x|instagram|youtube|linkedin|tiktok|flickr|vimeo)\.com$/i;
-const TRUST_HOST = /^(?!.*(trustpilot|nationaltrust|woodlandtrust|wildlifetrust))(?:[a-z0-9-]+\.)?[a-z0-9-]*(trust|federation)[a-z0-9-]*\.(org|org\.uk|co\.uk|uk|com|school)$/i;
+const TRUST_HOST = /^(?!.*(trustpilot|nationaltrust|woodlandtrust|wildlifetrust|youthsporttrust|fedex|federal))(?:[a-z0-9-]+\.)?[a-z0-9-]*(trust|federation|fed(?=[a-z0-9-]*\.)|academies|mat(?=\.))[a-z0-9-]*\.(org|org\.uk|co\.uk|uk|com|school|cloud|net|education|academy)$/i;
 const TRUSTY = /\b(trust|federation|academies|multi[- ]academy|learning partnership|education partnership|diocese|diocesan)\b|\bmat\b/i;
 
 // Trust names often run together in the host (brightpathtrust.co.uk). With the trust's name from GIAS, a host
@@ -188,8 +189,17 @@ export interface Candidate {
 
 const candCache = new WeakMap<object, Map<string, { list: Candidate[]; rejected: { url: string; why: string }[] }>>();
 
-const usable = (ctx: Pick<CheckContext, 'pages'>): PageData[] =>
-  allLivePages(ctx).filter((p) => !isPlaceholderPage(p.url, p.title) && !/noindex/.test(p.robotsMeta ?? ''));
+const noindex = (p: PageData): boolean => /noindex/i.test(p.robotsMeta ?? '');
+
+/**
+ * Pages that can be evidence. A noindex page is usually a hidden draft, so it is left out, unless most pages carry
+ * noindex: some builders mark a whole site noindex and parents still read every page (round 1 hand check, 16 Dec 2026).
+ */
+const usable = (ctx: Pick<CheckContext, 'pages'>): PageData[] => {
+  const live = allLivePages(ctx).filter((p) => !isPlaceholderPage(p.url, p.title));
+  const siteWide = live.filter(noindex).length * 2 > live.length;
+  return siteWide ? live : live.filter((p) => !noindex(p));
+};
 
 /** Every page and document that might be this item, best first. Pure: depends only on the crawled pages, so it is the same every run. */
 export function candidates(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial<Pick<CheckContext, 'documents'>>, item: AuditItem): { list: Candidate[]; rejected: { url: string; why: string }[] } {

@@ -75,13 +75,13 @@ export function pickKeyPages(home: PageData, sitemapUrls: string[], origin: stri
     if (slot.phases && phase !== 'all' && !slot.phases.includes(phase)) continue;
     const ok = (text: string, url: string): boolean =>
       (slot.match.test(text) || slot.match.test(pathWords(url))) && !(slot.not && (slot.not.test(text) || slot.not.test(pathWords(url)))) && (slot.id === 'news' ? depth(url) <= 2 : !NEWSY.test(pathWords(url)));
-    const rank = (list: { url: string; via: KeyPick['via'] }[]) =>
+    const rank = (list: { url: string; via: KeyPick['via']; byText?: boolean }[]) =>
       list
         .map((c) => ({ ...c, url: pageKey(c.url, origin) }))
         .filter((c) => !taken.has(c.url))
-        .sort((a, b) => depth(a.url) - depth(b.url) || a.url.length - b.url.length || (a.url < b.url ? -1 : a.url > b.url ? 1 : 0))[0];
-    const fromNav = rank(internal.filter((l) => l.zone !== 'main' && ok(l.text, l.href)).map((l) => ({ url: l.href, via: 'nav' as const })));
-    const fromHome = fromNav ?? rank(internal.filter((l) => ok(l.text, l.href)).map((l) => ({ url: l.href, via: 'home' as const })));
+        .sort((a, b) => Number(!a.byText) - Number(!b.byText) || depth(a.url) - depth(b.url) || a.url.length - b.url.length || (a.url < b.url ? -1 : a.url > b.url ? 1 : 0))[0];
+    const fromNav = rank(internal.filter((l) => l.zone !== 'main' && ok(l.text, l.href)).map((l) => ({ url: l.href, via: 'nav' as const, byText: slot.match.test(l.text) })));
+    const fromHome = fromNav ?? rank(internal.filter((l) => ok(l.text, l.href)).map((l) => ({ url: l.href, via: 'home' as const, byText: slot.match.test(l.text) })));
     const fromMap = fromHome ?? rank(sitemapUrls.filter((u) => isSameSite(u, origin) && isCrawlable(u) && ok('', u)).map((u) => ({ url: u, via: 'sitemap' as const })));
     if (fromMap) {
       taken.add(fromMap.url);
