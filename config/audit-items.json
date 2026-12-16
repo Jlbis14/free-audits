@@ -388,7 +388,10 @@
       "ethos",
       "our values",
       "vision and values",
-      "mission"
+      "mission",
+      "(our )?vision",
+      "(our )?core values",
+      "values and vision"
     ],
     "content": [
       "values|ethos|vision|mission|aims"
@@ -743,7 +746,9 @@
     ],
     "textKeywords": [
       "\\d{2}(\\.\\d+)? hours (per|a|each) week",
-      "hours (per|a|each) week"
+      "hours (per|a|each) week",
+      "school day (starts|begins|finishes|ends)",
+      "(gates?|doors?) (open|close)s? at"
     ],
     "content": [
       "\\d{1,2}[:.]\\d{2}|\\d{1,2} ?(am|pm)|hours"
@@ -834,7 +839,8 @@
     "maxAgeMonths": 12,
     "keywords": [
       "allerg(y|ies)( safety| awareness)?( policy)?",
-      "anaphylaxis"
+      "anaphylaxis",
+      "allergens? (policy|management|safety)"
     ],
     "content": [
       "allerg|anaphyla"
