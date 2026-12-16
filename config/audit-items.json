@@ -214,7 +214,11 @@
     "severity": "high",
     "maxAgeMonths": 12,
     "keywords": [
-      "curriculum"
+      "curriculum",
+      "areas of learning",
+      "learning areas",
+      "(our )?subjects",
+      "faculties"
     ],
     "content": [
       "curriculum",
@@ -306,7 +310,8 @@
     "keywords": [
       "re withdrawal",
       "withdrawal from (re|religious education)",
-      "religious education"
+      "religious education",
+      "\\b(re|r\\.e\\.?) policy"
     ],
     "textKeywords": [
       "right to withdraw",
@@ -369,7 +374,7 @@
     ],
     "content": [
       "relationships",
-      "sex education|health education|rshe|pshe|puberty"
+      "sex education|health education|rshe|\\brse\\b|relationships education|puberty"
     ],
     "dfe": {
       "maintained": "must",
@@ -431,7 +436,10 @@
       "maintained": "should",
       "academy": "should"
     },
-    "fix": "Publish a page on the school values and ethos."
+    "fix": "Publish a page on the school values and ethos.",
+    "negative": [
+      "consultation"
+    ]
   },
   {
     "id": "high-earners",
@@ -582,7 +590,8 @@
       "business of interests?",
       "governors?['’]? (business |pecuniary )?interests?",
       "governor declarations?",
-      "(business|financial|pecuniary) (and|&) (business|financial|pecuniary) interests?"
+      "(business|financial|pecuniary) (and|&) (business|financial|pecuniary) interests?",
+      "pec\\w{3,5}ary interests"
     ],
     "content": [
       "interest",
@@ -787,7 +796,7 @@
     "severity": "medium",
     "maxAgeMonths": null,
     "keywords": [
-      "(the |our )?school day",
+      "(the |our )?(school|academy) day",
       "opening (hours|times)",
       "school (hours|times)",
       "(timings|length) of the (school )?day",

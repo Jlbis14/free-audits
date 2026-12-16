@@ -48,7 +48,7 @@ const TRUSTY = /\b(trust|federation|academies|multi[- ]academy|learning partners
 // Trust names often run together in the host (brightpathtrust.co.uk). With the trust's name from GIAS, a host
 // that carries a distinctive word of that name is the trust's. Without it, hosts alone are not trusted: charities
 // such as a sports trust are linked from many school sites.
-const STOP = new Set(['trust', 'academy', 'academies', 'multi', 'learning', 'education', 'educational', 'schools', 'school', 'limited', 'federation', 'partnership', 'church', 'england', 'catholic', 'diocese', 'diocesan', 'the', 'and', 'of', 'saint']);
+const STOP = new Set(['trust', 'academy', 'academies', 'multi', 'learning', 'education', 'educational', 'schools', 'school', 'limited', 'federation', 'partnership', 'church', 'england', 'catholic', 'diocese', 'diocesan', 'the', 'and', 'of', 'saint', 'company']);
 export function hostNamesGroup(host: string, group: string): boolean {
   const h = host.replace(/[^a-z0-9]/gi, '').toLowerCase();
   const words = group.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length >= 4 && !STOP.has(w));
@@ -58,7 +58,25 @@ export function hostNamesGroup(host: string, group: string): boolean {
   // Trusts known by their initials: ascatonline.co.uk for All Saints Catholic Academy Trust (round 4 hand check).
   const label = host.toLowerCase().replace(/^www\./, '').split('.')[0];
   // With the words in brackets too: lapsw for Learning Academy Partnership (South West) (round 6 hand check).
-  return [acronym(group), acronym(group.replace(/[()]/g, ' '))].some((i) => i.length >= 4 && label.startsWith(i));
+  // Or the initials before "multi academy trust" with the T of trust: lihtrust.uk for Learning In Harmony Multi Academy
+  // Trust, known as LiHT (round 12 hand check).
+  const core = acronym(group.replace(/\b(multi[- ]?academy (trust|company)|academy trust|trust)\b.*$/i, ' '));
+  const known = core.length >= 2 ? [`${core}t`, `${core}trust`, `${core}mat`] : [];
+  return [acronym(group), acronym(group.replace(/[()]/g, ' ')), ...known].some((i) => i.length >= 4 && label.startsWith(i));
+}
+
+/**
+ * Link words that name the trust: its whole name, or its distinctive words with a trust word ("St Example's Trust Job
+ * Vacancies" for ST EXAMPLE'S CE MULTI ACADEMY TRUST) (round 12 hand check).
+ */
+export function linkNamesGroup(label: string, group: string): boolean {
+  const l = label.toLowerCase().replace(/[’']/g, '');
+  const g = group.trim().toLowerCase().replace(/[’']/g, '');
+  if (g.length <= 3) return false;
+  if (l.includes(g)) return true;
+  const words = g.replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length >= 4 && !STOP.has(w));
+  // Two distinctive words are enough on their own ("Our Example and All Saints"); one needs a trust word with it.
+  return words.length > 0 && words.every((w) => new RegExp(`\\b${w}`).test(l)) && (words.length >= 2 || TRUSTY.test(l));
 }
 
 /** First letters of a trust's name, without "the" and "limited": ascat for All Saints Catholic Academy Trust. */
@@ -459,8 +477,22 @@ const mostlyUnread = (ctx: Pick<CheckContext, 'pages'>): boolean => {
   // check or a page built entirely by script), was not read: missing items there are "could not check" (round 2).
   const home = html.find((p) => p.slot === 'home');
   const emptyHome = !!home && (home.mainText || home.text || '').length < 100 && home.links.length === 0;
-  return html.length > 0 && (emptyHome || html.filter((p) => p.thin).length / html.length > 0.5);
+  return html.length > 0 && (emptyHome || homeNotRead(home) || html.filter((p) => p.thin).length / html.length > 0.5);
 };
+
+// A bot check kept as the home page, or a home page whose links all go to one other site (the school moved to its
+// trust's address and only a browser could follow): the site itself was not read (round 12 hand check).
+const BOT_CHECK = /just a moment|attention required|checking (the site connection security|your browser)|one moment, please|please enable cookies|requires cookies to be enabled|verify you are (a )?human/i;
+function homeNotRead(home: PageData | undefined): boolean {
+  if (!home) return false;
+  const text = home.mainText || home.text || '';
+  if (text.length < 600 && BOT_CHECK.test(`${home.title ?? ''} ${text}`)) return true;
+  const web = home.links.filter((l) => /^https?:/i.test(l.href));
+  if (web.length < 5 || web.some((l) => l.internal)) return false;
+  const hosts = new Map<string, number>();
+  for (const l of web) hosts.set(hostOf(l.href), (hosts.get(hostOf(l.href)) ?? 0) + 1);
+  return Math.max(...hosts.values()) / web.length > 0.6;
+}
 
 const mostlyBlocked = (ctx: Pick<CheckContext, 'pages'>): boolean => {
   // The trust's own pages are judged on their own (a refused trust site makes only trust items "could not check").
