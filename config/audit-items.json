@@ -201,7 +201,12 @@
       "maintained": "must",
       "academy": "must"
     },
-    "fix": "Publish the name and contact details of the SENCO, usually in the SEN information report and on the contact page."
+    "fix": "Publish the name and contact details of the SENCO, usually in the SEN information report and on the contact page.",
+    "followKeywords": [
+      "our staff",
+      "staff list",
+      "meet (the|our) (team|staff)"
+    ]
   },
   {
     "id": "curriculum",
@@ -380,14 +385,15 @@
     "keywords": [
       "access(ibility)? (plan|policy|strategy)",
       "school access plan",
-      "single equalit(y|ies).{0,40}access(ibility)?"
+      "single equalit(y|ies).{0,40}access(ibility)?",
+      "accessibility (statement|policy) (and|&) plan"
     ],
     "content": [
       "access(ibility|ible)?",
       "disab|physical environment|curriculum|plan"
     ],
     "negative": [
-      "accessibility statement",
+      "^(?!.*plan).*accessibility statement",
       "website accessibility",
       "\\bexams?\\b",
       "\\bjcq\\b",
@@ -1014,6 +1020,9 @@
     "allowOn": [
       "la"
     ],
-    "fix": "Publish term dates for the current and next academic year."
+    "fix": "Publish term dates for the current and next academic year.",
+    "textKeywords": [
+      "term dates\\b.{0,200}\\b(autumn|spring|summer)\\b"
+    ]
   }
 ]

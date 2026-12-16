@@ -122,7 +122,8 @@ export function trustHosts(ctx: Pick<CheckContext, 'pages' | 'school'>): string[
       if (!h || SOCIAL.test(h) || GOV_HOSTS.test(h) || h.endsWith('.gov.uk') || FILE_HOSTS.test(h) || NOT_A_TRUST_SITE.test(h)) continue;
       // Any page's link to a trust-looking host, or to a host that carries the GIAS trust name (a footer or a
       // "see the trust website" page, not only the home page).
-      if (TRUST_HOST.test(h) || (group.length > 3 && hostNamesGroup(h, group))) out.add(h);
+      // Or a link whose words name the trust ("Westcountry Schools Trust policies" to westst.org.uk) (round 9 hand check).
+      if (TRUST_HOST.test(h) || (group.length > 3 && (hostNamesGroup(h, group) || l.text.toLowerCase().includes(group.toLowerCase())))) out.add(h);
     }
   }
   const list = [...out].filter(Boolean).sort();
