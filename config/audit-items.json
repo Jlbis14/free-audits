@@ -870,7 +870,9 @@
     "followKeywords": [
       "(student|pupil) outcomes",
       "results",
-      "exams?"
+      "exams?",
+      "assessment (and|&) performance",
+      "performance (and|&) (results|assessment|data)"
     ]
   },
   {
