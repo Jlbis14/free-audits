@@ -1,6 +1,7 @@
 import { auditItems, allChecks } from './checks/registry';
 import { PAGE_CAP } from './limits';
-import { analyser, nextDocuments, DOC_CAP } from './checks/audit/matcher';
+import { analyser, nextDocuments, trustHosts, DOC_CAP } from './checks/audit/matcher';
+import { FOLLOW_CAP, TRUST_CAP, schoolFollowUps, trustFollowUps, trustToRead } from './crawler/follow';
 import { homePage } from './checks/helpers';
 import { runChecks } from './checks/runner';
 import scoring from '../config/scoring.json';
@@ -34,7 +35,7 @@ const QUEUE_CAP = 3000;
 const DOC_BATCH = 5;
 const RENDER_CAP = 10;
 
-type Phase = 'reach' | 'discover' | 'crawl' | 'documents' | 'vitals' | 'accessibility' | 'evaluate' | 'done';
+type Phase = 'reach' | 'discover' | 'crawl' | 'follow' | 'documents' | 'vitals' | 'accessibility' | 'evaluate' | 'done';
 
 interface State {
   phase: Phase;
@@ -57,6 +58,9 @@ interface State {
   hostRules?: HostRules;
   vitals?: Vitals | null;
   axe?: AxeResult[] | null;
+  /** Follow-up pages: round 1 the school's own, round 2 the trust's site (brief P0.4, hand check 15 Dec). */
+  followRound?: number;
+  followQueue?: string[];
   /** Kept for runs started before version 2. */
   seen?: string[];
   slow?: boolean;
@@ -222,8 +226,54 @@ export async function step(env: Env, runId: number): Promise<Step> {
         }
         if (!s.queue.length || s.crawled >= limit) {
           s.queue = [];
-          s.phase = 'documents';
+          s.phase = env.FOLLOW_UPS === 'false' ? 'documents' : 'follow';
         }
+        break;
+      }
+      case 'follow': {
+        // Pages one click below the key pages that name a statutory item, then the trust's own pages.
+        // Read for the statutory checks only: they never change the page-level measures.
+        const origin = s.origin as string;
+        if (!s.followQueue?.length) {
+          const round = (s.followRound ?? 0) + 1;
+          if (round > 3) {
+            delete s.followQueue;
+            s.phase = 'documents';
+            break;
+          }
+          s.followRound = round;
+          const pages = await loadPages(env.DB, runId);
+          const sch = ctxSchool(school);
+          const own = pages.filter((p) => p.slot !== 'trust');
+          const ownFollow = own.filter((p) => p.slot === 'follow').length;
+          // Round 1: links on the key pages. Round 2: links on the follow-up pages (a document library's sub-pages), and the trust's home page.
+          // Round 3: pages on the trust's site.
+          const want =
+            round <= 2
+              ? schoolFollowUps(round === 1 ? own : own.filter((p) => p.slot === 'follow'), auditItems, sch, origin, FOLLOW_CAP - ownFollow).filter((u) => !pages.some((p) => p.url === u) && isAllowed(u, s.robots?.rules))
+              : [];
+          const trust = round >= 2 ? trustFollowUps(pages, auditItems, sch, trustToRead(trustHosts({ pages, school: sch }), pages, sch.group_name ?? '')) : [];
+          s.followQueue = [...want.map((u) => `S ${u}`), ...trust.slice(0, TRUST_CAP).map((u) => `T ${u}`)];
+          if (!s.followQueue.length && round >= 3) {
+            s.phase = 'documents';
+            break;
+          }
+          if (!s.followQueue.length) break;
+        }
+        const next = s.followQueue.splice(0, tickMode(env) ? TICK.batch : BATCH);
+        const ours = next.filter((x) => x.startsWith('S ')).map((x) => x.slice(2));
+        const theirs: string[] = [];
+        s.hostRules ??= {};
+        for (const x of next.filter((y) => y.startsWith('T '))) {
+          const u = x.slice(2);
+          if (await mayFetch(u, origin, s.robots?.rules, s.hostRules, fetch, polite(env))) theirs.push(u);
+        }
+        let pages = await crawlBatch([...ours, ...theirs]);
+        pages = await rescue(env, pages);
+        // Only readable web pages are kept. A follow-up link that turns out to be a PDF or Word file is left for the
+        // documents phase, which reads its text; stored as a page it would hide the document behind an empty page.
+        pages = pages.filter((p) => p.isHtml && p.status >= 200 && p.status < 400).map((p) => ({ ...p, slot: theirs.includes(p.url) ? 'trust' : 'follow' }));
+        await savePages(env.DB, runId, pages);
         break;
       }
       case 'documents': {
@@ -298,7 +348,8 @@ export async function step(env: Env, runId: number): Promise<Step> {
         let results = await runChecks(allChecks(), ctx);
         if (aiEnabled(env)) results = await aiReview(env, results, all, ctx.documents, auditItems, ctx.now);
         const sc = score(results, scoring as ScoringConfig);
-        const rows = (await env.DB.prepare('SELECT url, status_code FROM pages WHERE run_id = ? ORDER BY url').bind(runId).all<{ url: string; status_code: number }>()).results;
+        // Run statistics are of the key pages, as before follow-up pages were read.
+        const rows = (await env.DB.prepare("SELECT url, status_code FROM pages WHERE run_id = ? AND slot NOT IN ('follow', 'trust') ORDER BY url").bind(runId).all<{ url: string; status_code: number }>()).results;
         const ok = rows.filter((r) => r.status_code >= 200 && r.status_code < 400).length;
         const home = all.find((p) => p.slot === 'home');
         await setRunStats(env.DB, runId, { attempted: rows.length, ok, failed: rows.length - ok, hash: await sha256(rows.map((r) => r.url).join('\n')), builder: home?.builder ?? '' });

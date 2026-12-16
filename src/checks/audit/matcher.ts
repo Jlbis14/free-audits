@@ -6,7 +6,7 @@
 import type { Analyse } from '../../crawler/fetch';
 import { hostKey, isDocument, isPlaceholderPage } from '../../crawler/url';
 import type { AuditItem, CheckContext, Confidence, DocMeta, FoundOn, LinkInfo, Outcome, PageData, Phase, Sector } from '../../types';
-import { homePage, livePages } from '../helpers';
+import { allLivePages, homePage } from '../helpers';
 
 export { homePage };
 
@@ -44,6 +44,18 @@ const SOCIAL = /(^|\.)(facebook|twitter|x|instagram|youtube|linkedin|tiktok|flic
 const TRUST_HOST = /^(?!.*(trustpilot|nationaltrust|woodlandtrust|wildlifetrust))(?:[a-z0-9-]+\.)?[a-z0-9-]*(trust|federation)[a-z0-9-]*\.(org|org\.uk|co\.uk|uk|com|school)$/i;
 const TRUSTY = /\b(trust|federation|academies|multi[- ]academy|learning partnership|education partnership|diocese|diocesan)\b|\bmat\b/i;
 
+// Trust names often run together in the host (brightpathtrust.co.uk). With the trust's name from GIAS, a host
+// that carries a distinctive word of that name is the trust's. Without it, hosts alone are not trusted: charities
+// such as a sports trust are linked from many school sites.
+const STOP = new Set(['trust', 'academy', 'academies', 'multi', 'learning', 'education', 'educational', 'schools', 'school', 'limited', 'federation', 'partnership', 'church', 'england', 'catholic', 'diocese', 'diocesan', 'the', 'and', 'of', 'saint']);
+export function hostNamesGroup(host: string, group: string): boolean {
+  const h = host.replace(/[^a-z0-9]/gi, '').toLowerCase();
+  const words = group.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length >= 4 && !STOP.has(w));
+  if (words.length && words.every((w) => h.includes(w))) return true;
+  const compact = group.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return compact.length >= 8 && h.includes(compact);
+}
+const FILE_LINK = /\.(pdf|docx?)(\?|$)|download|attachments?|\/files?\/|\/uploads?\//i;
 const hostOf = (u: string): string => hostKey(u);
 const sameOrSub = (h: string, base: string): boolean => !!h && !!base && (h === base || h.endsWith('.' + base));
 
@@ -64,7 +76,7 @@ export function trustHosts(ctx: Pick<CheckContext, 'pages' | 'school'>): string[
     if (l.internal) continue;
     const h = hostOf(l.href);
     if (!h || SOCIAL.test(h) || GOV_HOSTS.test(h) || h.endsWith('.gov.uk') || FILE_HOSTS.test(h)) continue;
-    if (TRUSTY.test(l.text) || TRUSTY.test(h.replace(/[.-]/g, ' ')) || (group.length > 3 && l.text.toLowerCase().includes(group.toLowerCase()))) out.add(h);
+    if (TRUSTY.test(l.text) || TRUSTY.test(h.replace(/[.-]/g, ' '))  || (group.length > 3 && hostNamesGroup(h, group)) || (group.length > 3 && l.text.toLowerCase().includes(group.toLowerCase()))) out.add(h);
   }
   for (const p of ctx.pages) {
     for (const l of p.links) {
@@ -177,7 +189,7 @@ export interface Candidate {
 const candCache = new WeakMap<object, Map<string, { list: Candidate[]; rejected: { url: string; why: string }[] }>>();
 
 const usable = (ctx: Pick<CheckContext, 'pages'>): PageData[] =>
-  livePages(ctx as CheckContext).filter((p) => !isPlaceholderPage(p.url, p.title) && !/noindex/.test(p.robotsMeta ?? ''));
+  allLivePages(ctx).filter((p) => !isPlaceholderPage(p.url, p.title) && !/noindex/.test(p.robotsMeta ?? ''));
 
 /** Every page and document that might be this item, best first. Pure: depends only on the crawled pages, so it is the same every run. */
 export function candidates(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial<Pick<CheckContext, 'documents'>>, item: AuditItem): { list: Candidate[]; rejected: { url: string; why: string }[] } {
@@ -205,8 +217,11 @@ export function candidates(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial
       rejected.push({ url: p.url, why: `Not this item: "${p.title ?? p.url}"` });
       continue;
     }
+    // A page read on the trust's website counts as the trust's (brief P0.4 found_on).
+    const pageWhere = foundOn(p.finalUrl || p.url, ctx, item);
+    if (!allowedOn(pageWhere, item, p.url)) continue;
     pageScore.set(p.url, score);
-    add({ url: p.url, label: p.title ?? p.h1[0] ?? '', score, foundOn: 'school', isDoc: false });
+    add({ url: p.url, label: p.title ?? p.h1[0] ?? '', score, foundOn: pageWhere, isDoc: false });
   }
 
   for (const p of live) {
@@ -223,7 +238,10 @@ export function candidates(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial
         continue;
       }
       const where = foundOn(l.href, ctx, item);
-      if (!allowedOn(where, item, l.href)) {
+      // A file the school links to by name from its own page, kept on another host (often a trust's file store with an
+      // unrecognised name). Its text must still match. Recorded as found_on 'other'.
+      const ownFile = where === 'other' && textOk && foundOn(p.finalUrl || p.url, ctx, item) === 'school' && FILE_LINK.test(l.href);
+      if (!ownFile && !allowedOn(where, item, l.href)) {
         rejected.push({ url: l.href, why: `Off-site (${where}): ${hostOf(l.href)}` });
         continue;
       }
@@ -260,7 +278,9 @@ export function candidates(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial
   for (const p of live) {
     if (byUrl.has(p.url)) continue;
     const t = p.mainText ?? p.text;
-    if ((textRe && textRe.test(t)) || (item.id === 'senco' && sencoIn(t))) add({ url: p.url, label: p.title ?? '', score: 0.5, foundOn: 'school', isDoc: false, byText: true });
+    const pageWhere = foundOn(p.finalUrl || p.url, ctx, item);
+    if (!allowedOn(pageWhere, item, p.url)) continue;
+    if ((textRe && textRe.test(t)) || (item.id === 'senco' && sencoIn(t))) add({ url: p.url, label: p.title ?? '', score: 0.5, foundOn: pageWhere, isDoc: false, byText: true });
   }
 
   const list = [...byUrl.values()].sort(
@@ -378,6 +398,12 @@ const PLACE: Record<FoundOn, number> = { school: 0, trust: 1, gov: 2, la: 3, oth
 const READABLE = 150;
 
 const evCache = new WeakMap<object, Map<string, Evidence>>();
+
+/** Most key pages built by script and left unread (no browser, or the browser was refused): nothing can be called missing. */
+const mostlyUnread = (ctx: Pick<CheckContext, 'pages'>): boolean => {
+  const html = ctx.pages.filter((p) => p.isHtml && p.status >= 200 && p.status < 300 && p.slot !== 'follow' && p.slot !== 'trust');
+  return html.length > 0 && html.filter((p) => p.thin).length / html.length > 0.5;
+};
 
 const mostlyBlocked = (ctx: Pick<CheckContext, 'pages'>): boolean => {
   const blocked = ctx.pages.filter((p) => p.blocked).length;
@@ -512,7 +538,7 @@ function verdict(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial<Pick<Chec
       ...base
     };
   }
-  const outcome: Outcome = undetermined.length || mostlyBlocked(ctx) ? 'not_determined' : 'not_found';
+  const outcome: Outcome = undetermined.length || mostlyBlocked(ctx) || mostlyUnread(ctx) ? 'not_determined' : 'not_found';
   return { outcome, found: false, confidence: null, url: '', foundOn: null, title: '', phrase: '', kind: 'none', page: null, doc: null, linkText: '', docUrls: [], ...base };
 }
 

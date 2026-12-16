@@ -1,5 +1,5 @@
 import type { Check } from '../../types';
-import { fail, livePages, pass, plural, warn } from '../helpers';
+import { fail, isExtraPage, livePages, pass, plural, warn } from '../helpers';
 
 export const brokenLinks: Check = {
   id: 'seo.broken-links',
@@ -9,7 +9,7 @@ export const brokenLinks: Check = {
   severity: 'high',
   run: (ctx) => {
     const broken = new Map<string, number>();
-    for (const p of ctx.pages) if (!p.blocked && (p.status === 0 || p.status >= 400)) broken.set(p.url, p.status);
+    for (const p of ctx.pages) if (!isExtraPage(p) && !p.blocked && (p.status === 0 || p.status >= 400)) broken.set(p.url, p.status);
     if (!broken.size) return pass('No crawled internal page returned an error.');
     const urls = [];
     for (const p of livePages(ctx)) {

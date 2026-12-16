@@ -1,0 +1,109 @@
+// Follow-up pages: the second look that finds statutory items kept below the key pages (hand check, 15 Dec 2026).
+// Half of the wrong "not found" flags in the national hand check sat one click below a key page: a document library,
+// a governors page with declarations of interest, an RE page with the right to withdraw, a trust's executive pay page.
+// These pages are read for the statutory checks only. They carry slot 'follow' or 'trust', so page-level measures
+// (sharing images, titles, mobile and so on) stay "of the key pages", comparable with earlier runs.
+import { compile, appliesTo, hostNamesGroup } from '../checks/audit/matcher';
+import { hostKey, isCrawlable, isDocument, isSameSite, pageKey } from './url';
+import type { AuditItem, PageData, Phase, Sector } from '../types';
+
+/** Most follow-up pages on the school's own site. */
+export const FOLLOW_CAP = 30;
+/** Most pages read on the trust's website, home page included. */
+export const TRUST_CAP = 12;
+
+// Pages that hold lists of documents or statutory details, whatever they are called.
+const HUB = /\b(document(s| library)?|downloads?|files|key (info|information)|statutory|policies|policy|governors?|governance|trustees?|board|finance|financial|accounts|send|sen|inclusion|curriculum|subjects?|religious education|r\.?e\.?|pe|sport|premium|about( us)?|our school|our trust|information|parents?|safeguarding|equality|accessibility|vacancies|careers?)\b/i;
+const DATED = /\b20\d\d[-/ ]\d\d([-/ ]\d\d)?\b/;
+const NEWSY = /\b(news|blog|story|stories|article|post|gallery|photos?|class(es)?|year \d|calendar|events?|20\d\d[-/]\d\d[-/]\d\d)\b/i;
+
+const words = (u: string): string => {
+  try {
+    return decodeURIComponent(new URL(u).pathname).replace(/[-_/.+%]+/g, ' ').trim();
+  } catch {
+    return '';
+  }
+};
+const depth = (u: string): number => {
+  try {
+    return new URL(u).pathname.split('/').filter(Boolean).length;
+  } catch {
+    return 99;
+  }
+};
+
+interface Pick {
+  url: string;
+  score: number;
+}
+
+/** Ranks links: 3 for each statutory item whose words they carry, 1 for a hub word. Stable: score, depth, address. */
+function rank(links: { href: string; text: string }[], items: AuditItem[], keep: (u: string) => boolean, have: Set<string>, origin: string): Pick[] {
+  const res = items.map((i) => compile([...i.keywords, ...(i.followKeywords ?? [])]));
+  const best = new Map<string, number>();
+  for (const l of links) {
+    if (!keep(l.href) || isDocument(l.href) || !isCrawlable(l.href)) continue;
+    const u = pageKey(l.href, origin);
+    if (have.has(u)) continue;
+    const label = `${l.text} ${words(u)}`;
+    // News and calendar addresses are skipped, except short ones some builders use for real pages (/news/send).
+    if (DATED.test(words(u)) || (NEWSY.test(words(u)) && depth(u) > 2)) continue;
+    const itemHits = res.filter((r) => r.test(label)).length;
+    const score = itemHits * 3 + (HUB.test(label) ? 1 : 0);
+    if (!score) continue;
+    best.set(u, Math.max(best.get(u) ?? 0, score));
+  }
+  return [...best]
+    .map(([url, score]) => ({ url, score }))
+    .sort((a, b) => b.score - a.score || depth(a.url) - depth(b.url) || (a.url < b.url ? -1 : a.url > b.url ? 1 : 0));
+}
+
+/**
+ * The school's own follow-up pages: links on any page already read that name a statutory item or a hub.
+ * A link that names an item always comes before a plain hub link.
+ */
+export function schoolFollowUps(pages: PageData[], items: AuditItem[], school: { phase: Phase; sector?: Sector }, origin: string, cap = FOLLOW_CAP): string[] {
+  const apply = items.filter((i) => appliesTo(i, school.phase, school.sector ?? 'all'));
+  const have = new Set(pages.flatMap((p) => [p.url, p.finalUrl].filter(Boolean) as string[]).map((u) => pageKey(u, origin)));
+  const links = pages.filter((p) => p.isHtml && p.status >= 200 && p.status < 300 && isSameSite(p.url, origin)).flatMap((p) => p.links);
+  return rank(links, apply, (u) => isSameSite(u, origin), have, origin).slice(0, cap).map((p) => p.url);
+}
+
+/** Items a trust usually publishes for its schools. */
+export const TRUST_ITEMS = new Set(['high-earners', 'pay-gap', 'finance', 'interests', 'whistleblowing', 'governance', 'trust-documents', 'charging', 'complaints', 'equality', 'accessibility-plan', 'privacy', 'behaviour', 'safeguarding', 'send', 'admissions', 'careers', 'provider-access']);
+
+/** Pages on the trust's website: its home page first, then links there that name a trust-level item or a hub. */
+export function trustFollowUps(pages: PageData[], items: AuditItem[], school: { phase: Phase; sector?: Sector }, trustHosts: string[], cap = TRUST_CAP): string[] {
+  if (!trustHosts.length) return [];
+  const onTrust = (u: string) => trustHosts.some((t) => {
+    const h = hostKey(u);
+    return h === t || h.endsWith('.' + t);
+  });
+  const have = new Set(pages.flatMap((p) => [p.url, p.finalUrl].filter(Boolean) as string[]));
+  const trustPages = pages.filter((p) => onTrust(p.finalUrl || p.url) && p.isHtml && p.status >= 200 && p.status < 300);
+  const out: string[] = [];
+  for (const t of trustHosts) {
+    const home = `https://${t}/`;
+    if (!trustPages.some((p) => hostKey(p.finalUrl || p.url) === t) && !have.has(home)) out.push(home);
+  }
+  const apply = items.filter((i) => TRUST_ITEMS.has(i.id) && appliesTo(i, school.phase, school.sector ?? 'all'));
+  const links = [...trustPages.flatMap((p) => p.links), ...pages.flatMap((p) => p.links).filter((l) => onTrust(l.href))];
+  const origin = trustPages[0] ? new URL(trustPages[0].finalUrl || trustPages[0].url).origin : `https://${trustHosts[0]}`;
+  for (const p of rank(links, apply, onTrust, have, origin)) out.push(p.url);
+  return [...new Set(out)].filter((u) => !have.has(u)).slice(0, Math.max(0, cap - trustPages.length));
+}
+
+/**
+ * Which of the trust hosts to read pages on. Crediting a document to the trust is generous (its text must still match),
+ * but reading a site costs requests, so only the trust itself: the host that carries the GIAS trust name, or a link
+ * that names the trust. Without a trust name, only trust-looking links on the home page, at most two.
+ */
+export function trustToRead(hosts: string[], pages: PageData[], group: string): string[] {
+  const g = group.trim().toLowerCase();
+  const named = new Set<string>();
+  for (const p of pages) for (const l of p.links) if (g.length > 3 && l.text.toLowerCase().includes(g)) named.add(hostKey(l.href));
+  if (g.length > 3) return hosts.filter((h) => hostNamesGroup(h, group) || named.has(h)).slice(0, 2);
+  const home = pages.find((p) => p.slot === 'home');
+  const onHome = new Set((home?.links ?? []).map((l) => hostKey(l.href)));
+  return hosts.filter((h) => onHome.has(h) && !/sport|youth|charit|foundation|music|arts?\b/i.test(h)).slice(0, 2);
+}

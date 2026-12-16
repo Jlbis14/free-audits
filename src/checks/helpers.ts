@@ -1,7 +1,15 @@
 import { isSameSite } from '../crawler/url';
 import type { CheckContext, CheckResult, PageData, UrlNote } from '../types';
 
-export const livePages = (ctx: CheckContext): PageData[] =>
+/** Pages read for the statutory checks only (follow-up pages and the trust's site): not part of page-level measures. */
+export const isExtraPage = (p: PageData): boolean => p.slot === 'follow' || p.slot === 'trust';
+
+/** Readable key pages. Page-level measures (titles, sharing images, mobile) are always "of the key pages". */
+export const livePages = (ctx: Pick<CheckContext, 'pages'>): PageData[] =>
+  ctx.pages.filter((p) => p.isHtml && p.status >= 200 && p.status < 300 && !isExtraPage(p));
+
+/** Every readable page, follow-up and trust pages included: what the statutory checks look through. */
+export const allLivePages = (ctx: Pick<CheckContext, 'pages'>): PageData[] =>
   ctx.pages.filter((p) => p.isHtml && p.status >= 200 && p.status < 300);
 
 export const plural = (n: number, one: string, many = one + 's'): string => `${n} ${n === 1 ? one : many}`;
