@@ -29,14 +29,14 @@ export function deepFollowUps(follow: PageData[], items: AuditItem[], school: { 
 }
 
 /** Most pages read on the trust's website, home page included. */
-export const TRUST_CAP = 12;
+export const TRUST_CAP = 20;
 
 // Pages that hold lists of documents or statutory details, whatever they are called.
 const HUB = /\b(grants?|funding|document(s| library)?|downloads?|files|key (info|information)|statutory|policies|policy|governors?|governance|trustees?|board|finance|financial|accounts|send|sen|inclusion|curriculum|subjects?|religious education|r\.?e\.?|pe|sport|premium|about( us)?|our school|our trust|information|parents?|safeguarding|equality|accessibility|vacancies|careers?)\b/i;
 const SITEMAP = /\bsite ?map\b/i;
 const DATED = /\b20\d\d[-/ ]\d\d([-/ ]\d\d)?\b/;
 // Accessibility toggles (accessibility.asp?level=high-vis) and image attachment pages (/img_8767) repeat other pages.
-const JUNK = /accessibility\.asp|[?&](level|contrast|textsize|_cb)=|\/(img|image|thumbnail|thumbnail_img|dsc|photo)[-_]?\d+\/?$/i;
+const JUNK = /accessibility\.asp|[?&](level|contrast|textsize|_cb|analyticscookies|cookies)=|\/(img|image|thumbnail|thumbnail_img|dsc|photo)[-_]?\d+\/?$/i;
 const NEWSY = /\b(news|blog|story|stories|article|post|gallery|photos?|class(es)?|year \d|calendar|events?|20\d\d[-/]\d\d[-/]\d\d)\b/i;
 
 const words = (u: string): string => {

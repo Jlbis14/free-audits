@@ -495,6 +495,7 @@ export function trustPointer(ctx: Pick<CheckContext, 'pages' | 'school'>, item: 
 }
 
 // A name in a list counts only if it reads as a document's name.
+const SENTENCE = /\b(we|our|you|your|can|could|is|are|was|be|will|writes?|found|here|please|click|about|for pupils|with)\b|[.!?]\s*$/i;
 const DOC_WORD = /\b(polic(y|ies)|statements?|reports?|plans?|procedures?|strategy|information|arrangements|registers?|accounts|offer|charter|schedule|notice|guidance|agreement)\b/i;
 
 /** A short line with no link on one of the school's own pages that names this item, such as "Behaviour policy" in a list. */
@@ -503,7 +504,9 @@ export function listedOnly(ctx: Pick<CheckContext, 'pages' | 'school'>, item: Au
   for (const p of usable(ctx)) {
     if (!p.unlinked?.length || foundOn(p.finalUrl || p.url, ctx, item) !== 'school') continue;
     for (const line of p.unlinked) {
-      if (line.length > 90 || !kw.test(line) || !DOC_WORD.test(line) || negated(item, line)) continue;
+      // A document's name, not a sentence about it ("We use cookies as set out in our cookies policy").
+      if (line.length > 70 || line.split(/\s+/).length > 10 || !DOC_WORD.test(line) || SENTENCE.test(line)) continue;
+      if (!kw.test(line) || negated(item, line)) continue;
       return { url: p.url, line };
     }
   }

@@ -350,3 +350,38 @@ describe('a trust website that refuses us', () => {
     expect((await run('audit.uniform', ctx)).outcome).toBe('not_found');
   });
 });
+
+describe('round 5 hand check patterns', () => {
+  it('takes a document name in a list as listed, but not a sentence that mentions one', async () => {
+    const pol = withSlot(page(html('Policies', '<ul><li>Example Trust Whistleblowing Policy</li></ul><p>We use cookies as set out in our cookies policy.</p><p>Every year the coordinator writes an annual report to the trustees.</p>'), `${S}/policies`), 'policies');
+    const ctx = site([home([]), pol], [], { sector: 'academy' });
+    expect((await run('audit.whistleblowing', ctx)).outcome).toBe('listed');
+    expect((await run('audit.cookies', ctx)).outcome).toBe('not_found');
+    expect((await run('audit.finance', ctx)).outcome).toBe('not_found');
+  });
+
+  it('does not take an options evening in a calendar for key stage 4 courses', async () => {
+    const cal = withSlot(page(html('Term Dates 2026-2027', '<h3>Y9 Options Evening</h3><p>Thursday 25 February 2027</p>'), `${S}/term-dates`), 'term-dates');
+    expect((await run('audit.ks4-courses', site([home([]), cal], [], { phase: 'secondary', sector: 'academy' }))).outcome).not.toBe('found');
+  });
+
+  it('needs times of the day, not a phone-in time, for the school day', async () => {
+    const att = withSlot(page(html('Attendance', '<h3>If your child is unwell during the school day</h3><p>Call before 9:30am.</p>'), `${S}/attendance`), 'follow');
+    expect((await run('audit.opening-hours', site([home([]), att]))).outcome).not.toBe('found');
+    const day = withSlot(page(html('The School Day', '<p>Gates open 8.40am. Lessons run 8:50am - 3:15pm, 32.5 hours a week.</p>'), `${S}/school-day`), 'follow');
+    expect((await run('audit.opening-hours', site([home([]), day]))).outcome).toBe('found');
+  });
+
+  it('reads a "Register of Business and Financial Interests" link and a provider access policy by its long name', () => {
+    const gov = withSlot(page(html('Governor info', '<a href="/governorinfo/registerofbusinessinterests">Register of Business and Financial Interests</a> <a href="/docs/provider.pdf">Careers guidance and access for education training provider policy</a>'), `${S}/governorinfo`), 'governance');
+    const picks = schoolFollowUps([home([]), gov], auditItems, { phase: 'secondary', sector: 'maintained' }, S);
+    expect(picks).toContain(`${S}/governorinfo/registerofbusinessinterests`);
+  });
+
+  it('reads a bot check that says "One moment, please" as blocked', async () => {
+    const { fetchFollow } = await import('../../src/crawler/fetch');
+    const fetcher = (async () => new Response('<html><head><title>One moment, please...</title></head><body>Please wait while your request is being verified...</body></html>', { status: 200, headers: { 'content-type': 'text/html' } })) as unknown as typeof fetch;
+    const r = await fetchFollow(`${S}/policies`, fetcher, true, { retryDelays: [] });
+    expect(r.blocked).toBe(true);
+  });
+});
