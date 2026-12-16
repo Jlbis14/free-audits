@@ -91,7 +91,8 @@
     "keywords": [
       "provider access( policy| statement)?",
       "baker clause",
-      "access for (education and training|technical education|apprenticeship) providers"
+      "access for (education( and)? training|technical education|apprenticeship) providers?",
+      "training providers? (access|policy)"
     ],
     "content": [
       "provider access|baker clause|(education|training|apprenticeship) providers?|technical education"
@@ -248,7 +249,11 @@
       "maintained": "must",
       "academy": "should"
     },
-    "fix": "List the phonics and reading schemes you use in key stage 1, for example on the English or reading page."
+    "fix": "List the phonics and reading schemes you use in key stage 1, for example on the English or reading page.",
+    "followKeywords": [
+      "english",
+      "(early )?reading"
+    ]
   },
   {
     "id": "ks4-courses",
@@ -262,7 +267,7 @@
       "key stage 4 (curriculum|options|courses)",
       "ks4 (curriculum|options|courses)",
       "gcse (options|courses|subjects)",
-      "options (booklet|evening|process|information)",
+      "options (booklet|process|information)",
       "year 9 options",
       "^(ks4 |gcse |year 9 )?options$"
     ],
@@ -277,6 +282,12 @@
     "textKeywords": [
       "(our|the) gcse (offer|courses|subjects|options|curriculum)",
       "key stage 4 curriculum"
+    ],
+    "negative": [
+      "term dates",
+      "calendar",
+      "key dates",
+      "diary"
     ]
   },
   {
@@ -375,7 +386,8 @@
       "accessibility statement",
       "website accessibility",
       "\\bexams?\\b",
-      "\\bjcq\\b"
+      "\\bjcq\\b",
+      "provider access"
     ],
     "dfe": {
       "maintained": "must",
@@ -415,7 +427,8 @@
       "high(er)?[- ](paid|earners)",
       "executive pay",
       "(staff|employees) (paid|earning) (over|more than)",
-      "salaries (over|above)"
+      "salaries (over|above)",
+      "executive (salar(y|ies)|remuneration)"
     ],
     "textKeywords": [
       "£ ?100,?000",
@@ -552,7 +565,8 @@
       "(business|pecuniary) interests",
       "business of interests?",
       "governors?['’]? (business |pecuniary )?interests?",
-      "governor declarations?"
+      "governor declarations?",
+      "(business|financial|pecuniary) (and|&) (business|financial|pecuniary) interests?"
     ],
     "content": [
       "interest",
@@ -643,7 +657,11 @@
       "maintained": "must",
       "academy": "must"
     },
-    "fix": "Publish how the PE and sport premium is spent and the impact it has had."
+    "fix": "Publish how the PE and sport premium is spent and the impact it has had.",
+    "followKeywords": [
+      "sports? funding",
+      "pe funding"
+    ]
   },
   {
     "id": "swimming",
@@ -739,7 +757,9 @@
       "provid\\w* remote (education|learning)"
     ],
     "followKeywords": [
-      "home learning"
+      "home learning",
+      "learning at home",
+      "supporting (your child|learning) at home"
     ]
   },
   {
@@ -753,7 +773,8 @@
       "school (hours|times)",
       "(timings|length) of the (school )?day",
       "opening and closing times",
-      "(start|finish|arrival|collection) times"
+      "(start|finish|arrival|collection) times",
+      "school timetable"
     ],
     "textKeywords": [
       "\\d{2}(\\.\\d+)? hours (per|a|each) week",
@@ -762,7 +783,7 @@
       "(gates?|doors?) (open|close)s? at"
     ],
     "content": [
-      "\\d{1,2}[:.]\\d{2}|\\d{1,2} ?(am|pm)|hours"
+      "(\\d{1,2}[:.]\\d{2}|\\d{1,2} ?(am|pm))\\s*(am|pm)?\\s*(-|–|—|to|until|and)\\s*(\\d{1,2}[:.]\\d{2}|\\d{1,2} ?(am|pm))|\\d{2}(\\.\\d+)? hours|(starts?|begins?|opens?|finish(es)?|ends?|close[sd]?) (at )?\\d{1,2}[:.]\\d{2}"
     ],
     "dfe": {
       "maintained": "should",
