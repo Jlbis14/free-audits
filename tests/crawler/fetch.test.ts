@@ -96,6 +96,11 @@ describe('being blocked', () => {
     expect((await fetchFollow('https://school.example/', fetcher, true, NO_WAIT)).blocked).toBe(true);
   });
 
+  it('spots a bot check that answers 202 with a refresh to a captcha (round 3 hand check)', async () => {
+    const { fetcher } = server(() => html('<html><head><meta http-equiv="refresh" content="0;/.well-known/sgcaptcha/?r=%2F"></meta></head></html>', 202));
+    expect((await fetchFollow('https://school.example/', fetcher, true, NO_WAIT)).blocked).toBe(true);
+  });
+
   it('does not retry an ordinary missing page', async () => {
     const { fetcher, calls } = server(() => html('Not found', 404));
     const r = await fetchFollow('https://school.example/gone', fetcher, true, NO_WAIT);

@@ -5,7 +5,8 @@ import { isSameSite, normalise } from './url';
 const COOKIE_SIGNALS =
   /cookiebot|onetrust|cookieyes|civiccookie|civic-cookie|cookie-?consent|cookie-?notice|cookie-?banner|cookie_law|cookielaw|gdpr-cookie|complianz|iubenda|termly|osano|quantcast/i;
 
-const clean = (s: string | undefined | null): string => (s ?? '').replace(/\s+/g, ' ').trim();
+// Zero-width characters some builders pad menu labels with ("Inspection Reports\u200b\u200b") are not text.
+const clean = (s: string | undefined | null): string => (s ?? '').replace(/[\u200b-\u200d\ufeff]/g, '').replace(/\s+/g, ' ').trim();
 
 function metaMap(root: ReturnType<typeof parse>, attr: 'property' | 'name', prefix: string): Record<string, string> {
   const out: Record<string, string> = {};

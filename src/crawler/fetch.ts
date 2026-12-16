@@ -59,6 +59,8 @@ const MAX_RETRY_AFTER_MS = 20_000;
 const BLOCK_STATUS = new Set([403, 406, 429]);
 const RETRY_STATUS = new Set([429, 503]);
 const CHALLENGE = /<title>\s*(just a moment|attention required|access denied|request rejected|security check|sucuri website firewall|ddos protection)/i;
+// Bot checks that answer with a short page sending the browser elsewhere (SiteGround's sgcaptcha answers 202).
+const CHALLENGE_REDIRECT = /http-equiv=["']?refresh["']?[^>]*(sgcaptcha|cdn-cgi\/challenge|_incapsula_resource|__cf_chl)/i;
 const BUST = '_cb';
 // Large policies often carry images. Read the first part, where the text and dates are, and stop.
 const DOC_READ_BYTES = 6_000_000;
@@ -200,7 +202,7 @@ export async function fetchFollow(url: string, fetcher: Fetcher = fetch, withBod
       return { status: 0, finalUrl: current, contentType, body: '', hops: hop, firstStatus, blocked: false, error: e.message, errorKind: e.kind };
     }
     if (!withBody || !body) await res.body?.cancel().catch(() => undefined);
-    const blocked = isBlockedStatus(res.status) || (/html/.test(contentType) && CHALLENGE.test(body.slice(0, 4000)));
+    const blocked = isBlockedStatus(res.status) || (/html/.test(contentType) && (CHALLENGE.test(body.slice(0, 4000)) || CHALLENGE_REDIRECT.test(body.slice(0, 4000))));
     const ra = retryAfterMs(res);
     return { status: res.status, finalUrl: current, contentType, body, hops: hop, firstStatus, blocked, ...(ra !== null ? { retryAfter: Math.round(ra / 1000) } : {}) };
   }
