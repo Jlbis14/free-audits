@@ -436,3 +436,12 @@ describe('round 6 hand check patterns', () => {
     expect(isChallenge(html('Policies', '<p>Our policies</p>'))).toBe(false);
   });
 });
+
+describe('round 6 recheck', () => {
+  it('follows "Assessment & Performance" and a compliance page', () => {
+    const key = withSlot(page(html('Key Information', '<a href="/assessment-performance/">Assessment &amp; Performance</a> <a href="/compliance/">Compliance</a>'), `${S}/key-information`), 'statutory');
+    const picks = schoolFollowUps([home([]), key], auditItems, { phase: 'primary', sector: 'academy' }, S);
+    expect(picks).toContain(`${S}/assessment-performance`);
+    expect(picks).toContain(`${S}/compliance`);
+  });
+});
