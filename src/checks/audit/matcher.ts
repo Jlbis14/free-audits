@@ -42,7 +42,7 @@ const FILE_HOSTS = /(^|\.)(drive\.google\.com|docs\.google\.com|1drv\.ms|onedriv
 // National government services. Council sites are other .gov.uk hosts.
 const GOV_HOSTS = /(^|\.)(www\.gov\.uk|service\.gov\.uk|education\.gov\.uk|ofsted\.gov\.uk)$/i;
 const SOCIAL = /(^|\.)(facebook|twitter|x|instagram|youtube|linkedin|tiktok|flickr|vimeo)\.com$/i;
-const TRUST_HOST = /^(?!.*(trustpilot|nationaltrust|woodlandtrust|wildlifetrust|youthsporttrust|fedex|federal))(?:[a-z0-9-]+\.)?[a-z0-9-]*(trust|federation|fed(?=[a-z0-9-]*\.)|academies|mat(?=\.))[a-z0-9-]*\.(org|org\.uk|co\.uk|uk|com|school|cloud|net|education|academy)$/i;
+const TRUST_HOST = /^(?!.*(trustpilot|nationaltrust|woodlandtrust|wildlifetrust|youthsporttrust|fedex|federal))(?:[a-z0-9-]+\.)?[a-z0-9-]*(trust|federation|fed(?=[a-z0-9-]*\.)|academies|mat(?=\.))[a-z0-9-]*\.((?:[a-z0-9-]+\.)?sch\.uk|org|org\.uk|co\.uk|uk|com|school|cloud|net|education|academy)$/i;
 const TRUSTY = /\b(trust|federation|academies|multi[- ]academy|learning partnership|education partnership|diocese|diocesan)\b|\bmat\b/i;
 
 // Trust names often run together in the host (brightpathtrust.co.uk). With the trust's name from GIAS, a host
@@ -57,8 +57,8 @@ export function hostNamesGroup(host: string, group: string): boolean {
   if (compact.length >= 8 && h.includes(compact)) return true;
   // Trusts known by their initials: ascatonline.co.uk for All Saints Catholic Academy Trust (round 4 hand check).
   const label = host.toLowerCase().replace(/^www\./, '').split('.')[0];
-  const initials = acronym(group);
-  return initials.length >= 4 && label.startsWith(initials);
+  // With the words in brackets too: lapsw for Learning Academy Partnership (South West) (round 6 hand check).
+  return [acronym(group), acronym(group.replace(/[()]/g, ' '))].some((i) => i.length >= 4 && label.startsWith(i));
 }
 
 /** First letters of a trust's name, without "the" and "limited": ascat for All Saints Catholic Academy Trust. */

@@ -252,7 +252,10 @@
     "fix": "List the phonics and reading schemes you use in key stage 1, for example on the English or reading page.",
     "followKeywords": [
       "english",
-      "(early )?reading"
+      "(early )?reading",
+      "literacy",
+      "read,? write,? inc",
+      "rwi"
     ]
   },
   {
@@ -264,8 +267,8 @@
       "secondary"
     ],
     "keywords": [
-      "key stage 4 (curriculum|options|courses)",
-      "ks4 (curriculum|options|courses)",
+      "key stage 4 (curriculum|options|courses|information)",
+      "ks4 (curriculum|options|courses|information)",
       "gcse (options|courses|subjects)",
       "options (booklet|process|information)",
       "year 9 options",
@@ -651,7 +654,7 @@
     ],
     "content": [
       "sports? premium|pe (and|&) sports?|primary pe",
-      "spend|allocation|£|impact|swimming|funding"
+      "spend|allocation|£|impact|swimming|funding|grants?"
     ],
     "dfe": {
       "maintained": "must",
@@ -982,6 +985,7 @@
     "maxAgeMonths": 12,
     "keywords": [
       "term dates",
+      "term ?[/&] ?(diary|holiday) dates",
       "school calendar",
       "school year dates"
     ],

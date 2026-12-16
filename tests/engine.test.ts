@@ -86,7 +86,7 @@ describe('engine', () => {
     expect(JSON.parse(String(run?.key_pages)).find((k: { slot: string }) => k.slot === 'policies').url).toBe('https://school.example/key-information/policies');
 
     const r = (id: string) => db.prepare('SELECT * FROM results WHERE run_id = ? AND check_id = ?').bind(runId, id).first<Record<string, unknown>>();
-    expect(await r('audit.equality')).toMatchObject({ status: 'pass', outcome: 'found', confidence: 'high', found_on: 'school', check_version: 5 });
+    expect(await r('audit.equality')).toMatchObject({ status: 'pass', outcome: 'found', confidence: 'high', found_on: 'school', check_version: 6 });
     // One dead old copy does not fail behaviour; it is listed on its own.
     expect(await r('audit.behaviour')).toMatchObject({ status: 'pass', outcome: 'found' });
     expect(String((await r('audit.broken-policy-links'))?.urls)).toContain('old-behaviour.pdf');

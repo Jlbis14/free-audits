@@ -385,3 +385,54 @@ describe('round 5 hand check patterns', () => {
     expect(r.blocked).toBe(true);
   });
 });
+
+describe('round 6 hand check patterns', () => {
+  it('reads link text glued to its file type, and underscores, as words', async () => {
+    const { linkWords } = await import('../../src/crawler/parse');
+    expect(linkWords('Academy Articles of AssociationPDF File')).toBe('Academy Articles of Association PDF File');
+    expect(linkWords('2026-2027- School_music_development_plan_summary')).toBe('2026-2027- School music development plan summary');
+    const gov = withSlot(page(html('Governing Body', '<a href="/attachments/download.asp?file=12&type=pdf">Academy Articles of AssociationPDF File</a>'), `${S}/page?pid=22&title=Governing+Body`), 'governance');
+    expect((await run('audit.trust-documents', site([home([]), gov], [], { sector: 'academy' }))).outcome).not.toBe('not_found');
+  });
+
+  it('knows a trust by its initials with the words in brackets', async () => {
+    const { hostNamesGroup } = await import('../../src/checks/audit/matcher');
+    expect(hostNamesGroup('www.rlpse.co.uk', 'RIVERSIDE LEARNING PARTNERSHIP (SOUTH EAST)')).toBe(true);
+    expect(hostNamesGroup('www.rlp.co.uk', 'RIVERSIDE LEARNING PARTNERSHIP (SOUTH EAST)')).toBe(false);
+  });
+
+  it('reads a federation website on a sch.uk address as the group site', async () => {
+    const { trustHosts } = await import('../../src/checks/audit/matcher');
+    const ctx = site([home([['https://riversidefederation.example.sch.uk/governance/', 'Governance']])], [], { sector: 'maintained' });
+    expect(trustHosts(ctx)).toContain('riversidefederation.example.sch.uk');
+  });
+
+  it('picks "Policies" over "RE Policies", and "Term/Diary Dates" for term dates', async () => {
+    const { pickKeyPages } = await import('../../src/crawler/key-pages');
+    const h = page(`<html><body><nav><a href="/catholic-life/re-policies">RE Policies</a> <a href="/school-information">School Information</a> <a href="/school-information/statutory-information-1">Policies</a> <a href="/calendar">Term/Diary Dates</a></nav></body></html>`, `${S}/`);
+    const picks = pickKeyPages(h, [], S, 'primary');
+    expect(picks.find((p) => p.slot === 'policies')?.url).toBe(`${S}/school-information/statutory-information-1`);
+    expect(picks.find((p) => p.slot === 'term-dates')?.url).toBe(`${S}/calendar`);
+  });
+
+  it('follows a literacy or Read Write Inc page for phonics, and reads "Key Stage 4 Information"', async () => {
+    const cur = withSlot(page(html('Curriculum', '<a href="/page/?title=Literacy&pid=68">Literacy</a> <a href="/page/?title=Read%2C+Write%2C+Inc&pid=79">Read, Write, Inc</a>'), `${S}/curriculum`), 'curriculum');
+    const picks = schoolFollowUps([home([]), cur], auditItems, { phase: 'primary', sector: 'academy' }, S);
+    expect(picks.some((u) => /Literacy/.test(u))).toBe(true);
+    const stat = withSlot(page(html('Statutory Information', '<a href="/_files/ugd/ks4.pdf">Key Stage 4 Information</a>'), `${S}/statutory-information`), 'statutory');
+    const r = await run('audit.ks4-courses', site([home([]), stat], [], { phase: 'secondary', sector: 'maintained' }));
+    expect(r.outcome).not.toBe('not_found');
+  });
+
+  it('takes a sports premium page that talks about the grant', async () => {
+    const pg = withSlot(page(html('Pupil and Sport Premiums', '<p>Please find details of how we have used the sport and pupil premium grants to improve outcomes for our pupils.</p><h3>Sports Premium</h3>'), `${S}/statutory-information/premiums`), 'sports-premium');
+    expect((await run('audit.sports-premium', site([home([]), pg], [], { phase: 'primary', sector: 'academy' }))).outcome).toBe('found');
+  });
+
+  it('treats the "Checking the site connection security" page as a bot check', async () => {
+    const { isChallenge } = await import('../../src/crawler/fetch');
+    expect(isChallenge('<html><head><title>example.sch.uk</title></head><body>Checking the site connection security</body></html>')).toBe(true);
+    expect(isChallenge('<html><head><title>One moment, please...</title></head></html>')).toBe(true);
+    expect(isChallenge(html('Policies', '<p>Our policies</p>'))).toBe(false);
+  });
+});

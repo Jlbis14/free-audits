@@ -60,9 +60,15 @@ export interface FetchOptions {
 const MAX_RETRY_AFTER_MS = 20_000;
 const BLOCK_STATUS = new Set([403, 406, 429]);
 const RETRY_STATUS = new Set([429, 503]);
-const CHALLENGE = /<title>\s*(just a moment|attention required|access denied|request rejected|security check|sucuri website firewall|ddos protection|one moment, please)|please wait while your request is being verified/i;
+const CHALLENGE = /<title>\s*(just a moment|attention required|access denied|request rejected|security check|sucuri website firewall|ddos protection|one moment, please)|please wait while your request is being verified|checking the site connection security/i;
 // Bot checks that answer with a short page sending the browser elsewhere (SiteGround's sgcaptcha answers 202).
 const CHALLENGE_REDIRECT = /http-equiv=["']?refresh["']?[^>]*(sgcaptcha|cdn-cgi\/challenge|_incapsula_resource|__cf_chl)/i;
+
+/** A bot check or refusal page instead of the page asked for. */
+export function isChallenge(html: string): boolean {
+  const head = html.slice(0, 4000);
+  return CHALLENGE.test(head) || CHALLENGE_REDIRECT.test(head);
+}
 const BUST = '_cb';
 const NOT_THERE = new Set([400, 404, 410]);
 // Large policies often carry images. Read the first part, where the text and dates are, and stop.
