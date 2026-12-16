@@ -491,3 +491,18 @@ describe('round 7 recheck', () => {
     expect((await run('audit.opening-hours', site([home([]), day], [], { phase: 'secondary', sector: 'academy' }))).outcome).toBe('found');
   });
 });
+
+describe('round 8 hand check patterns', () => {
+  it('reads wording from the eighth round', async () => {
+    const { linkWords } = await import('../../src/crawler/parse');
+    expect(linkWords('Accessibility PlanPDF FileDownload')).toBe('Accessibility Plan PDF File Download');
+    const pol = withSlot(page(html('Policies', '<a href="https://spaces.schoolspider.co.uk/uploads/1/behaviour.docx">Behaviour and anti-bullying policy 2026.docx</a> <a href="/uploads/sen.pdf">SEN information Report 2026-2027.pdf</a> <a href="/page/school-benchmarking/1">School Benchmarking</a> <a href="/page/?title=School+Values">School Values</a> <a href="/page/?title=Online+Learning">Online Learning</a>'), `${S}/policies`), 'policies');
+    const ctx = site([home([]), pol], [], { sector: 'maintained' });
+    for (const id of ['behaviour', 'send', 'benchmarking', 'ethos', 'remote-education']) expect((await run(`audit.${id}`, ctx)).outcome, id).not.toBe('not_found');
+  });
+
+  it('takes a trust finance page that lists its audited financial statements', async () => {
+    const fin = withSlot(page(html('Finance', '<p>Please click below to access our Regulations document, and Directors report with Audited Accounts.</p><h2>Financial Statements</h2><p>Financial Statement Year Ending August 2026</p>'), `${T}/finance`), 'trust');
+    expect((await run('audit.finance', site([home([[`${T}/`, 'Example Learning Trust']]), fin], [], { sector: 'academy', group_name: 'Example Learning Trust' }))).outcome).toBe('found');
+  });
+});
