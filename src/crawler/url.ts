@@ -29,6 +29,9 @@ export function normalise(href: string, base: string): string | null {
   }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
   u.hash = '';
+  // "https://office@www.example.sch.uk/page": an email address pasted into a link. The page is the same one (round 12).
+  u.username = '';
+  u.password = '';
   for (const k of [...u.searchParams.keys()]) if (TRACKING.test(k) || u.searchParams.get(k) === '') u.searchParams.delete(k);
   u.hostname = u.hostname.toLowerCase();
   if (u.pathname.length > 1 && u.pathname.endsWith('/')) u.pathname = u.pathname.slice(0, -1);

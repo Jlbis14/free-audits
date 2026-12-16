@@ -593,3 +593,111 @@ describe('round 11 hand check patterns', () => {
     expect((await run('audit.rse', site([home([]), c]))).outcome).not.toBe('found');
   });
 });
+
+describe('round 12 hand check patterns', () => {
+  it('a bot check kept as the home page is "could not check", not missing', async () => {
+    const h = withSlot(page('<html><head><title>riverside.example</title></head><body><p>Checking the site connection security. This page requires cookies to be enabled in your browser settings.</p></body></html>', `${S}/`), 'home');
+    expect((await run('audit.charging', site([h]))).outcome).toBe('not_determined');
+  });
+
+  it('a home page whose links all go to the trust\'s address for the school is "could not check"', async () => {
+    const M = 'https://riverside.example-trust.org';
+    const nav = ['about-us', 'school-information', 'policies', 'pupil-premium', 'send', 'curriculum', 'contact-us'].map((x) => `<a href="${M}/${x}/">${x}</a>`).join(' ');
+    const h = withSlot(page(html('Riverside Primary School', `<p>Welcome to Riverside Primary School, part of the Example Trust.</p>${nav}`), `${S}/`), 'home');
+    expect((await run('audit.pupil-premium', site([h], [], { sector: 'academy' }))).outcome).toBe('not_determined');
+  });
+
+  it('a home page with its own links is read as usual', async () => {
+    const nav = ['about-us', 'school-information', 'policies', 'curriculum', 'contact-us'].map((x) => `<a href="${S}/${x}/">${x}</a>`).join(' ');
+    const h = withSlot(page(html('Riverside Primary School', `<p>Welcome to Riverside Primary School.</p>${nav}`), `${S}/`), 'home');
+    expect((await run('audit.pupil-premium', site([h], [], { sector: 'academy' }))).outcome).toBe('not_found');
+  });
+});
+
+describe('round 12 hand check patterns, crawl', () => {
+  it('reads a page once when a link carries an email address before the host', () => {
+    const p = withSlot(page(html('Policies', `<a href="https://office@school.example/page?pid=65&title=Documents">Documents</a> <a href="${S}/page?pid=65&title=Documents">Documents</a> <a href="${S}/page?pid=114&title=Areas+of+Learning">Areas of Learning</a>`), `${S}/policies`), 'policies');
+    const picks = schoolFollowUps([home([]), p], auditItems, { phase: 'secondary', sector: 'academy' }, S);
+    expect(picks.filter((u) => u.includes('pid=65'))).toHaveLength(1);
+    expect(picks.some((u) => u.includes('@'))).toBe(false);
+    expect(picks.some((u) => u.includes('pid=114'))).toBe(true);
+  });
+
+  it('takes an "Areas of Learning" page as curriculum information', async () => {
+    const a = withSlot(page(html('Areas of Learning', '<p>Our curriculum is taught through four areas of learning. Key stage 3 subjects: English, maths, science, art, music, PE. Year 7 and Year 8 follow a broad curriculum.</p>'), `${S}/page?pid=114&title=Areas+of+Learning`), 'follow');
+    expect((await run('audit.curriculum', site([home([]), a], [], { phase: 'secondary', sector: 'academy' }))).outcome).toBe('found');
+  });
+});
+
+describe('round 12 hand check patterns, trust names', () => {
+  it('knows a trust by its initials with the T of trust', async () => {
+    const { hostNamesGroup } = await import('../../src/checks/audit/matcher');
+    expect(hostNamesGroup('www.rvhtrust.uk', 'RIVER VALLEY HARMONY MULTI ACADEMY TRUST')).toBe(true);
+    expect(hostNamesGroup('www.rvht.org.uk', 'RIVER VALLEY HARMONY MULTI ACADEMY TRUST')).toBe(true);
+    expect(hostNamesGroup('www.rvhotels.co.uk', 'RIVER VALLEY HARMONY MULTI ACADEMY TRUST')).toBe(false);
+    expect(hostNamesGroup('www.abt.org', 'A B TRUST')).toBe(false);
+  });
+});
+
+describe('round 12 hand check patterns, trust links', () => {
+  it('reads a trust site named by its distinctive words and a trust word', () => {
+    const h = withSlot(page(html('Home', '<a href="https://www.stexamplesmat.co.uk/vacancies">St Example\'s Trust Job Vacancies</a> <a href="https://www.townbandmusic.org/">Town band music lessons</a>'), `${S}/`), 'home');
+    expect(trustToRead(["stexamplesmat.co.uk", "townbandmusic.org"], [h], "ST EXAMPLE'S CE MULTI ACADEMY TRUST")).toEqual(['stexamplesmat.co.uk']);
+  });
+
+  it('does not take a link that shares one word with the trust but no trust word', async () => {
+    const { linkNamesGroup } = await import('../../src/checks/audit/matcher');
+    expect(linkNamesGroup('Harmony music service', 'RIVER HARMONY MULTI ACADEMY TRUST')).toBe(false);
+    expect(linkNamesGroup('River Harmony Trust policies', 'RIVER HARMONY MULTI ACADEMY TRUST')).toBe(true);
+  });
+});
+
+describe('round 12 hand check patterns, wording', () => {
+  it('takes "The Academy Day" with arrival and collection times', async () => {
+    const d = withSlot(page(html('The Academy Day', '<p>Arrival times: Nursery 8.45am, Reception to Year 4 8.40am. Collection times: Reception to Year 6 3.10pm.</p>'), `${S}/the-academy-day`), 'follow');
+    expect((await run('audit.opening-hours', site([home([]), d], [], { sector: 'academy' }))).outcome).not.toBe('not_found');
+  });
+});
+
+describe('round 12 hand check patterns, more', () => {
+  it('reads the school\'s page about its trust', () => {
+    const p = withSlot(page(html('About us', `<a href="${S}/our-lady-and-all-saints">Our Example and All Saints</a> <a href="${S}/clubs">Clubs</a>`), `${S}/about`), 'about');
+    const picks = schoolFollowUps([home([]), p], auditItems, { phase: 'primary', sector: 'academy', group_name: 'OUR EXAMPLE AND ALL SAINTS CATHOLIC MULTI ACADEMY COMPANY' }, S);
+    expect(picks).toContain(`${S}/our-lady-and-all-saints`);
+  });
+
+  it('takes trust documents linked by the trust\'s short name', async () => {
+    const p = withSlot(page(html('Our Example and All Saints', `<a href="https://www.oeaas.example.org/articles-of-association/">OEAAS Articles of Association</a> <a href="${S}/files/supplemental-fa.pdf">St Example's Supplemental Funding Agreement</a>`), `${S}/our-example-and-all-saints`), 'follow');
+    const doc = readDoc(`${S}/files/supplemental-fa.pdf`, 'Supplemental funding agreement between the Secretary of State for Education and the academy trust company.');
+    expect((await run('audit.trust-documents', site([home([]), p], [doc], { sector: 'academy', group_name: 'OUR EXAMPLE AND ALL SAINTS CATHOLIC MULTI ACADEMY COMPANY' }))).outcome).toBe('found');
+  });
+
+  it('takes an RE policy for the right to withdraw', async () => {
+    const re = withSlot(page(html('RE', `<a href="${S}/web/RE%20Policy%20October%202026.pdf">RE Policy</a>`), `${S}/curriculum/re`), 'follow');
+    const doc = readDoc(`${S}/web/RE%20Policy%20October%202026.pdf`, 'Religious education policy. 8. Right of withdrawal. Parents have the legal right to withdraw their child from all or part of RE.');
+    expect((await run('audit.re-withdrawal', site([home([]), re], [doc], { sector: 'maintained', phase: 'primary' }))).outcome).toBe('found');
+  });
+
+  it('takes a misspelt "Pecuinary interests" file', async () => {
+    const gov = withSlot(page(html('Meet our governors', `<a href="${S}/attachments/documents.asp?id=1597">Pecuinary interests.pdf PDF File</a>`), `${S}/meet-our-governors`), 'follow');
+    const doc = readDoc(`${S}/attachments/documents.asp?id=1597`, 'Register of business and pecuniary interests of governors 2026-27. Name, category, business interests, relationships with staff.');
+    expect((await run('audit.interests', site([home([]), gov], [doc], { sector: 'maintained' }))).outcome).toBe('found');
+  });
+});
+
+describe('round 12 hand check patterns, found in error', () => {
+  it('a PSHE page that only mentions relationships is not the RSE policy', async () => {
+    const p = withSlot(page(html('PSHE', '<p>Our PSHE curriculum helps pupils manage their own feelings, make and sustain relationships and work well with others.</p>'), `${S}/curriculum/pshe`), 'follow');
+    expect((await run('audit.rse', site([home([]), p]))).outcome).not.toBe('found');
+  });
+
+  it('a PSHE page with relationships education is still taken', async () => {
+    const p = withSlot(page(html('PSHE and RSE', '<p>Relationships education is taught in every year. Our RSE policy sets out how we teach relationships and health education.</p>'), `${S}/curriculum/pshe`), 'follow');
+    expect((await run('audit.rse', site([home([]), p]))).outcome).toBe('found');
+  });
+
+  it('a consultation about a new trust\'s vision is not the school\'s ethos', async () => {
+    const p = withSlot(page(html('Key information', `<a href="${S}/content?pid=62&contentid=14">Academisation Development Consultation About the Vision</a>`), `${S}/key-information`), 'statutory');
+    expect((await run('audit.ethos', site([home([]), p]))).outcome).not.toBe('found');
+  });
+});
