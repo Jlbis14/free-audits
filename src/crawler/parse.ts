@@ -102,7 +102,9 @@ export function detectBuilder(html: string, generator: string | null): string {
 function contentText(root: ReturnType<typeof parse>): string {
   const main = root.querySelector('main, [role="main"], article, .entry-content, #content, .content') ?? root.querySelector('body') ?? root;
   for (const el of main.querySelectorAll(FURNITURE)) el.remove();
-  return clean(main.text);
+  // structuredText breaks between block elements, so a heading and the paragraph under it stay separate words
+  // ("Remote Education Offer" + "Our school..." was read as "OfferOur", round 1 hand check, 16 Dec 2026).
+  return clean(main.structuredText);
 }
 
 export function parsePage(html: string, url: string, status = 200, finalUrl = url): PageData {

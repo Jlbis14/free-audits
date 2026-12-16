@@ -144,3 +144,43 @@ describe('third round: no new false "found", honest "could not check"', () => {
     expect((await run('audit.accessibility-plan', ctx)).outcome).toBe('not_determined');
   });
 });
+
+describe('hosts found by the independent sample test', () => {
+  it.each(['media.exampletrust.cloud', 'brookfed.com', 'cdn.prod.website-files.com'])('credits a policy on %s', async (host) => {
+    const url = `https://${host}/docs/behaviour-policy.pdf`;
+    const pol = withSlot(page(html('Policies', `<a href="${url}">Behaviour Policy</a>`), `${S}/policies`), 'policies');
+    const doc = readDoc(url, 'Behaviour policy. Our rewards and sanctions, how we promote good behaviour and respond to poor behaviour, and our approach to exclusions and suspensions.');
+    const r = await run('audit.behaviour', site([home([]), pol], [doc]));
+    expect(r.outcome).toBe('found');
+  });
+});
+
+// Round 1 (16 Dec 2026): 50 unseen sites, 16 of 32 checkable "not found" flags wrong. Patterns below, made anonymous.
+describe('round 1 hand check patterns', () => {
+  it('reads "£100,000" in a page of financial information', async () => {
+    const fin = withSlot(page(html('Financial Information', '<p>Number of school employees that have a gross annual salary of £100,000 or more in increments of £10,000 = 0</p>'), `${S}/financial-information`), 'follow');
+    const r = await run('audit.high-earners', site([home([['/financial-information', 'Financial Information']]), fin], [], { sector: 'maintained' }));
+    expect(r.status).toBe('pass');
+  });
+
+  it('keeps a heading and the paragraph under it as separate words', async () => {
+    const { parsePage } = await import('../../src/crawler/parse');
+    const p = parsePage('<html><body><main><h3>Remote Education Offer</h3><p>Our school provides work online.</p></main></body></html>', `${S}/parents`);
+    expect(p.mainText).toContain('Remote Education Offer Our school');
+  });
+
+  it('uses pages on a site that marks every page noindex', async () => {
+    const noindex = (h: string, u: string): PageData => ({ ...page(h, u), robotsMeta: 'noindex, nofollow' });
+    const pol = noindex(html('Policies', '<a href="/uniform">Uniform</a>'), `${S}/policies`);
+    const uni = noindex(html('Uniform', '<p>Our uniform is a navy sweatshirt, grey trousers or skirt and black shoes.</p>'), `${S}/uniform`);
+    const r = await run('audit.uniform', site([{ ...home([['/policies', 'Policies']]), robotsMeta: 'noindex, nofollow' }, pol, uni]));
+    expect(r.status).toBe('pass');
+  });
+
+  it('does not spend follow-ups on accessibility toggles or repeated cookie pages', () => {
+    const hub = withSlot(page(html('Key information', '<a href="/accessibility.asp?item=page_1&level=high-vis">High visibility</a> <a href="/curriculum/cookie-policy">Cookies</a> <a href="/parents/cookie-policy">Cookies</a> <a href="/key-information/policies">Policies</a>'), `${S}/key-information`), 'statutory');
+    const picks = schoolFollowUps([home([['/key-information', 'Key information']]), hub], auditItems, { phase: 'primary', sector: 'academy' }, S);
+    expect(picks.some((u) => u.includes('accessibility.asp'))).toBe(false);
+    expect(picks.filter((u) => u.endsWith('cookie-policy')).length).toBeLessThanOrEqual(1);
+  });
+});

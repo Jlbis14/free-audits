@@ -270,6 +270,19 @@ function fontsByStream(objects: PdfObject[], byId: Map<string, PdfObject>, fontM
 
 const TEXT_OPS = /\/([\w+.-]+)\s+[\d.]+\s+Tf|(\[(?:\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]*>|[^\]()<])*\])\s*TJ|(\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]*>)\s*(?:Tj|'|")|T\*|[-\d.]+\s+[-\d.]+\s+T[dD]|(?:[-\d.]+\s+){6}Tm/g;
 
+/** Rough advance width in em of a run of text, for deciding whether the next piece starts a new word. */
+export function widthOf(str: string): number {
+  let w = 0;
+  for (const c of str) {
+    // Never below 0.45 em: letters placed one at a time are often set on a fixed advance.
+    if (/[ilj.,:;'!|\u2019ftrI\-()\[\] ]/.test(c)) w += 0.45;
+    else if (/[mwMW]/.test(c)) w += 0.85;
+    else if (/[A-Z0-9%&@]/.test(c)) w += 0.66;
+    else w += 0.52;
+  }
+  return w;
+}
+
 export async function pdfText(bytes: Uint8Array): Promise<string> {
   try {
     const bin = toBinary(bytes);
@@ -335,8 +348,10 @@ export async function pdfText(bytes: Uint8Array): Promise<string> {
         if (lastY === null || Math.abs(y - lastY) > em * 0.4) {
           flush();
         } else {
-          const expected = startX + chunk * 0.45 * em;
-          if (x - expected > em * 0.12 || x < startX) line += ' ';
+          // Expected end of the last piece, from rough letter widths: capitals and m/w are wide, i/l/t narrow.
+          // A flat 0.45 em a letter put false spaces inside words set in wide fonts ("N am e", "in terest").
+          const expected = startX + chunk * em;
+          if (x - expected > em * 0.18 || x < startX) line += ' ';
         }
         startX = x;
         startY = y;
@@ -345,7 +360,7 @@ export async function pdfText(bytes: Uint8Array): Promise<string> {
       };
       const add = (str: string): void => {
         line += str;
-        chunk += str.length;
+        chunk += widthOf(str);
       };
       for (const block of t.match(/BT[\s\S]*?ET/g) ?? []) {
         // Each BT starts again at the origin; keep the last position so the next block can compare.
