@@ -184,3 +184,27 @@ describe('slow crawling', () => {
     expect(Date.now() - started).toBeGreaterThanOrEqual(60);
   });
 });
+
+describe('documents and the cache-buster', () => {
+  it('asks once more without the cache-buster when a document link answers 404', async () => {
+    const { fetchDocMeta } = await import('../../src/crawler/fetch');
+    const seen: string[] = [];
+    const fetcher = (async (u: string) => {
+      seen.push(u);
+      return u.includes('_cb=') ? new Response('Not found', { status: 404, headers: { 'content-type': 'text/html' } }) : new Response('%PDF-1.4 x', { status: 200, headers: { 'content-type': 'application/pdf' } });
+    }) as unknown as typeof fetch;
+    const d = await fetchDocMeta('https://trust.example/chargingremissions', fetcher, { retryDelays: [] });
+    expect(d.status).toBe(200);
+    expect(seen).toHaveLength(2);
+    expect(seen[1]).toBe('https://trust.example/chargingremissions');
+  });
+});
+
+describe('signed file links', () => {
+  it('never adds the cache-buster to a signed link', async () => {
+    const { bust } = await import('../../src/crawler/fetch');
+    const signed = 'https://files.example.s3.amazonaws.com/policy.pdf?X-Amz-Expires=300&X-Amz-Signature=abc';
+    expect(bust(signed)).toBe(signed);
+    expect(bust('https://school.example/a')).toMatch(/_cb=/);
+  });
+});
