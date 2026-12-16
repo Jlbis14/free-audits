@@ -1,0 +1,146 @@
+// Regression tests from the national hand check (15 Dec 2026): 30 random statutory flags checked against live sites.
+// 9 of 18 checkable "not found" flags were wrong. Each pattern below is one of them, made anonymous.
+import { describe, expect, it } from 'vitest';
+import { contentChecks } from '../../src/checks/audit/content-item';
+import { auditItems } from '../../src/checks/registry';
+import { livePages, allLivePages } from '../../src/checks/helpers';
+import { schoolFollowUps, trustFollowUps, trustToRead } from '../../src/crawler/follow';
+import type { CheckContext, DocMeta, PageData } from '../../src/types';
+import { ctxOf, page, readDoc } from '../helpers';
+
+const checks = contentChecks(auditItems);
+const run = async (id: string, ctx: CheckContext) => checks.find((c) => c.id === id)!.run(ctx);
+const S = 'https://school.example';
+const T = 'https://trust.example';
+
+const html = (title: string, body: string) => `<html><head><title>${title}</title></head><body><main><h1>${title}</h1>${body}</main></body></html>`;
+const home = (links: [string, string][]) => page(html('Home', links.map(([h, t]) => `<a href="${h}">${t}</a>`).join(' ')), `${S}/`);
+const withSlot = (p: PageData, slot: string): PageData => ({ ...p, slot });
+const site = (pages: PageData[], docs: DocMeta[] = [], school: Partial<CheckContext['school']> = {}): CheckContext => {
+  const c = ctxOf(pages, { documents: Object.fromEntries(docs.map((d) => [d.url, d])) });
+  return { ...c, school: { ...c.school, ...school } };
+};
+
+describe('follow-up pages: items one click below a key page', () => {
+  const about = withSlot(page(html('About us', '<a href="/about/document-library">Document library</a> <a href="/about/governors">Meet our governors</a> <a href="/news/2026/sports-day">Sports day</a> <a href="/curriculum/religious-education">Religious Education</a>'), `${S}/about`), 'about');
+  const picks = schoolFollowUps([home([['/about', 'About us']]), about], auditItems, { phase: 'primary', sector: 'academy' }, S);
+
+  it('reads a document library, a governors page and the RE page, but not news', () => {
+    expect(picks).toContain(`${S}/about/document-library`);
+    expect(picks).toContain(`${S}/about/governors`);
+    expect(picks).toContain(`${S}/curriculum/religious-education`);
+    expect(picks.some((u) => u.includes('/news/'))).toBe(false);
+  });
+
+  it('puts links that name an item before plain hub links', () => {
+    expect(picks.indexOf(`${S}/curriculum/religious-education`)).toBeLessThan(picks.indexOf(`${S}/about/document-library`));
+  });
+
+  it('keeps follow-up pages out of page-level measures', () => {
+    const f = withSlot(page(html('Governors', ''), `${S}/about/governors`), 'follow');
+    const ctx = site([home([]), f]);
+    expect(livePages(ctx).map((p) => p.url)).not.toContain(f.url);
+    expect(allLivePages(ctx).map((p) => p.url)).toContain(f.url);
+  });
+});
+
+describe('the nine wrong "not found" flags', () => {
+  it('accessibility plan linked as "Accessibility plan (PDF)" from a document library', async () => {
+    const lib = withSlot(page(html('Document library', `<a href="${S}/uploads/plan-26-27.pdf">Accessibility plan (PDF)</a>`), `${S}/about/document-library`), 'follow');
+    const doc = readDoc(`${S}/uploads/plan-26-27.pdf`, 'Accessibility plan 2026-27. How we increase access to the curriculum and improve the physical environment for disabled pupils.');
+    expect((await run('audit.accessibility-plan', site([home([]), lib], [doc]))).outcome).toBe('found');
+  });
+
+  it('declarations of interest listed on the governors page', async () => {
+    const gov = withSlot(page(html('Meet our local governors', '<p>Mrs A Smith, Chair. Term of office 2023-2027. Declaration of Interests: None.</p><p>Mr B Jones, co-opted governor. Declaration of Interests: Director, local company.</p>'), `${S}/governors`), 'follow');
+    expect((await run('audit.interests', site([home([]), gov], [], { sector: 'maintained' }))).outcome).toBe('found');
+  });
+
+  it('executive pay over £100k on the trust website counts, as found on the trust site', async () => {
+    const h = page(html('Home', `<a href="${T}/">Part of the Example Learning Trust</a>`), `${S}/`);
+    const pay = withSlot(page(html('Executive pay', '<p>Number of employees paid over £100,000: £100,000 to £110,000: 1.</p>'), `${T}/executive-pay`), 'trust');
+    const r = await run('audit.high-earners', site([withSlot(h, 'home'), pay], [], { sector: 'academy' }));
+    expect(r.outcome).toBe('found');
+    expect(r.found_on).toBe('trust');
+  });
+
+  it('right to withdraw stated on the RE page', async () => {
+    const re = withSlot(page(html('Religious Education', '<p>Please note: parents and carers have the right to withdraw their child from all or part of Religious Education.</p>'), `${S}/religious-education`), 'follow');
+    expect((await run('audit.re-withdrawal', site([home([]), re], [], { sector: 'maintained', phase: 'primary' }))).outcome).toBe('found');
+  });
+
+  it('right to withdraw from sex education alone is not RE withdrawal', async () => {
+    const rse = withSlot(page(html('RSE', '<p>Parents have the right to withdraw their child from sex education.</p>'), `${S}/rse`), 'follow');
+    expect((await run('audit.re-withdrawal', site([home([]), rse], [], { sector: 'maintained', phase: 'primary' }))).outcome).not.toBe('found');
+  });
+
+  it('whistleblowing policy titled "Confidential reporting"', async () => {
+    const pol = withSlot(page(html('Policies', `<a href="${S}/docs/confidential-reporting.pdf">Confidential Reporting Policy</a>`), `${S}/policies`), 'policies');
+    const doc = readDoc(`${S}/docs/confidential-reporting.pdf`, 'Confidential reporting (whistleblowing) policy. How staff can raise concerns and make a protected disclosure.');
+    expect((await run('audit.whistleblowing', site([home([]), pol], [doc], { sector: 'academy' }))).outcome).toBe('found');
+  });
+
+  it('swimming figures inside the PE and sport premium report', async () => {
+    const pe = withSlot(page(html('PE and Sport Premium', `<a href="${S}/docs/sport-premium-2025-26.pdf">Sports Premium Report 2025-26</a>`), `${S}/pe-and-sport-premium`), 'sports-premium');
+    const doc = readDoc(`${S}/docs/sport-premium-2025-26.pdf`, 'PE and sport premium 2025-26. Swimming: 78% of year 6 can swim competently over 25 metres; 70% can perform safe self-rescue.');
+    expect((await run('audit.swimming', site([home([]), pe], [doc], { phase: 'primary' }))).outcome).toBe('found');
+  });
+});
+
+describe('trust follow-ups', () => {
+  it("reads the trust's home page, then its trust-level pages", () => {
+    const h = withSlot(page(html('Home', `<a href="${T}/">Example Learning Trust</a>`), `${S}/`), 'home');
+    expect(trustFollowUps([h], auditItems, { phase: 'primary', sector: 'academy' }, ['trust.example'])).toEqual([`${T}/`]);
+    const th = withSlot(page(html('Example Learning Trust', `<a href="${T}/executive-pay">Executive pay</a> <a href="${T}/news/fun-run">Fun run</a> <a href="${T}/governance">Governance</a>`), `${T}/`), 'trust');
+    const next = trustFollowUps([h, th], auditItems, { phase: 'primary', sector: 'academy' }, ['trust.example']);
+    expect(next.slice(0, 2)).toContain(`${T}/executive-pay`);
+    expect(next).toContain(`${T}/governance`);
+    expect(next.some((u) => u.includes('fun-run'))).toBe(false);
+  });
+});
+
+describe('second round of fixes', () => {
+  it('reads a short /news/ address that is a real page, but not a dated story', () => {
+    const h = withSlot(page(html('Home', '<a href="/news/send">SEND</a> <a href="/news/2026/10/accessibility-plan-update">Accessibility plan update</a>'), `${S}/`), 'home');
+    const picks = schoolFollowUps([h], auditItems, { phase: 'primary', sector: 'academy' }, S);
+    expect(picks).toContain(`${S}/news/send`);
+    expect(picks.some((u) => u.includes('/2026/'))).toBe(false);
+  });
+
+  it('credits executive pay files the school links to by name on another host', async () => {
+    const pay = withSlot(page(html('Executive pay', '<p>Our reports are below.</p><a href="https://files.example-lrng.com/attachments/download.asp?file=365&type=pdf">Executive pay report 2024-25</a>'), `${S}/executive-pay`), 'follow');
+    const url = 'https://files.example-lrng.com/attachments/download.asp?file=365&type=pdf';
+    const r = await run('audit.high-earners', site([home([]), pay], [readDoc(url, 'Employees paid over £100,000: £100,000 to £110,000: 1')], { sector: 'academy' }));
+    expect(r.outcome).toBe('found');
+    expect(r.found_on).toBe('other');
+  });
+
+  it('recognises a trust whose name runs together in the host', async () => {
+    const h = withSlot(page(html('Home', '<a href="https://www.greatexampletrust.co.uk/">Our trust</a>'), `${S}/`), 'home');
+    const acc = withSlot(page(html('Annual report and accounts', '<p>Trustees report and audited financial statements: balance sheet, income and expenditure.</p>'), 'https://www.greatexampletrust.co.uk/annual-report-and-accounts'), 'trust');
+    const r = await run('audit.finance', site([h, acc], [], { sector: 'academy' }));
+    expect(r.outcome).toBe('found');
+    expect(r.found_on).toBe('trust');
+  });
+});
+
+
+describe('third round: no new false "found", honest "could not check"', () => {
+  it('a charging policy that mentions swimming lessons is not the year 6 swimming figures', async () => {
+    const pe = withSlot(page(html('PE and Sport Premium', `<a href="${S}/docs/charging.pdf">Charging policy</a> <a href="${S}/docs/pe-premium.pdf">PE and sport premium</a>`), `${S}/pe-and-sport-premium`), 'sports-premium');
+    const doc = readDoc(`${S}/docs/pe-premium.pdf`, 'PE and sport premium. Voluntary contributions may be asked for the cost of travel to swimming lessons. 100% of the grant was spent.');
+    expect((await run('audit.swimming', site([home([]), pe], [doc], { phase: 'primary' }))).outcome).not.toBe('found');
+  });
+
+  it('reads only the trust named in GIAS, not a sports charity', () => {
+    const h = withSlot(page(html('Home', '<a href="https://www.youthsporttrust.org/">Youth Sport Trust</a> <a href="https://brightpathtrust.co.uk/">Our trust</a>'), `${S}/`), 'home');
+    expect(trustToRead(['brightpathtrust.co.uk', 'youthsporttrust.org'], [h], 'The Bright Path Trust')).toEqual(['brightpathtrust.co.uk']);
+    expect(trustToRead(['brightpathtrust.co.uk', 'youthsporttrust.org'], [h], '')).toEqual(['brightpathtrust.co.uk']);
+  });
+
+  it('a site whose pages build by script and could not be read is "could not check", not "missing"', async () => {
+    const shell = (u: string, slot: string) => withSlot(page('<html><head><title>App</title><script src="/app.js"></script></head><body><app-root></app-root></body></html>', u), slot);
+    const ctx = site([shell(`${S}/`, 'home'), shell(`${S}/policies`, 'policies'), shell(`${S}/send`, 'send')], [], { sector: 'maintained' });
+    expect((await run('audit.accessibility-plan', ctx)).outcome).toBe('not_determined');
+  });
+});

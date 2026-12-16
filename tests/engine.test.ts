@@ -78,8 +78,10 @@ describe('engine', () => {
     // Home page first, never a news story; pages_crawled equals the rows stored.
     expect(pages[0]).toEqual({ url: 'https://school.example/', slot: 'home' });
     expect(pages.some((p) => p.url.includes('/news/2024'))).toBe(false);
-    expect(run?.pages_crawled).toBe(pages.length);
-    expect(run?.pages_attempted).toBe(pages.length);
+    // Run statistics count the key pages; follow-up pages for the statutory checks are stored but kept apart.
+    const keyRows = pages.filter((p) => p.slot !== 'follow' && p.slot !== 'trust');
+    expect(run?.pages_crawled).toBe(keyRows.length);
+    expect(run?.pages_attempted).toBe(keyRows.length);
     expect(String(run?.page_list_hash)).toMatch(/^[0-9a-f]{64}$/);
     expect(JSON.parse(String(run?.key_pages)).find((k: { slot: string }) => k.slot === 'policies').url).toBe('https://school.example/key-information/policies');
 
