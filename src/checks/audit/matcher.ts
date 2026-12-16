@@ -99,7 +99,10 @@ export function trustHosts(ctx: Pick<CheckContext, 'pages' | 'school'>): string[
     for (const l of p.links) {
       if (l.internal) continue;
       const h = hostOf(l.href);
-      if (h && TRUST_HOST.test(h) && !SOCIAL.test(h) && !GOV_HOSTS.test(h) && !h.endsWith('.gov.uk')) out.add(h);
+      if (!h || SOCIAL.test(h) || GOV_HOSTS.test(h) || h.endsWith('.gov.uk') || FILE_HOSTS.test(h)) continue;
+      // Any page's link to a trust-looking host, or to a host that carries the GIAS trust name (a footer or a
+      // "see the trust website" page, not only the home page).
+      if (TRUST_HOST.test(h) || (group.length > 3 && hostNamesGroup(h, group))) out.add(h);
     }
   }
   const list = [...out].filter(Boolean).sort();
@@ -441,6 +444,49 @@ const mostlyBlocked = (ctx: Pick<CheckContext, 'pages'>): boolean => {
   return blocked > 0 && blocked / Math.max(ctx.pages.length, 1) > 0.2;
 };
 
+/** Items a trust usually publishes for its schools. */
+export const TRUST_ITEMS = new Set(['high-earners', 'pay-gap', 'finance', 'interests', 'whistleblowing', 'governance', 'trust-documents', 'charging', 'complaints', 'equality', 'accessibility-plan', 'privacy', 'behaviour', 'safeguarding', 'send', 'admissions', 'careers', 'provider-access']);
+
+// "Please see the trust website", "published on the Example Learning Trust's website": the school points to its trust
+// for this item without a link (round 3 hand check, 16 Dec 2026).
+const TRUST_SITE = /\btrust['’]?s?\b[^.\n]{0,25}?\b(web ?sites?|web ?pages?|site)\b/gi;
+const POINTER_VERB = /\b(see|visit|view|found|available|published|refer|go to|located|held|hosted|accessed|on|via|at)\b/i;
+
+/** A school page that names this item and sends the reader to the trust's website, or null. */
+export function trustPointer(ctx: Pick<CheckContext, 'pages' | 'school'>, item: AuditItem): { url: string; phrase: string } | null {
+  if (!TRUST_ITEMS.has(item.id)) return null;
+  const kw = compile([...item.keywords, ...(item.textKeywords ?? [])]);
+  for (const p of usable(ctx)) {
+    if (foundOn(p.finalUrl || p.url, ctx, item) !== 'school') continue;
+    const text = p.mainText || p.text;
+    const aboutItem = kw.test(p.title ?? '') || kw.test(p.h1[0] ?? '') || kw.test(pathText(p.url));
+    for (const m of text.matchAll(TRUST_SITE)) {
+      const at = m.index ?? 0;
+      const before = text.slice(Math.max(0, at - 80), at);
+      if (!POINTER_VERB.test(before)) continue;
+      const near = text.slice(Math.max(0, at - 250), at + m[0].length + 150);
+      if (aboutItem || kw.test(near)) return { url: p.url, phrase: text.slice(Math.max(0, at - 80), at + m[0].length).replace(/\s+/g, ' ').trim() };
+    }
+  }
+  return null;
+}
+
+// A name in a list counts only if it reads as a document's name.
+const DOC_WORD = /\b(polic(y|ies)|statements?|reports?|plans?|procedures?|strategy|information|arrangements|registers?|accounts|offer|charter|schedule|notice|guidance|agreement)\b/i;
+
+/** A short line with no link on one of the school's own pages that names this item, such as "Behaviour policy" in a list. */
+export function listedOnly(ctx: Pick<CheckContext, 'pages' | 'school'>, item: AuditItem): { url: string; line: string } | null {
+  const kw = compile(item.keywords);
+  for (const p of usable(ctx)) {
+    if (!p.unlinked?.length || foundOn(p.finalUrl || p.url, ctx, item) !== 'school') continue;
+    for (const line of p.unlinked) {
+      if (line.length > 90 || !kw.test(line) || !DOC_WORD.test(line) || negated(item, line)) continue;
+      return { url: p.url, line };
+    }
+  }
+  return null;
+}
+
 export function findEvidence(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial<Pick<CheckContext, 'documents'>>, item: AuditItem): Evidence {
   let per = evCache.get(ctx);
   if (!per) evCache.set(ctx, (per = new Map()));
@@ -569,8 +615,19 @@ function verdict(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial<Pick<Chec
       ...base
     };
   }
-  const outcome: Outcome = undetermined.length || mostlyBlocked(ctx) || mostlyUnread(ctx) ? 'not_determined' : 'not_found';
-  return { outcome, found: false, confidence: null, url: '', foundOn: null, title: '', phrase: '', kind: 'none', page: null, doc: null, linkText: '', docUrls: [], ...base };
+  const none = { found: false, confidence: null, foundOn: null, title: '', kind: 'none' as const, page: null, doc: null, linkText: '', docUrls: [] };
+  if (undetermined.length || mostlyBlocked(ctx) || mostlyUnread(ctx)) return { outcome: 'not_determined', url: '', phrase: '', ...none, ...base };
+  // The school says it is on the trust's website, and we did not find it there: we could not check, not missing.
+  const pointer = trustPointer(ctx, item);
+  if (pointer) {
+    const read = ctx.pages.some((p) => p.slot === 'trust' && p.isHtml && p.status >= 200 && p.status < 300);
+    const why = read ? 'The school says it is on the trust website, and we did not find it in the trust pages we read' : 'The school says it is on the trust website, which we could not find or read';
+    return { outcome: 'not_determined', url: '', phrase: pointer.phrase, ...none, ...base, undetermined: [{ url: pointer.url, why }, ...base.undetermined] };
+  }
+  // Named in a list with no link: reported apart from "not found", since a reader can see it exists but cannot open it.
+  const listed = listedOnly(ctx, item);
+  if (listed) return { outcome: 'listed', url: listed.url, phrase: listed.line, ...none, ...base };
+  return { outcome: 'not_found', url: '', phrase: '', ...none, ...base };
 }
 
 /** Kept for callers that look at links on their own. */

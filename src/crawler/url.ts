@@ -4,6 +4,7 @@ const TRACKING = /^(utm_|fbclid|gclid|mc_|_ga|replytocom$)/i;
 const JUNK_PATH = /\/(tag|category|author|feed|comments|wp-json|wp-admin|wp-login\.php|xmlrpc\.php|search)(\/|$)|\/page\/\d+\/?$/i;
 const JUNK_QUERY = /^(s|q|search|paged|share|print|format|amp|lang|orderby|order|date|day|week|month|year|view|ical|outlook|tribe-bar-date|eventdisplay)$/i;
 // Calendars that make a new address for every day or month, forever.
+const DOC_CATEGORY = /\/[^/]*(polic|document|statutory|key-?info|governance|downloads)[^/]*\/(.*\/)?category\/|\/category\/[^/]*(polic|document|statutory|key-?info|governance)/i;
 const CALENDAR_PATH = /\/(calendar|events?|diary|whats-on)\/(.*\/)?(\d{4}[-/]\d{1,2}([-/]\d{1,2})?|list|month|week|day|ical)\/?$/i;
 
 export function hostKey(u: string): string {
@@ -57,7 +58,10 @@ export const pathOf = (u: string): string => u.split('?')[0];
 export function isCrawlable(u: string): boolean {
   try {
     const x = new URL(u);
-    if (SKIP_EXT.test(x.pathname) || JUNK_PATH.test(x.pathname) || CALENDAR_PATH.test(x.pathname)) return false;
+    if (SKIP_EXT.test(x.pathname) || CALENDAR_PATH.test(x.pathname)) return false;
+    // Blog category archives are junk, but a policy or document library sorted into categories
+    // (/policies-key-documents/category/8/...) is where the policies are (handover, 16 Dec 2026).
+    if (JUNK_PATH.test(x.pathname) && !(DOC_CATEGORY.test(x.pathname) && !/\/(tag|author|feed|comments|wp-json|wp-admin|wp-login\.php|xmlrpc\.php|search)(\/|$)/i.test(x.pathname))) return false;
     return ![...x.searchParams.keys()].some((k) => JUNK_QUERY.test(k));
   } catch {
     return false;

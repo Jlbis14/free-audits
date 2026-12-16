@@ -100,12 +100,30 @@ export function detectBuilder(html: string, generator: string | null): string {
 }
 
 /** The page's own content, without the furniture, so a date in a sidebar is not read as the page's date. */
-function contentText(root: ReturnType<typeof parse>): string {
+function contentText(root: ReturnType<typeof parse>): { text: string; unlinked: string[] } {
   const main = root.querySelector('main, [role="main"], article, .entry-content, #content, .content') ?? root.querySelector('body') ?? root;
   for (const el of main.querySelectorAll(FURNITURE)) el.remove();
+  // Short list items, table cells and paragraphs with no link: a policy named in a list but never linked
+  // (round 3 hand check, 16 Dec 2026). Kept so the item can be reported as "listed but not linked", not "not found".
+  const unlinked: string[] = [];
+  const seen = new Set<string>();
+  for (const el of main.querySelectorAll('li, td, dt, dd, p')) {
+    if (unlinked.length >= 120) break;
+    if (el.querySelector('a, li, p, td')) continue;
+    let up = el.parentNode;
+    let inLink = false;
+    while (up && !inLink) {
+      if ((up as { tagName?: string }).tagName === 'A') inLink = true;
+      up = up.parentNode;
+    }
+    const t = clean(el.text);
+    if (inLink || t.length < 4 || t.length > 100 || seen.has(t.toLowerCase())) continue;
+    seen.add(t.toLowerCase());
+    unlinked.push(t);
+  }
   // structuredText breaks between block elements, so a heading and the paragraph under it stay separate words
   // ("Remote Education Offer" + "Our school..." was read as "OfferOur", round 1 hand check, 16 Dec 2026).
-  return clean(main.structuredText);
+  return { text: clean(main.structuredText), unlinked };
 }
 
 export function parsePage(html: string, url: string, status = 200, finalUrl = url): PageData {
@@ -156,7 +174,7 @@ export function parsePage(html: string, url: string, status = 200, finalUrl = ur
   const tel = root.querySelectorAll('a[href^="tel:" i], a[href^="mailto:" i]').map((a) => clean(a.getAttribute('href')));
   for (const body of root.querySelectorAll('script, style, noscript')) body.remove();
   const text = clean(root.text) + (tel.length ? ' ' + tel.join(' ') : '');
-  const mainText = contentText(root);
+  const { text: mainText, unlinked } = contentText(root);
 
   return {
     url,
@@ -185,7 +203,8 @@ export function parsePage(html: string, url: string, status = 200, finalUrl = ur
     h1All,
     generator,
     builder: detectBuilder(html, generator),
-    thin: hasScript && mainText.length < 200
+    thin: hasScript && mainText.length < 200,
+    ...(unlinked.length ? { unlinked } : {})
   };
 }
 
