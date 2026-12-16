@@ -58,7 +58,7 @@ export function hostNamesGroup(host: string, group: string): boolean {
   // Trusts known by their initials: ascatonline.co.uk for All Saints Catholic Academy Trust (round 4 hand check).
   const label = host.toLowerCase().replace(/^www\./, '').split('.')[0];
   // With the words in brackets too: lapsw for Learning Academy Partnership (South West) (round 6 hand check).
-  // Or the initials before "multi academy trust" with the T of trust: lihtrust.uk for Learning In Harmony Multi Academy
+  // Or the initials before "multi academy trust" with the T of trust: rvhtrust.uk for River Valley Harmony Multi Academy
   // Trust, known as LiHT (round 12 hand check).
   const core = acronym(group.replace(/\b(multi[- ]?academy (trust|company)|academy trust|trust)\b.*$/i, ' '));
   const known = core.length >= 2 ? [`${core}t`, `${core}trust`, `${core}mat`] : [];
