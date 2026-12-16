@@ -11481,7 +11481,7 @@ async function fetchVitals(url, key, fetcher = fetch) {
 
 // src/version.ts
 function engineVersion(env) {
-  const built = false ? "" : "2.0.0+769097e009cd";
+  const built = false ? "" : "2.0.0+1fe2f6409b18";
   return built || env?.ENGINE_VERSION || "dev";
 }
 
