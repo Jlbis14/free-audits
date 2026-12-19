@@ -128,6 +128,8 @@ export interface DocMeta {
   error?: string;
   /** Item ids whose content rules matched the whole text, with the phrase that matched. Worked out before the text is shortened. */
   matches?: Record<string, string>;
+  /** Item ids whose text keywords (strong, item-specific wording) appear anywhere in the document, whatever it was opened for. */
+  textHits?: string[];
   /** Item ids ruled out by the document's own title, for example an exams complaints policy. */
   negated?: string[];
   /** For the SENCO: a named person, or contact details with no name. */

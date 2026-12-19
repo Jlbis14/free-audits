@@ -17,7 +17,7 @@ import { getRenderer } from './crawler/render-hook';
 import { readHttps, readRobots, readSitemap } from './crawler/sitemap';
 import { mayFetch, type HostRules } from './crawler/host-rules';
 import { isAllowed } from './crawler/robots';
-import { hostKey, isCrawlable, isSameSite, pageKey } from './crawler/url';
+import { hostKey, isCrawlable, isDocument, isSameSite, pageKey } from './crawler/url';
 import { fetchVitals } from './crawler/vitals';
 import {
   countPages, failRun, finishUnreachable, getSchoolById, isOptedOut, loadPages, savePages, saveResults, setKeyPages, setPagesCrawled, setReach, setRunStats
@@ -115,9 +115,19 @@ async function render(env: Env, urls: string[]): Promise<Map<string, { html: str
   }
 }
 
+const LIST_PAGE = /polic(y|ies)|statutory|key[- ]info|governor|governance|documents|financ|safeguarding|\bsend\b|accessibility|equality/i;
+
 /** Pages a plain request could not read properly: refused, 503, or built by script. Loaded again in a browser. */
 async function rescue(env: Env, pages: PageData[]): Promise<PageData[]> {
-  const want = pages.filter((p) => p.blocked || p.status === 503 || p.status === 0 || p.thin).map((p) => p.url);
+  // A policy or statutory page whose plain HTML lists almost no documents: the list is often filled in by script (a policy
+  // manager, a Drive widget, tiles that load on click), so it is read again in a browser (19 Dec 2026, wave 4).
+  const listPage = (p: PageData): boolean =>
+    p.isHtml && p.status >= 200 && p.status < 300 && !p.rendered && LIST_PAGE.test(`${p.title ?? ''} ${p.h1[0] ?? ''} ${p.url}`) &&
+    p.links.filter((l) => isDocument(l.href) || /drive\.google|sharepoint|docs\.google/i.test(l.href)).length < 2;
+  const want = [
+    ...pages.filter((p) => p.blocked || p.status === 503 || p.status === 0 || p.thin),
+    ...pages.filter((p) => !(p.blocked || p.status === 503 || p.status === 0 || p.thin) && listPage(p)).slice(0, 8)
+  ].map((p) => p.url);
   const got = await render(env, want);
   if (!got.size) return pages;
   return pages.map((p) => {

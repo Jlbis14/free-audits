@@ -108,7 +108,10 @@
       "maintained": "must",
       "academy": "must"
     },
-    "fix": "Publish the provider access policy statement: when technical education and apprenticeship providers can talk to pupils in years 8 to 13."
+    "fix": "Publish the provider access policy statement: when technical education and apprenticeship providers can talk to pupils in years 8 to 13.",
+    "followKeywords": [
+      "careers"
+    ]
   },
   {
     "id": "charging",
@@ -355,7 +358,9 @@
       "^r\\.?e\\.?( at .*)?$",
       "\\bre at\\b",
       "prospectus",
-      "curriculum (policy|statement)"
+      "curriculum (policy|statement)",
+      "religious (education|studies)",
+      "\\bre\\b"
     ]
   },
   {
@@ -621,7 +626,11 @@
       "maintained": "must",
       "academy": "must"
     },
-    "fix": "Publish the names, roles, terms of office and declared interests of Trustees and members of the local governing body."
+    "fix": "Publish the names, roles, terms of office and declared interests of Trustees and members of the local governing body.",
+    "followKeywords": [
+      "governors?",
+      "governing (body|board)"
+    ]
   },
   {
     "id": "trust-documents",
@@ -690,6 +699,13 @@
     ],
     "negative": [
       "related part(y|ies)"
+    ],
+    "followKeywords": [
+      "governors?",
+      "governance",
+      "governing (body|board)",
+      "(local )?academy councils?",
+      "trustees"
     ]
   },
   {
