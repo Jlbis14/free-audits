@@ -6519,7 +6519,8 @@ var audit_items_default = [
     keywords: [
       "whistle-?blowing",
       "confidential reporting",
-      "whistle[- ]?blow(ing|er)?"
+      "whistle[- ]?blow(ing|er)?",
+      "whi\\w{0,2}stle[- ]?blow\\w*"
     ],
     content: [
       "whistle-?blow|public interest disclosure|protected disclosure|raising concerns"
@@ -6673,7 +6674,8 @@ var audit_items_default = [
       "withdrawal from (re|religious education)",
       "religious education",
       "\\b(re|r\\.e\\.?) policy",
-      "religion,? (and )?worldviews"
+      "religion,? (and )?worldviews",
+      "religious studies"
     ],
     textKeywords: [
       "right to withdraw",
@@ -6710,7 +6712,8 @@ var audit_items_default = [
       "music development doc(ument)?",
       "music plan",
       "music (summary|delivery plan)",
-      "music (school |education )?(development )?plan( summary)?"
+      "music (school |education )?(development )?plan( summary)?",
+      "music sdp"
     ],
     textKeywords: [
       "music development plan"
@@ -6768,7 +6771,8 @@ var audit_items_default = [
       "school access plan",
       "single equalit(y|ies).{0,40}access(ibility)?",
       "accessibility (statement|policy) (and|&) plan",
-      "accessibility( and \\w+){0,2} plan"
+      "accessibility( and \\w+){0,2} plan",
+      "accessib\\w{0,4} plan"
     ],
     content: [
       "access(ibility|ible)?",
@@ -6816,6 +6820,11 @@ var audit_items_default = [
     fix: "Publish a page on the school values and ethos.",
     negative: [
       "consultation"
+    ],
+    textKeywords: [
+      "our vision is",
+      "our motto is",
+      "our (school )?values are"
     ]
   },
   {
@@ -6836,7 +6845,10 @@ var audit_items_default = [
       "higher paid staff",
       "(senior|executive) leadership pay",
       "(employee )?benefits? exceed\\w*( \xA3)? ?100",
-      "leadership pay \\(?over"
+      "leadership pay \\(?over",
+      "employee benefits( (publication|disclosure|report))?",
+      "executive pay( 20\\d\\d)?",
+      "emoluments"
     ],
     textKeywords: [
       "\xA3 ?100,?000",
@@ -6936,7 +6948,8 @@ var audit_items_default = [
       "governors?",
       "local governing",
       "governing (body|board)",
-      "management (committee|board)"
+      "management (committee|board)",
+      "(local )?academy councils?"
     ],
     content: [
       "governors?|trustees?|governing (body|board)|local (governing|academy) (body|board|committee)"
@@ -6992,7 +7005,8 @@ var audit_items_default = [
       "governors?['\u2019]? declarations?( of interests?)?",
       "governor (data|information)( 20\\d\\d)?",
       "annual declarations?",
-      "interests? declared"
+      "interests? declared",
+      "(register|declarations?) of (\\w+ ){0,2}interests?"
     ],
     content: [
       "interest",
@@ -7012,7 +7026,8 @@ var audit_items_default = [
       "pec\\w{2,6}ary interests?",
       "interests? (register|declared)",
       "no (pecuniary|business|declarable|relevant) interests",
-      "(governors?|trustees?|members?)\\b.{0,80}\\bbusiness interests?|business interests?\\b.{0,80}\\b(governors?|trustees?)"
+      "(governors?|trustees?|members?)\\b.{0,80}\\bbusiness interests?|business interests?\\b.{0,80}\\b(governors?|trustees?)",
+      "nature of interests?"
     ],
     negative: [
       "related part(y|ies)"
@@ -7137,7 +7152,8 @@ var audit_items_default = [
       "single equalit(y|ies)",
       "equality,? diversity (and|&) inclusion",
       "\\bedi\\b( policy)?",
-      "diversity (and|&) inclusion"
+      "diversity (and|&) inclusion",
+      "single equit(y|ies) plan"
     ],
     content: [
       "equalit",
@@ -7160,7 +7176,8 @@ var audit_items_default = [
     severity: "high",
     maxAgeMonths: 12,
     keywords: [
-      "pupil premium"
+      "pupil premium",
+      "pupil (and|&) (catch[- ]?up )?premium"
     ],
     content: [
       "pupil premium",
@@ -7415,7 +7432,8 @@ var audit_items_default = [
     ],
     content: [
       "privacy|personal data|personal information|data protection",
-      "lawful|data controller|your rights|gdpr|retain|retention|processing|collect"
+      "lawful|data controller|your rights|gdpr|retain|retention|processing|collect",
+      "pupils?|parents?|students?|carers?|learners?|children"
     ],
     dfe: {
       maintained: "must",
@@ -7463,7 +7481,9 @@ var audit_items_default = [
       "holidays? (and|&) inset( days)?",
       "inset days",
       "diary dates",
-      "(school|academic) (year )?calendar"
+      "(school|academic) (year )?calendar",
+      "key dates",
+      "dates for (your |the )?diary"
     ],
     content: [
       "term|half[- ]term|inset|holiday|bank holiday",
@@ -8406,7 +8426,7 @@ function basisFor(item, sector = "all") {
 }
 
 // src/checks/audit/content-item.ts
-var STATUTORY_VERSION = 16;
+var STATUTORY_VERSION = 17;
 var where = (e) => e.foundOn === "trust" ? " on the trust website" : e.foundOn === "la" ? " on the local authority website" : e.foundOn === "gov" ? " on GOV.UK" : "";
 function evidenceOf(e) {
   return {
@@ -9226,7 +9246,7 @@ function detectBuilder(html3, generator) {
 }
 var GENERIC_LINK = /^(please )?(click |tap )?(here|this link|link|more|more info(rmation)?|read more|find out more|view|download|open|see here|read|read it|access|details|full details|info|website|visit( (the )?(site|website))?|pdf|docx?|(view|open) ?(\/|and|&|or) ?download|(view|download|open) (the )?(file|document|pdf)|download (file|document|pdf))?\.?( (here|now))?$/i;
 function linkWords(t) {
-  return t.replace(/([a-z0-9)\]])(PDF|DOCX?|XLSX?|PPTX?|Word|Excel|PowerPoint) (File|Document)(?=\b|Download)/g, "$1 $2 $3").replace(/(File|Document)(Download|View)\b/g, "$1 $2").replace(/([a-z])(pdf|docx?|xlsx?)$/, "$1 $2").replace(/_+/g, " ").replace(/([A-Za-z]{2,})-(?=[A-Za-z]{2,})/g, (m, w) => /^(e|co|re|pre|non|self|anti|sub|in|well|year|day|after|long|short|up)$/i.test(w) ? m : `${w} `).replace(/\b(pdf|docx?|xlsx?)\s*[\d.,]+\s*(kb|mb|bytes)\b.*$/i, "").trim().replace(/^(pdf|docx?|xlsx?)\s+|\s+\.?(pdf|docx?|xlsx?)$/gi, "").replace(/\s{2,}/g, " ").trim();
+  return t.replace(/([a-z0-9)\]])(PDF|DOCX?|XLSX?|PPTX?|Word|Excel|PowerPoint) (File|Document)(?=\b|Download)/g, "$1 $2 $3").replace(/(File|Document)(Download|View)\b/g, "$1 $2").replace(/([a-z])(pdf|docx?|xlsx?)$/, "$1 $2").replace(/_+/g, " ").replace(/^(Download|View|Open|Read)(?=[A-Z])/, "$1 ").replace(/([A-Za-z]{2,})-(?=[A-Za-z]{2,})/g, (m, w) => /^(e|co|re|pre|non|self|anti|sub|in|well|year|day|after|long|short|up)$/i.test(w) ? m : `${w} `).replace(/\b(pdf|docx?|xlsx?)\s*[\d.,]+\s*(kb|mb|bytes)\b.*$/i, "").trim().replace(/^(pdf|docx?|xlsx?)\s+|\s+\.?(pdf|docx?|xlsx?)$/gi, "").replace(/\s{2,}/g, " ").trim();
 }
 function headingBefore(a) {
   let n = a;
@@ -11315,6 +11335,7 @@ var lastPart = (u) => {
   }
 };
 var POLICY_LIST = /\b(policies|(key |statutory |school |trust )?documents|document library|(statutory )?documentation|statutory information)\b/i;
+var PAGED = /[?&](page|pg|p|start|offset)=\d+/i;
 function rank(links, items, keep, have, origin, group = "") {
   const seen = new Set([...have].map(lastPart).filter((x) => BOILER.test(x)));
   const res = items.map((i) => compile([...i.keywords, ...i.followKeywords ?? []]));
@@ -11332,7 +11353,8 @@ function rank(links, items, keep, have, origin, group = "") {
     if (DATED.test(words(u)) || NEWSY.test(words(u)) && depth(u) > 2) continue;
     const itemHits = res.filter((r) => r.test(label3)).length;
     const aboutTrust = !!group && linkNamesGroup(l.text, group);
-    const score2 = itemHits * 3 + (HUB.test(label3) ? 1 : 0) + (SITEMAP.test(label3) ? 6 : 0) + (POLICY_LIST.test(l.text) ? 9 : 0) + (aboutTrust ? 3 : 0);
+    const paged = PAGED.test(u) && /\b(polic(y|ies)|documents?|statutory|downloads?)\b/i.test(words(u));
+    const score2 = itemHits * 3 + (HUB.test(label3) ? 1 : 0) + (SITEMAP.test(label3) ? 6 : 0) + (POLICY_LIST.test(l.text) ? 9 : 0) + (aboutTrust ? 3 : 0) + (paged ? 9 : 0);
     if (!score2) continue;
     best.set(u, Math.max(best.get(u) ?? 0, score2));
   }
@@ -11683,7 +11705,7 @@ async function fetchVitals(url, key, fetcher = fetch) {
 
 // src/version.ts
 function engineVersion(env) {
-  const built = false ? "" : "2.0.0+1015c8c34adc";
+  const built = false ? "" : "2.0.0+c2c9fb485398";
   return built || env?.ENGINE_VERSION || "dev";
 }
 

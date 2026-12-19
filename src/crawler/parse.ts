@@ -114,6 +114,8 @@ export function linkWords(t: string): string {
     .replace(/(File|Document)(Download|View)\b/g, '$1 $2')
     .replace(/([a-z])(pdf|docx?|xlsx?)$/, '$1 $2')
     .replace(/_+/g, ' ')
+    // "DownloadRSE Policy": a button word glued to the name (19 Dec 2026, wave 4).
+    .replace(/^(Download|View|Open|Read)(?=[A-Z])/, '$1 ')
     // "Download: Remote-Education-Policy": a file name used as the label keeps its hyphens (19 Dec 2026, wave 2).
     .replace(/([A-Za-z]{2,})-(?=[A-Za-z]{2,})/g, (m, w: string) => (/^(e|co|re|pre|non|self|anti|sub|in|well|year|day|after|long|short|up)$/i.test(w) ? m : `${w} `))
     // File details glued to a label: "pdf Accessibility Plan .pdf pdf839.3 Kb 12th May 2025" (19 Dec 2026, wave 2).
