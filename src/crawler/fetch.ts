@@ -1,5 +1,5 @@
 import { pdfInfoDate } from './dates';
-import { docxText } from './docx-text';
+import { docxText, xlsxText } from './docx-text';
 import { parsePage } from './parse';
 import { pdfText } from './pdf-text';
 import type { DocMeta } from '../types';
@@ -293,7 +293,7 @@ export function directDocUrl(url: string): string {
 }
 
 /** Looks at the whole text before it is shortened, for example to find which policies it is. */
-export type Analyse = (text: string, title: string) => Pick<DocMeta, 'matches' | 'negated' | 'senco'>;
+export type Analyse = (text: string, title: string) => Pick<DocMeta, 'matches' | 'negated' | 'senco' | 'textHits'>;
 
 const firstLine = (text: string): string => text.trim().split(/\n|\s{3,}/)[0]?.slice(0, 160) ?? '';
 
@@ -359,6 +359,12 @@ export async function fetchDocMeta(url: string, fetcher: Fetcher = fetch, opts: 
         meta.kind = 'docx';
         meta.contentType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
         return finish(text, '');
+      }
+      const sheet = await xlsxText(bytes);
+      if (sheet !== null) {
+        meta.kind = 'docx';
+        meta.contentType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+        return finish(sheet, '');
       }
     }
   } catch {

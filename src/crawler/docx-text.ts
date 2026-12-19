@@ -65,3 +65,25 @@ export async function docxText(bytes: Uint8Array): Promise<string | null> {
     return null;
   }
 }
+
+/**
+ * The text of an Excel (.xlsx) file: its shared strings, one per line, which hold the words typed into cells (a governors'
+ * register with a "Nature of interest" column) (19 Dec 2026, wave 4). null if the file is not a spreadsheet.
+ */
+export async function xlsxText(bytes: Uint8Array): Promise<string | null> {
+  try {
+    const xml = await zipEntry(bytes, 'xl/sharedStrings.xml');
+    if (!xml) return null;
+    const s = new TextDecoder().decode(xml);
+    return s
+      .replace(/<\/si>/g, '\n')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&(amp|lt|gt|quot|apos);/g, (_, e: string) => ENTITIES[e])
+      .replace(/&#(\d+);/g, (_, d: string) => String.fromCharCode(Number(d)))
+      .replace(/[ \t]+/g, ' ')
+      .replace(/\n\s*\n+/g, '\n')
+      .trim();
+  } catch {
+    return null;
+  }
+}

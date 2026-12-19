@@ -111,7 +111,7 @@ export function acronym(group: string): string {
 }
 
 // Services that schools and trusts use but that are not a trust's own website: blogs, parent apps, job boards.
-export const NOT_A_TRUST_SITE = /(^|\.)(wordpress\.com|blogspot\.com|wixsite\.com|onlinesafetyhub\.uk|applicaa\.com|parentseveningsystem\.co\.uk|schoolcloud\.co\.uk|eteach\.com|tes\.com|arbor-education\.com|parentpay\.com|issuu\.com|padlet\.com|sharepoint\.com|office\.com|google\.com)$/i;
+export const NOT_A_TRUST_SITE = /(^|\.)(mynewterm\.com|jobsgopublic\.com|teaching-vacancies\.service\.gov\.uk|tes\.co\.uk|wordpress\.com|blogspot\.com|wixsite\.com|onlinesafetyhub\.uk|applicaa\.com|parentseveningsystem\.co\.uk|schoolcloud\.co\.uk|eteach\.com|tes\.com|arbor-education\.com|parentpay\.com|issuu\.com|padlet\.com|sharepoint\.com|office\.com|google\.com)$/i;
 
 const FILE_LINK = /\.(pdf|docx?)(\?|$)|download|attachments?|\/files?\/|\/uploads?\//i;
 const hostOf = (u: string): string => hostKey(u);
@@ -161,6 +161,19 @@ export function trustHosts(ctx: Pick<CheckContext, 'pages' | 'school'>): string[
       // "see the trust website" page, not only the home page).
       // Or a link whose words name the trust ("Westcountry Schools Trust policies" to westst.org.uk) (round 9 hand check).
       if (TRUST_HOST.test(h) || (group.length > 3 && (hostNamesGroup(h, group) || linkNamesGroup(`${l.text} ${l.context ?? ''}`, group)))) out.add(h);
+    }
+  }
+  // The trust's email domain on the school's pages (office@exampletrust.org.uk) names its website when nothing links
+  // there (19 Dec 2026, wave 4). Only a domain that carries the trust's name.
+  if (group.length > 3) {
+    const own = registrable(hostOf(ctx.school.url));
+    for (const p of ctx.pages) {
+      if (p.slot === 'trust') continue;
+      for (const m of `${p.text} ${p.mainText ?? ''}`.matchAll(/[\w.+-]+@([a-z0-9-]+(?:\.[a-z0-9-]+)+)/gi)) {
+        const d = m[1].toLowerCase().replace(/\.$/, '');
+        if (registrable(d) === own || NOT_A_TRUST_SITE.test(d) || /(gmail|hotmail|outlook|yahoo|btinternet|icloud|nhs|gov)\b/.test(d)) continue;
+        if (hostNamesGroup(d, group)) out.add(d.startsWith('www.') ? d : `www.${d}`);
+      }
     }
   }
   // A trust address that redirects (an old name to a new one) leaves its pages on the new host: that host is the trust's too.
@@ -250,13 +263,17 @@ export function analyser(items: AuditItem[]): Analyse {
     const head = `${title}\n${text.slice(0, 300)}`;
     const matches: Record<string, string> = {};
     const neg: string[] = [];
+    const hits: string[] = [];
     for (const item of items) {
       const m = contentMatch(item, text);
       if (m) matches[item.id] = m;
       if (negated(item, head)) neg.push(item.id);
+      // Strong wording for another item inside this document: a register of interests inside a governor list, pay
+      // over £100,000 inside a finance manual (19 Dec 2026, wave 4).
+      if (m && item.textKeywords?.length && compile(item.textKeywords).test(text)) hits.push(item.id);
     }
     const senco = sencoIn(text);
-    return { matches, ...(neg.length ? { negated: neg } : {}), ...(senco ? { senco } : {}) };
+    return { matches, ...(neg.length ? { negated: neg } : {}), ...(senco ? { senco } : {}), ...(hits.length ? { textHits: hits } : {}) };
   };
 }
 
@@ -331,8 +348,12 @@ export function candidates(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial
     add({ url: p.url, label: p.title ?? p.h1[0] ?? '', score, foundOn: pageWhere, isDoc: false });
   }
 
+  // Pages where this item usually sits inside a document named for something else: the governors page for the register
+  // of interests, the finance page for pay over £100,000 (19 Dec 2026, wave 4).
+  const hostRe = item.followKeywords?.length ? compile(item.followKeywords) : null;
   for (const p of live) {
     const fromScore = pageScore.get(p.url) ?? 0;
+    const hostPage = !!hostRe && (hostRe.test(p.title ?? '') || hostRe.test(p.h1[0] ?? ''));
     for (const l of p.links) {
       const listedHost = item.linkHosts?.some((h) => hostOf(l.href).endsWith(h)) ?? false;
       // "here" in "All trust policies, including whistleblowing, can be downloaded here": the sentence names it.
@@ -341,7 +362,8 @@ export function candidates(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial
       // A document linked from a page about this item is a candidate even if its link says only "Download".
       // So is a file list shown inside that page (a Drive folder, a policy portal frame), opened one click further.
       const onItemPage = fromScore >= 2 && (isDocument(l.href) || EMBEDDED_LIST.test(l.href));
-      if (!textOk && !pathOk && !listedHost && !onItemPage) continue;
+      const onHostPage = hostPage && l.zone !== 'nav' && l.zone !== 'header' && l.zone !== 'footer' && (isDocument(l.href) || EMBEDDED_LIST.test(l.href));
+      if (!textOk && !pathOk && !listedHost && !onItemPage && !onHostPage) continue;
       if (negated(item, l.text, pathText(l.href))) {
         rejected.push({ url: l.href, why: `Not this item: "${l.text || pathText(l.href)}"` });
         continue;
@@ -354,7 +376,7 @@ export function candidates(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial
         rejected.push({ url: l.href, why: `Off-site (${where}): ${hostOf(l.href)}` });
         continue;
       }
-      const score = Math.max((textOk ? 2 : 0) + (pathOk ? 1 : 0) + (listedHost ? 2 : 0), onItemPage ? fromScore - 1 : 0);
+      const score = Math.max((textOk ? 2 : 0) + (pathOk ? 1 : 0) + (listedHost ? 2 : 0), onItemPage ? fromScore - 1 : 0, onHostPage ? 0.6 : 0);
       add({ url: l.href, label: l.text.length > 12 || !l.context ? l.text : l.context.slice(0, 100), score, foundOn: where, isDoc: isDocument(l.href) || !l.internal });
     }
   }
@@ -380,6 +402,14 @@ export function candidates(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial
       const score = Math.max((textOk ? 2 : 0) + (pathOk ? 1 : 0), wrapped ? parent.score - 1 : 0);
       add({ url: l.href, label: l.text || parent.label, score, foundOn: where, isDoc: isDocument(l.href) || hostOf(l.href) !== hostOf(from) });
     }
+  }
+
+  // A document opened for one item that carries another item's own wording (19 Dec 2026, wave 4).
+  for (const [u, d] of Object.entries(ctx.documents ?? {})) {
+    if (byUrl.has(u) || !d.textHits?.includes(item.id) || d.negated?.includes(item.id)) continue;
+    const where = foundOn(d.finalUrl || u, ctx, item);
+    if (!allowedOn(where, item, u)) continue;
+    add({ url: u, label: d.title ?? '', score: 0.75, foundOn: where, isDoc: d.kind !== 'html' });
   }
 
   // Details that sit inside a page rather than on a page of their own.
