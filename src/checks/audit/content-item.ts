@@ -5,7 +5,7 @@ import { basisFor } from './dfe';
 import { appliesTo, findEvidence, inSeparateTrust, type Evidence } from './matcher';
 
 /** Version 5: deeper policy pages, "listed but not linked", and "see the trust website" read as a pointer. Version 4: follow-up pages on the school site, pages on the trust website, script-built pages and the hand-check fixes. Version 3: documents one click further (trust policy lists, wrapper pages) are followed; exam versions ruled out. Version 2: every candidate is opened and its text must match (brief P0.4); three outcomes; no default dates (P0.5). */
-export const STATUTORY_VERSION = 16;
+export const STATUTORY_VERSION = 17;
 
 const where = (e: Evidence): string => (e.foundOn === 'trust' ? ' on the trust website' : e.foundOn === 'la' ? ' on the local authority website' : e.foundOn === 'gov' ? ' on GOV.UK' : '');
 
