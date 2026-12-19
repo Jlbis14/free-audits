@@ -210,7 +210,7 @@ export interface AuditItem {
 }
 
 export interface CheckContext {
-  school: Pick<School, 'name' | 'url' | 'group_name' | 'phase'> & { sector?: Sector; trust_url?: string };
+  school: Pick<School, 'name' | 'url' | 'group_name' | 'phase'> & { sector?: Sector; trust_url?: string; type?: string };
   now: Date;
   pages: PageData[];
   robots: RobotsInfo;
