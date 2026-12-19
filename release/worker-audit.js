@@ -6356,7 +6356,9 @@ var audit_items_default = [
     ],
     negative: [
       "admissions? (news|open evening)",
-      "sixth form admissions? (open|event)"
+      "sixth form admissions? (open|event)",
+      "consultation",
+      "\\bletter\\b"
     ],
     allowOn: [
       "la"
@@ -6586,7 +6588,8 @@ var audit_items_default = [
       "subjects?|key stage|intent|implementation|year \\d|ks[1-5]|eyfs|sequenc"
     ],
     negative: [
-      "^curriculum vitae"
+      "^curriculum vitae",
+      "curriculum council"
     ],
     dfe: {
       maintained: "must",
@@ -6629,6 +6632,10 @@ var audit_items_default = [
       "rwi",
       "reading (at|in)",
       "\\breading\\b"
+    ],
+    negative: [
+      "\\b(performance|results|benchmark)\\b",
+      "screening (check )?results"
     ]
   },
   {
@@ -6681,12 +6688,11 @@ var audit_items_default = [
       "religious studies"
     ],
     textKeywords: [
-      "right to withdraw",
-      "withdraw\\w* (\\w+ ){0,5}from (\\w+ ){0,4}(religious education|re)"
+      "right to withdraw\\w*.{0,80}(religious education|\\bRE\\b|\\bR\\.E\\.|collective worship|religion and worldviews)",
+      "withdraw\\w* (\\w+ ){0,5}from (\\w+ ){0,4}(religious education|\\bRE\\b|\\bR\\.E\\.|collective worship|religion and worldviews)"
     ],
     content: [
-      "withdraw",
-      "religious education|\\bRE\\b|collective worship|religion,? (and )?worldviews"
+      "withdraw\\w*\\b.{0,120}(religious education|\\bRE\\b|\\bR\\.E\\.|collective worship|religion and worldviews)|(religious education|\\bRE\\b|\\bR\\.E\\.|collective worship|religion and worldviews).{0,120}\\bwithdraw"
     ],
     dfe: {
       maintained: "must",
@@ -6824,7 +6830,8 @@ var audit_items_default = [
     },
     fix: "Publish a page on the school values and ethos.",
     negative: [
-      "consultation"
+      "consultation",
+      "junior mission|chaplain"
     ],
     textKeywords: [
       "our vision is",
@@ -6961,7 +6968,11 @@ var audit_items_default = [
     ],
     negative: [
       "^governance (news|vacanc)",
-      "(governors?|trustees?) vacanc"
+      "(governors?|trustees?) vacanc",
+      "offer to serve",
+      "application form",
+      "(apply|applying) to (become|be) a governor",
+      "governor vacanc"
     ],
     dfe: {
       maintained: "must",
@@ -7073,7 +7084,10 @@ var audit_items_default = [
       maintained: "must",
       academy: "should"
     },
-    fix: "Link to the latest Ofsted report on the Ofsted website, or publish a copy."
+    fix: "Link to the latest Ofsted report on the Ofsted website, or publish a copy.",
+    negative: [
+      "find(-| )(an )?inspection(-| )report"
+    ]
   },
   {
     id: "pay-gap",
@@ -7141,12 +7155,12 @@ var audit_items_default = [
       "swimming"
     ],
     textKeywords: [
-      "25 ?(metres|meters|m)",
-      "self-?rescue"
+      "\\d{1,3} ?%.{0,160}(25 ?(metres|meters|m)\\b|self[- ]?rescue)",
+      "(25 ?(metres|meters|m)\\b|self[- ]?rescue).{0,160}\\d{1,3} ?%"
     ],
     content: [
       "swim",
-      "25 ?(metres|meters|m)\\b|self[- ]?rescue"
+      "\\d{1,3} ?%.{0,160}(25 ?(metres|meters|m)\\b|self[- ]?rescue|strokes)|(25 ?(metres|meters|m)\\b|self[- ]?rescue|strokes).{0,160}\\d{1,3} ?%"
     ],
     dfe: {
       maintained: "must",
@@ -7465,7 +7479,9 @@ var audit_items_default = [
       "privacy notice (for )?(directors|trustees|members|governing board|board members)",
       "subject access( request)?",
       "data breach",
-      "(data )?retention (policy|schedule)"
+      "(data )?retention (policy|schedule)",
+      "^(?!.*privacy).*data protection policy",
+      "website privacy"
     ]
   },
   {
@@ -8464,7 +8480,7 @@ function basisFor(item, sector = "all") {
 }
 
 // src/checks/audit/content-item.ts
-var STATUTORY_VERSION = 18;
+var STATUTORY_VERSION = 19;
 var where = (e) => e.foundOn === "trust" ? " on the trust website" : e.foundOn === "la" ? " on the local authority website" : e.foundOn === "gov" ? " on GOV.UK" : "";
 function evidenceOf(e) {
   return {
@@ -11759,7 +11775,7 @@ async function fetchVitals(url, key, fetcher = fetch) {
 
 // src/version.ts
 function engineVersion(env) {
-  const built = false ? "" : "2.0.0+65e930251982";
+  const built = false ? "" : "2.0.0+3a4f5eb7676a";
   return built || env?.ENGINE_VERSION || "dev";
 }
 

@@ -905,3 +905,16 @@ describe('next level (19 Dec 2026)', () => {
     expect((await run('audit.interests', site([home([]), gov], [doc], { sector: 'maintained' }))).outcome).toBe('found');
   });
 });
+
+describe('wave 5 look-alikes (19 Dec 2026)', () => {
+  it('withdrawal from sex education is not the right to withdraw from RE', async () => {
+    const p = withSlot(page(html('Curriculum', '<p>Parents have the right to withdraw their child from sex education but not from relationships education. We also teach religious education every week, following the agreed syllabus.</p>'), `${S}/curriculum`), 'follow');
+    expect((await run('audit.re-withdrawal', site([home([]), p], [], { phase: 'primary', sector: 'maintained' }))).outcome).not.toBe('found');
+  });
+  it('the National Curriculum swimming aim is not the Year 6 swimming figures', async () => {
+    const p = withSlot(page(html('PE and sport', '<p>Pupils should be taught to swim competently, confidently and proficiently over a distance of at least 25 metres and perform safe self-rescue.</p>'), `${S}/pe`), 'follow');
+    expect((await run('audit.swimming', site([home([]), p], [], { phase: 'primary', sector: 'maintained' }))).outcome).not.toBe('found');
+    const q = withSlot(page(html('Sports premium', '<p>Swimming: 78% of our Year 6 pupils can swim 25 metres and 70% can perform safe self-rescue.</p>'), `${S}/sports-premium`), 'follow');
+    expect((await run('audit.swimming', site([home([]), q], [], { phase: 'primary', sector: 'maintained' }))).outcome).toBe('found');
+  });
+});
