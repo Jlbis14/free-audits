@@ -204,6 +204,8 @@ export interface AuditItem {
   followKeywords?: string[];
   /** What DfE (or another statutory source) asks for: 'must' or 'should' for each kind of school. */
   dfe?: { maintained?: Basis; academy?: Basis; source?: string; condition?: string };
+  /** In an academy that is part of a multi-academy trust, the trust publishes this on its own website, not the school. */
+  trustDuty?: boolean;
   fix: string;
 }
 
