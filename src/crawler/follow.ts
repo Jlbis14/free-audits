@@ -67,6 +67,8 @@ const lastPart = (u: string): string => {
 
 const POLICY_LIST = /\b(policies|(key |statutory |school |trust )?documents|document library|(statutory )?documentation|statutory information)\b/i;
 
+const PAGED = /[?&](page|pg|p|start|offset)=\d+/i;
+
 interface Pick {
   url: string;
   score: number;
@@ -95,7 +97,9 @@ function rank(links: { href: string; text: string; context?: string }[], items: 
     // A list of policies or documents names many items at once: read it early too (round 10 hand check).
     // A page about the school's trust lists the trust's documents and links its website (round 12 hand check).
     const aboutTrust = !!group && linkNamesGroup(l.text, group);
-    const score = itemHits * 3 + (HUB.test(label) ? 1 : 0) + (SITEMAP.test(label) ? 6 : 0) + (POLICY_LIST.test(l.text) ? 9 : 0) + (aboutTrust ? 3 : 0);
+    // Page 2, 3… of a long policy list ("1-10 of 30"): the rest of the list (19 Dec 2026, wave 3).
+    const paged = PAGED.test(u) && /\b(polic(y|ies)|documents?|statutory|downloads?)\b/i.test(words(u));
+    const score = itemHits * 3 + (HUB.test(label) ? 1 : 0) + (SITEMAP.test(label) ? 6 : 0) + (POLICY_LIST.test(l.text) ? 9 : 0) + (aboutTrust ? 3 : 0) + (paged ? 9 : 0);
     if (!score) continue;
     best.set(u, Math.max(best.get(u) ?? 0, score));
   }

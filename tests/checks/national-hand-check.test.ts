@@ -867,3 +867,26 @@ describe('training loop wave 3 (19 Dec 2026)', () => {
     expect((await run('audit.performance', site([home([]), p], [], { phase: 'primary', sector: 'maintained' }))).outcome).toBe('found');
   });
 });
+
+describe('training loop wave 3: long policy lists', () => {
+  it('reads page 2 of the policies list', () => {
+    const pol = withSlot(page(html('Policies', `<a href="${S}/policies?page=2">2</a> <a href="${S}/news?page=2">2</a>`), `${S}/policies`), 'policies');
+    const picks = schoolFollowUps([home([['/policies', 'Policies']]), pol], auditItems, { phase: 'primary', sector: 'maintained' }, S);
+    expect(picks).toContain(`${S}/policies?page=2`);
+    expect(picks).not.toContain(`${S}/news?page=2`);
+  });
+});
+
+describe('training loop wave 4 (19 Dec 2026)', () => {
+  it('reads glued and misspelt link words', async () => {
+    const { linkWords } = await import('../../src/crawler/parse');
+    expect(linkWords('DownloadRSE Policy')).toBe('Download RSE Policy');
+    const pol = withSlot(page(html('Policies', `<a href="${S}/files/ap.pdf">Accessibilty Plan</a>`), `${S}/policies`), 'policies');
+    const doc = readDoc(`${S}/files/ap.pdf`, 'Accessibility plan. How we improve access to the curriculum and the physical environment for disabled pupils.');
+    expect((await run('audit.accessibility-plan', site([home([]), pol], [doc], { sector: 'maintained' }))).outcome).toBe('found');
+  });
+  it('a website-only privacy policy is not the pupils\' privacy notice', async () => {
+    const p = withSlot(page(html('Privacy Policy', '<p>This website collects personal data such as your IP address. You have rights under GDPR. We are the data controller.</p>'), `${S}/privacy-policy`), 'follow');
+    expect((await run('audit.privacy', site([home([]), p], [], { sector: 'maintained' }))).outcome).not.toBe('found');
+  });
+});

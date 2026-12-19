@@ -178,7 +178,8 @@
     "keywords": [
       "whistle-?blowing",
       "confidential reporting",
-      "whistle[- ]?blow(ing|er)?"
+      "whistle[- ]?blow(ing|er)?",
+      "whi\\w{0,2}stle[- ]?blow\\w*"
     ],
     "content": [
       "whistle-?blow|public interest disclosure|protected disclosure|raising concerns"
@@ -332,7 +333,8 @@
       "withdrawal from (re|religious education)",
       "religious education",
       "\\b(re|r\\.e\\.?) policy",
-      "religion,? (and )?worldviews"
+      "religion,? (and )?worldviews",
+      "religious studies"
     ],
     "textKeywords": [
       "right to withdraw",
@@ -369,7 +371,8 @@
       "music development doc(ument)?",
       "music plan",
       "music (summary|delivery plan)",
-      "music (school |education )?(development )?plan( summary)?"
+      "music (school |education )?(development )?plan( summary)?",
+      "music sdp"
     ],
     "textKeywords": [
       "music development plan"
@@ -427,7 +430,8 @@
       "school access plan",
       "single equalit(y|ies).{0,40}access(ibility)?",
       "accessibility (statement|policy) (and|&) plan",
-      "accessibility( and \\w+){0,2} plan"
+      "accessibility( and \\w+){0,2} plan",
+      "accessib\\w{0,4} plan"
     ],
     "content": [
       "access(ibility|ible)?",
@@ -475,6 +479,11 @@
     "fix": "Publish a page on the school values and ethos.",
     "negative": [
       "consultation"
+    ],
+    "textKeywords": [
+      "our vision is",
+      "our motto is",
+      "our (school )?values are"
     ]
   },
   {
@@ -495,7 +504,10 @@
       "higher paid staff",
       "(senior|executive) leadership pay",
       "(employee )?benefits? exceed\\w*( £)? ?100",
-      "leadership pay \\(?over"
+      "leadership pay \\(?over",
+      "employee benefits( (publication|disclosure|report))?",
+      "executive pay( 20\\d\\d)?",
+      "emoluments"
     ],
     "textKeywords": [
       "£ ?100,?000",
@@ -595,7 +607,8 @@
       "governors?",
       "local governing",
       "governing (body|board)",
-      "management (committee|board)"
+      "management (committee|board)",
+      "(local )?academy councils?"
     ],
     "content": [
       "governors?|trustees?|governing (body|board)|local (governing|academy) (body|board|committee)"
@@ -651,7 +664,8 @@
       "governors?['’]? declarations?( of interests?)?",
       "governor (data|information)( 20\\d\\d)?",
       "annual declarations?",
-      "interests? declared"
+      "interests? declared",
+      "(register|declarations?) of (\\w+ ){0,2}interests?"
     ],
     "content": [
       "interest",
@@ -671,7 +685,8 @@
       "pec\\w{2,6}ary interests?",
       "interests? (register|declared)",
       "no (pecuniary|business|declarable|relevant) interests",
-      "(governors?|trustees?|members?)\\b.{0,80}\\bbusiness interests?|business interests?\\b.{0,80}\\b(governors?|trustees?)"
+      "(governors?|trustees?|members?)\\b.{0,80}\\bbusiness interests?|business interests?\\b.{0,80}\\b(governors?|trustees?)",
+      "nature of interests?"
     ],
     "negative": [
       "related part(y|ies)"
@@ -796,7 +811,8 @@
       "single equalit(y|ies)",
       "equality,? diversity (and|&) inclusion",
       "\\bedi\\b( policy)?",
-      "diversity (and|&) inclusion"
+      "diversity (and|&) inclusion",
+      "single equit(y|ies) plan"
     ],
     "content": [
       "equalit",
@@ -819,7 +835,8 @@
     "severity": "high",
     "maxAgeMonths": 12,
     "keywords": [
-      "pupil premium"
+      "pupil premium",
+      "pupil (and|&) (catch[- ]?up )?premium"
     ],
     "content": [
       "pupil premium",
@@ -1074,7 +1091,8 @@
     ],
     "content": [
       "privacy|personal data|personal information|data protection",
-      "lawful|data controller|your rights|gdpr|retain|retention|processing|collect"
+      "lawful|data controller|your rights|gdpr|retain|retention|processing|collect",
+      "pupils?|parents?|students?|carers?|learners?|children"
     ],
     "dfe": {
       "maintained": "must",
@@ -1122,7 +1140,9 @@
       "holidays? (and|&) inset( days)?",
       "inset days",
       "diary dates",
-      "(school|academic) (year )?calendar"
+      "(school|academic) (year )?calendar",
+      "key dates",
+      "dates for (your |the )?diary"
     ],
     "content": [
       "term|half[- ]term|inset|holiday|bank holiday",
