@@ -918,3 +918,37 @@ describe('wave 5 look-alikes (19 Dec 2026)', () => {
     expect((await run('audit.swimming', site([home([]), q], [], { phase: 'primary', sector: 'maintained' }))).outcome).toBe('found');
   });
 });
+
+describe('A/B hand check: v20 (19 Dec 2026)', () => {
+  const docFor = async (url: string, title: string, text: string) => {
+    const { analyser } = await import('../../src/checks/audit/matcher');
+    return { ...readDoc(url, text), title, ...analyser(auditItems)(text, title) };
+  };
+  it('reads swimming figures set out in the DfE template table', async () => {
+    const pe = withSlot(page(html('PE and Sport Premium', `<a href="${S}/files/pe.pdf">PE and Sport Premium report</a>`), `${S}/pe-and-sport-premium`), 'follow');
+    const text = 'PE and sport premium 2025-26. Swimming data. Meeting national curriculum requirements for swimming and water safety. What percentage of your current Year 6 cohort can swim competently, confidently and proficiently over a distance of at least 25 metres? What percentage can use a range of strokes effectively? What percentage can perform safe self-rescue in different water-based situations? Notes 78% 70% 64%';
+    const doc = await docFor(`${S}/files/pe.pdf`, 'PE and Sport Premium report', text);
+    expect((await run('audit.swimming', site([home([]), pe], [doc], { phase: 'primary', sector: 'maintained' }))).outcome).toBe('found');
+  });
+  it('a music curriculum overview is not the music development plan', async () => {
+    const m = withSlot(page(html('Music', `<a href="${S}/files/music.pdf">Music plan</a>`), `${S}/music`), 'follow');
+    const doc = await docFor(`${S}/files/music.pdf`, 'Music curriculum overview', 'Music curriculum overview. Year 7 autumn: rhythm and pulse. Spring: keyboard skills. Summer: band skills. Development of performing and composing.');
+    expect((await run('audit.music-plan', site([home([]), m], [doc], { phase: 'secondary', sector: 'maintained' }))).outcome).not.toBe('found');
+  });
+  it('a phonics page must name the scheme', async () => {
+    const p = withSlot(page(html('Phonics', '<p>We teach phonics every day in Reception and Year 1 so that children learn to read quickly.</p>'), `${S}/phonics`), 'follow');
+    expect((await run('audit.phonics', site([home([]), p], [], { phase: 'primary', sector: 'maintained' }))).outcome).not.toBe('found');
+    const q = withSlot(page(html('Phonics', '<p>We teach phonics every day using Little Wandle Letters and Sounds Revised.</p>'), `${S}/phonics`), 'follow');
+    expect((await run('audit.phonics', site([home([]), q], [], { phase: 'primary', sector: 'maintained' }))).outcome).toBe('found');
+  });
+  it('"48 hours" is not the length of the school week', async () => {
+    const p = withSlot(page(html('School day', '<p>Please report absence within 48 hours. Our school day is a happy one.</p>'), `${S}/school-day`), 'follow');
+    expect((await run('audit.opening-hours', site([home([]), p], [], { phase: 'primary', sector: 'maintained' }))).outcome).not.toBe('found');
+  });
+  it('a file we could not open, named for something else, does not make the item "could not check"', async () => {
+    const pol = withSlot(page(html('Policies', `<a href="${S}/files/curriculum-map.pdf">Music curriculum map</a>`), `${S}/policies`), 'policies');
+    const blocked = { url: `${S}/files/curriculum-map.pdf`, status: 0, contentType: '', lastModified: null, pdfDate: null, blocked: true, robots: true } as DocMeta;
+    const r = await run('audit.music-plan', site([home([]), pol], [blocked], { phase: 'secondary', sector: 'maintained' }));
+    expect(r.outcome).not.toBe('not_determined');
+  });
+});
