@@ -6357,8 +6357,8 @@ var audit_items_default = [
     negative: [
       "admissions? (news|open evening)",
       "sixth form admissions? (open|event)",
-      "consultation",
-      "\\bletter\\b"
+      "\\bletter\\b",
+      "^(?!.*determined).*consultation"
     ],
     allowOn: [
       "la"
@@ -6619,7 +6619,7 @@ var audit_items_default = [
     ],
     content: [
       "phonics|reading scheme|early reading",
-      "read,? write,? inc|\\brwi\\b|little wandle|letters and sounds|essential letters|floppy|bug club|jolly phonics|sounds[- ]write|monster phonics|unlocking letters|twinkl phonics|song of sounds|supersonic phonic|phonics international|ready steady phonics|fft success|validated (systematic )?(synthetic )?phonics|(systematic )?synthetic phonics (programme|scheme)|phonics (scheme|programme) (is|called|we use)|(scheme|programme) (is |called )?(rwi|little wandle)"
+      "read,? write,? inc|\\brwi\\b|little wandle|animaphonics|rocket phonics|phonics shed|pathways to read|letterland|storytime phonics|sounds together|fft success for all|letters and sounds|essential letters|floppy|bug club|jolly phonics|sounds[- ]write|monster phonics|unlocking letters|twinkl phonics|song of sounds|supersonic phonic|phonics international|ready steady phonics|fft success|validated (systematic )?(synthetic )?phonics|(systematic )?synthetic phonics (programme|scheme)|phonics (scheme|programme) (is|called|we use)|(scheme|programme) (is |called )?(rwi|little wandle)"
     ],
     dfe: {
       maintained: "must",
@@ -7073,9 +7073,7 @@ var audit_items_default = [
     ],
     negative: [
       "related part(y|ies)",
-      "terms of reference",
-      "\\bminutes\\b",
-      "\\bagenda\\b"
+      "^(?!.*(register|declaration|pecuniary)).*(terms of reference|\\bminutes\\b|\\bagenda\\b|prospectus|scheme of delegation)"
     ],
     followKeywords: [
       "governors?",
@@ -7111,7 +7109,7 @@ var audit_items_default = [
     },
     fix: "Link to the latest Ofsted report on the Ofsted website, or publish a copy.",
     negative: [
-      "find(-| )(an )?inspection(-| )report"
+      "parent ?view"
     ]
   },
   {
@@ -7223,7 +7221,9 @@ var audit_items_default = [
     negative: [
       "\\bexams?\\b",
       "\\bjcq\\b",
-      "\\baward(s|ed)?\\b"
+      "\\baward(s|ed)?\\b",
+      "the equality act 2010 and schools",
+      "departmental advice"
     ]
   },
   {
@@ -11818,7 +11818,7 @@ async function fetchVitals(url, key, fetcher = fetch) {
 
 // src/version.ts
 function engineVersion(env) {
-  const built = false ? "" : "2.0.0+2b4013ebdb2d";
+  const built = false ? "" : "2.0.0+30961bafec08";
   return built || env?.ENGINE_VERSION || "dev";
 }
 
