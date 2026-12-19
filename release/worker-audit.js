@@ -6809,7 +6809,8 @@ var audit_items_default = [
     followKeywords: [
       "financial information",
       "finances?"
-    ]
+    ],
+    trustDuty: true
   },
   {
     id: "benchmarking",
@@ -6872,7 +6873,8 @@ var audit_items_default = [
       "financial information",
       "finances?",
       "accounts"
-    ]
+    ],
+    trustDuty: true
   },
   {
     id: "governance",
@@ -6918,7 +6920,8 @@ var audit_items_default = [
     dfe: {
       academy: "must"
     },
-    fix: "Publish the trust's memorandum and articles of association, funding agreements and the names of members and trustees."
+    fix: "Publish the trust's memorandum and articles of association, funding agreements and the names of members and trustees.",
+    trustDuty: true
   },
   {
     id: "interests",
@@ -7073,7 +7076,7 @@ var audit_items_default = [
     ],
     content: [
       "equalit",
-      "objective|public sector equality duty|\\bPSED\\b|equality act( 2010)?|protected characteristic"
+      "objective"
     ],
     dfe: {
       maintained: "must",
@@ -7082,7 +7085,8 @@ var audit_items_default = [
     fix: "Publish equality objectives and review them at least every four years.",
     negative: [
       "\\bexams?\\b",
-      "\\bjcq\\b"
+      "\\bjcq\\b",
+      "\\baward(s|ed)?\\b"
     ]
   },
   {
@@ -7806,6 +7810,17 @@ function linkNamesGroup(label3, group) {
   const words2 = g.replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length >= 4 && !STOP.has(w));
   return words2.length > 0 && words2.every((w) => new RegExp(`\\b${w}`).test(l)) && (words2.length >= 2 || TRUSTY.test(l));
 }
+function inSeparateTrust(school) {
+  if (school.sector !== "academy") return false;
+  const g = (school.group_name ?? "").toLowerCase().replace(/[’']/g, "");
+  if (g.trim().length <= 3) return false;
+  const name = (school.name ?? "").toLowerCase().replace(/[’']/g, "");
+  const words2 = g.replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length >= 4 && !STOP.has(w) && !/^(primary|secondary|infant|junior|community|high|college|nursery)$/.test(w));
+  if (!words2.length) return true;
+  return !words2.every((w) => name.includes(w));
+}
+var NEWS_POST = /\/(news|blog|blogs|stories|story|latest-news|posts?)\/[^/?#]+|[?&](storyid|newsid|nid|articleid)=\d+/i;
+var NEWS_OK = /* @__PURE__ */ new Set(["term-dates", "performance", "opening-hours"]);
 function acronym(group) {
   return group.toLowerCase().replace(/\(.*?\)/g, " ").replace(/[^a-z ]/g, " ").split(/\s+/).filter((w) => w && !/^(the|ltd|limited|and|of)$/.test(w)).map((w) => w[0]).join("");
 }
@@ -7945,6 +7960,10 @@ function candidates(ctx, item) {
     if (!score2) continue;
     if (negated(item, p.title ?? "", p.h1[0] ?? "", pathText(p.url))) {
       rejected.push({ url: p.url, why: `Not this item: "${p.title ?? p.url}"` });
+      continue;
+    }
+    if (NEWS_POST.test(p.url) && !NEWS_OK.has(item.id)) {
+      rejected.push({ url: p.url, why: `A news story, not the published item: "${p.title ?? p.url}"` });
       continue;
     }
     const pageWhere = foundOn(p.finalUrl || p.url, ctx, item);
@@ -8254,7 +8273,7 @@ function basisFor(item, sector = "all") {
 }
 
 // src/checks/audit/content-item.ts
-var STATUTORY_VERSION = 12;
+var STATUTORY_VERSION = 13;
 var where = (e) => e.foundOn === "trust" ? " on the trust website" : e.foundOn === "la" ? " on the local authority website" : e.foundOn === "gov" ? " on GOV.UK" : "";
 function evidenceOf(e) {
   return {
@@ -8290,6 +8309,11 @@ function published(item, ctx) {
   }
   const lead = e.broken.length ? `${item.title} was not found: the only link to it is broken.` : `${item.title} was not found.`;
   const fixText = e.broken.length ? `Repair the link or republish the document. ${item.fix}` : item.fix;
+  if (item.trustDuty && inSeparateTrust(ctx.school)) {
+    const read = ctx.pages.some((p) => p.slot === "trust" && !p.blocked && p.isHtml && p.status >= 200 && p.status < 300);
+    const seen = read ? "It was not found on the trust website pages we read." : "We could not find or read the trust website.";
+    return { status: "na", summary: `${item.title}: the trust publishes this on its own website, not the school. ${seen}`, fix: `Check the trust website. ${item.fix}`, urls: brokenNotes, ...meta, evidence: { ...evidence, duty: "trust" } };
+  }
   if (item.dfe?.condition) return { ...warn(`${lead} ${item.dfe.condition}.`, fixText, brokenNotes), ...meta };
   if (basisFor(item, ctx.school.sector) === "should") return { ...warn(`${lead} DfE guidance says schools should publish it.`, fixText, brokenNotes), ...meta };
   return { ...fail(lead, fixText, brokenNotes), ...meta };
@@ -8320,7 +8344,7 @@ function current(item, ctx) {
   const urls = [{ url: e.url, note: f.reason }];
   const meta = { evidence: { date_source: f.source, date: f.date ? f.date.toISOString().slice(0, 10) : null, url: e.url }, ...e.foundOn ? { found_on: e.foundOn } : {} };
   if (f.state === "stale") return { ...fail(`${item.title} is published but out of date. ${f.reason}`, `Review and republish. ${item.fix}`, urls), ...meta };
-  if (f.state === "unknown") return { ...warn(`${item.title} has no readable date. ${f.reason}`, "Add the review date and the next review date to the document or the page.", urls), ...meta };
+  if (f.state === "unknown") return { status: "na", summary: `${item.title}: date unknown. We could not read a date, so we cannot say whether it is out of date.`, fix: "Adding a review date and a next review date to the document helps readers.", urls, ...meta };
   return { status: "pass", summary: f.reason, urls, ...meta };
 }
 var brokenPolicyLinks = (items) => ({
@@ -8903,13 +8927,13 @@ function embedCheck(p) {
     category: "social-presence",
     title: `${p.name} content embedded`,
     severity: "low",
-    version: 1,
+    version: 2,
     scored: false,
     run: (ctx) => {
       const e = sightings(ctx, p).filter((s) => s.kind === "embed");
       const evidence = { embed: e.length > 0, count: e.length, where: e[0]?.where ?? null };
       if (e.length) return { status: "pass", summary: `${e.length} embedded ${p.name} item${e.length === 1 ? "" : "s"} or link${e.length === 1 ? "" : "s"} to single posts or videos, first ${label2(e[0].where)}.`, urls: e.slice(0, 10).map((s) => ({ url: s.url, note: s.page })), evidence, home_value: String(e.some((s) => s.where.startsWith("home"))) };
-      return { status: "warn", summary: `No embedded ${p.name} content on the key pages.`, evidence, home_value: "false" };
+      return { status: "na", summary: `No embedded ${p.name} content on the key pages. This is not required.`, evidence, home_value: "false" };
     }
   };
 }
@@ -11481,7 +11505,7 @@ async function fetchVitals(url, key, fetcher = fetch) {
 
 // src/version.ts
 function engineVersion(env) {
-  const built = false ? "" : "2.0.0+1fe2f6409b18";
+  const built = false ? "" : "2.0.0+376875539d15";
   return built || env?.ENGINE_VERSION || "dev";
 }
 

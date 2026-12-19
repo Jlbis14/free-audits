@@ -96,10 +96,11 @@ describe('currency checks', () => {
     const old = { [url]: readDoc(url, body, { pdfDate: '2024-01-10' }) };
     expect((await get('audit.safeguarding.current').run(ctxOf([p], { documents: old }))).status).toBe('fail');
   });
-  it('warns when no date can be read', async () => {
+  it('reports "date unknown" without counting it against the school when no date can be read', async () => {
     const p = page('<html><head><title>Charging and remissions</title></head><body><h1>Charging</h1><p>We do not charge for activities in school time. Remissions are set out below.</p></body></html>', 'https://school.example/charging');
     const r = await get('audit.charging.current').run(ctxOf([p]));
-    expect(r.status).toBe('warn');
+    expect(r.status).toBe('na');
+    expect(r.summary).toMatch(/date unknown/);
     expect(r.evidence?.date_source).toBe('none');
   });
   it('is not applicable without a review period', async () => {

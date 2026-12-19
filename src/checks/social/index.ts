@@ -191,13 +191,14 @@ function embedCheck(p: Platform): Check {
     category: 'social-presence',
     title: `${p.name} content embedded`,
     severity: 'low',
-    version: 1,
+    version: 2,
     scored: false,
     run: (ctx) => {
       const e = sightings(ctx, p).filter((s) => s.kind === 'embed');
       const evidence = { embed: e.length > 0, count: e.length, where: e[0]?.where ?? null };
       if (e.length) return { status: 'pass', summary: `${e.length} embedded ${p.name} item${e.length === 1 ? '' : 's'} or link${e.length === 1 ? '' : 's'} to single posts or videos, first ${label(e[0].where)}.`, urls: e.slice(0, 10).map((s) => ({ url: s.url, note: s.page })), evidence, home_value: String(e.some((s) => s.where.startsWith('home'))) };
-      return { status: 'warn', summary: `No embedded ${p.name} content on the key pages.`, evidence, home_value: 'false' };
+      // Embedding posts or videos is a choice, not a requirement: its absence never counts against a school.
+      return { status: 'na', summary: `No embedded ${p.name} content on the key pages. This is not required.`, evidence, home_value: 'false' };
     }
   };
 }

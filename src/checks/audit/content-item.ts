@@ -2,10 +2,10 @@ import type { AuditItem, Check, CheckContext, CheckResult, UrlNote } from '../..
 import { fail, na, warn } from '../helpers';
 import { assessFreshness } from './freshness';
 import { basisFor } from './dfe';
-import { appliesTo, findEvidence, type Evidence } from './matcher';
+import { appliesTo, findEvidence, inSeparateTrust, type Evidence } from './matcher';
 
 /** Version 5: deeper policy pages, "listed but not linked", and "see the trust website" read as a pointer. Version 4: follow-up pages on the school site, pages on the trust website, script-built pages and the hand-check fixes. Version 3: documents one click further (trust policy lists, wrapper pages) are followed; exam versions ruled out. Version 2: every candidate is opened and its text must match (brief P0.4); three outcomes; no default dates (P0.5). */
-export const STATUTORY_VERSION = 12;
+export const STATUTORY_VERSION = 13;
 
 const where = (e: Evidence): string => (e.foundOn === 'trust' ? ' on the trust website' : e.foundOn === 'la' ? ' on the local authority website' : e.foundOn === 'gov' ? ' on GOV.UK' : '');
 
@@ -48,6 +48,12 @@ function published(item: AuditItem, ctx: CheckContext): CheckResult {
   // Not found.
   const lead = e.broken.length ? `${item.title} was not found: the only link to it is broken.` : `${item.title} was not found.`;
   const fixText = e.broken.length ? `Repair the link or republish the document. ${item.fix}` : item.fix;
+  // In a multi-academy trust the trust publishes this on its own website: missing there is the trust's gap, not the school's.
+  if (item.trustDuty && inSeparateTrust(ctx.school)) {
+    const read = ctx.pages.some((p) => p.slot === 'trust' && !p.blocked && p.isHtml && p.status >= 200 && p.status < 300);
+    const seen = read ? 'It was not found on the trust website pages we read.' : 'We could not find or read the trust website.';
+    return { status: 'na', summary: `${item.title}: the trust publishes this on its own website, not the school. ${seen}`, fix: `Check the trust website. ${item.fix}`, urls: brokenNotes, ...meta, evidence: { ...evidence, duty: 'trust' } };
+  }
   // A "should" in DfE guidance, or a duty that only some schools have, is worth doing but is not a legal gap.
   if (item.dfe?.condition) return { ...warn(`${lead} ${item.dfe.condition}.`, fixText, brokenNotes), ...meta };
   if (basisFor(item, ctx.school.sector) === 'should') return { ...warn(`${lead} DfE guidance says schools should publish it.`, fixText, brokenNotes), ...meta };
@@ -84,7 +90,8 @@ function current(item: AuditItem, ctx: CheckContext): CheckResult {
   const urls = [{ url: e.url, note: f.reason }];
   const meta = { evidence: { date_source: f.source, date: f.date ? f.date.toISOString().slice(0, 10) : null, url: e.url }, ...(e.foundOn ? { found_on: e.foundOn } : {}) };
   if (f.state === 'stale') return { ...fail(`${item.title} is published but out of date. ${f.reason}`, `Review and republish. ${item.fix}`, urls), ...meta };
-  if (f.state === 'unknown') return { ...warn(`${item.title} has no readable date. ${f.reason}`, 'Add the review date and the next review date to the document or the page.', urls), ...meta };
+  // No date we could read is not the same as out of date: reported, never counted against the school.
+  if (f.state === 'unknown') return { status: 'na', summary: `${item.title}: date unknown. We could not read a date, so we cannot say whether it is out of date.`, fix: 'Adding a review date and a next review date to the document helps readers.', urls, ...meta };
   return { status: 'pass', summary: f.reason, urls, ...meta };
 }
 

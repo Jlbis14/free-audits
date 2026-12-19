@@ -701,3 +701,48 @@ describe('round 12 hand check patterns, found in error', () => {
     expect((await run('audit.ethos', site([home([]), p]))).outcome).not.toBe('found');
   });
 });
+
+describe('false positives Juan reported (19 Dec 2026)', () => {
+  it('a news story about an equalities award is not the equality objectives', async () => {
+    const n = withSlot(page(html('We have won the Equalities Award!', '<p>We are proud to have won an Equalities Award this year for our work on equality and the protected characteristics. Our objective is to keep improving.</p>'), `${S}/news/2026/equalities-award`), 'follow');
+    expect((await run('audit.equality', site([home([]), n]))).outcome).not.toBe('found');
+  });
+
+  it('an award page outside the news section is not the objectives either', async () => {
+    const n = withSlot(page(html('Equalities Award', '<p>We hold the Equalities Award. It recognises our equality work and our objectives for inclusion.</p>'), `${S}/about/equalities-award`), 'follow');
+    expect((await run('audit.equality', site([home([]), n]))).outcome).not.toBe('found');
+  });
+
+  it('real equality objectives are still found', async () => {
+    const n = withSlot(page(html('Equality information and objectives', '<p>Under the public sector equality duty we publish our equality objectives. Objective 1: close the attendance gap for pupils with SEND.</p>'), `${S}/equality`), 'follow');
+    expect((await run('audit.equality', site([home([]), n]))).outcome).toBe('found');
+  });
+
+  it("executive pay missing in a multi-academy trust is the trust's gap, not the school's", async () => {
+    const c = site([home([])], [], { sector: 'academy', name: 'Riverside Primary School', group_name: 'EXAMPLE VALLEY LEARNING TRUST' });
+    const r = await run('audit.high-earners', c);
+    expect(r.outcome).toBe('not_found');
+    expect(r.status).toBe('na');
+    expect(r.summary).toMatch(/trust publishes this/);
+  });
+
+  it("in a single-academy trust the school's website is the trust's, so missing pay is the school's gap", async () => {
+    const r = await run('audit.high-earners', site([home([])], [], { sector: 'academy', name: 'Riverside Community Primary School', group_name: 'RIVERSIDE COMMUNITY PRIMARY SCHOOL' }));
+    expect(r.status).toBe('fail');
+  });
+
+  it('a maintained school must publish its own staff paid over £100,000', async () => {
+    const r = await run('audit.high-earners', site([home([])], [], { sector: 'maintained', name: 'Riverside Primary School', group_name: '' }));
+    expect(r.status).toBe('fail');
+  });
+});
+
+describe('social media embeds (19 Dec 2026)', () => {
+  it('no embedded posts or videos never counts against a school', async () => {
+    const { socialChecks } = await import('../../src/checks/social/index');
+    for (const c of socialChecks.filter((x) => x.id.endsWith('.embed'))) {
+      const r = await c.run(site([home([])]));
+      expect(r.status).toBe('na');
+    }
+  });
+});
