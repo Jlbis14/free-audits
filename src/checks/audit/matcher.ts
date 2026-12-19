@@ -160,8 +160,13 @@ export function trustHosts(ctx: Pick<CheckContext, 'pages' | 'school'>): string[
       // Any page's link to a trust-looking host, or to a host that carries the GIAS trust name (a footer or a
       // "see the trust website" page, not only the home page).
       // Or a link whose words name the trust ("Westcountry Schools Trust policies" to westst.org.uk) (round 9 hand check).
-      if (TRUST_HOST.test(h) || (group.length > 3 && (hostNamesGroup(h, group) || l.text.toLowerCase().includes(group.toLowerCase())))) out.add(h);
+      if (TRUST_HOST.test(h) || (group.length > 3 && (hostNamesGroup(h, group) || linkNamesGroup(`${l.text} ${l.context ?? ''}`, group)))) out.add(h);
     }
+  }
+  // A trust address that redirects (an old name to a new one) leaves its pages on the new host: that host is the trust's too.
+  for (const p of ctx.pages) {
+    if (p.slot !== 'trust' || !p.finalUrl) continue;
+    if (out.has(hostOf(p.url)) && hostOf(p.finalUrl) !== hostOf(p.url)) out.add(hostOf(p.finalUrl));
   }
   const list = [...out].filter(Boolean).sort();
   trustCache.set(ctx, list);
@@ -181,7 +186,10 @@ export function foundOn(url: string, ctx: Pick<CheckContext, 'pages' | 'school'>
 
 /** School and trust always count. Government and council sites count only where the item says they are a legitimate home. */
 export function allowedOn(where: FoundOn, item: AuditItem, url: string): boolean {
-  if (where === 'school' || where === 'trust') return true;
+  if (where === 'school') return true;
+  // A trust page counts only for items a trust publishes for its schools. A school-level item (pupil premium, swimming,
+  // remote education) found on the trust's site or a sister school's site is not this school's (19 Dec 2026 training).
+  if (where === 'trust') return TRUST_ITEMS.has(item.id);
   if (where === 'gov') return !!item.allowOn?.includes('gov') || !!item.linkHosts?.some((x) => hostOf(url).endsWith(x));
   if (where === 'la') return !!item.allowOn?.includes('la');
   return false;
@@ -504,6 +512,19 @@ const mostlyUnread = (ctx: Pick<CheckContext, 'pages'>): boolean => {
   return html.length > 0 && (emptyHome || homeNotRead(home) || html.filter((p) => p.thin).length / html.length > 0.5);
 };
 
+// The pages read do not name the school: the address leads to its trust's site, a provider's page or an old domain, and
+// the school's own site was never read (19 Dec 2026 training). Nothing can be called missing there.
+const NAME_STOP = /^(primary|secondary|infant|infants|junior|juniors|nursery|community|high|college|academy|school|church|england|catholic|saint|first|middle|upper|lower|grammar|free|foundation|voluntary|aided|controlled|federation|trust|centre|center|special|studio|university|technical|technology|international|girls|boys|with|and|the)$/;
+export function notTheSchool(ctx: Pick<CheckContext, 'pages' | 'school'>): boolean {
+  const words = (ctx.school.name ?? '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length >= 4 && !NAME_STOP.test(w) && !/^st$/.test(w));
+  if (!words.length) return false;
+  const own = ctx.pages.filter((p) => p.slot !== 'trust' && p.isHtml && p.status >= 200 && p.status < 300);
+  // Only a real crawl: a handful of pages is too little to judge, and small test sites never name a school.
+  if (own.length < 5) return false;
+  const seen = own.map((p) => `${p.title ?? ''} ${p.h1.join(' ')} ${(p.mainText || p.text || '').slice(0, 20000)} ${p.links.map((l) => l.text).join(' ')}`).join(' ').toLowerCase().replace(/[’']/g, '');
+  return !words.some((w) => seen.includes(w));
+}
+
 // A bot check kept as the home page, or a home page whose links all go to one other site (the school moved to its
 // trust's address and only a browser could follow): the site itself was not read (round 12 hand check).
 const BOT_CHECK = /just a moment|attention required|checking (the site connection security|your browser)|one moment, please|please enable cookies|requires cookies to be enabled|verify you are (a )?human/i;
@@ -529,7 +550,7 @@ const mostlyBlocked = (ctx: Pick<CheckContext, 'pages'>): boolean => {
 const hubBlocked = (ctx: Pick<CheckContext, 'pages'>): boolean => ctx.pages.some((p) => (p.slot === 'policies' || p.slot === 'statutory') && p.blocked);
 
 /** Items a trust usually publishes for its schools. */
-export const TRUST_ITEMS = new Set(['high-earners', 'pay-gap', 'finance', 'interests', 'whistleblowing', 'governance', 'trust-documents', 'charging', 'complaints', 'equality', 'accessibility-plan', 'privacy', 'behaviour', 'safeguarding', 'send', 'admissions', 'careers', 'provider-access']);
+export const TRUST_ITEMS = new Set(['cookies', 'rse', 'attendance', 'allergy', 'high-earners', 'pay-gap', 'finance', 'interests', 'whistleblowing', 'governance', 'trust-documents', 'charging', 'complaints', 'equality', 'accessibility-plan', 'privacy', 'behaviour', 'safeguarding', 'send', 'admissions', 'careers', 'provider-access']);
 
 // "Please see the trust website", "published on the Example Learning Trust's website": the school points to its trust
 // for this item without a link (round 3 hand check, 16 Dec 2026).
@@ -703,7 +724,7 @@ function verdict(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial<Pick<Chec
     };
   }
   const none = { found: false, confidence: null, foundOn: null, title: '', kind: 'none' as const, page: null, doc: null, linkText: '', docUrls: [] };
-  if (undetermined.length || mostlyBlocked(ctx) || mostlyUnread(ctx) || hubBlocked(ctx)) return { outcome: 'not_determined', url: '', phrase: '', ...none, ...base };
+  if (undetermined.length || mostlyBlocked(ctx) || mostlyUnread(ctx) || hubBlocked(ctx) || notTheSchool(ctx)) return { outcome: 'not_determined', url: '', phrase: '', ...none, ...base };
   // The trust's website refused every request: a trust-level item may well be there, so we could not check it.
   const trustTried = ctx.pages.filter((p) => p.slot === 'trust');
   if (TRUST_ITEMS.has(item.id) && trustTried.length && trustTried.every((p) => p.blocked)) {

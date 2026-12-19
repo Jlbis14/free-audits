@@ -12,7 +12,7 @@ const get = (id: string) => checks.find((c) => c.id === id)!;
 const blockedPage = (url: string) => ({ ...emptyPage(url, 403, url, true), blocked: true });
 
 describe('blocked pages', () => {
-  const home = page('<html><body><h1>Home</h1><a href="/behaviour">Behaviour policy</a></body></html>');
+  const home = page('<html><body><h1>Test School</h1><a href="/behaviour">Behaviour policy</a></body></html>');
 
   it('are not reported as broken links', async () => {
     expect((await brokenLinks.run(ctxOf([home, blockedPage('https://school.example/behaviour')]))).status).toBe('pass');

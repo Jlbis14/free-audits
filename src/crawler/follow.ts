@@ -120,6 +120,9 @@ export { TRUST_ITEMS };
 /** Pages on the trust's website: its home page first, then links there that name a trust-level item or a hub. */
 export function trustFollowUps(pages: PageData[], items: AuditItem[], school: { phase: Phase; sector?: Sector }, trustHosts: string[], cap = TRUST_CAP): string[] {
   if (!trustHosts.length) return [];
+  // A trust address that redirects to a new name: the new host is the trust's too.
+  const moved = pages.filter((p) => p.slot === 'trust' && p.finalUrl && trustHosts.includes(hostKey(p.url))).map((p) => hostKey(p.finalUrl as string));
+  trustHosts = [...new Set([...trustHosts, ...moved])];
   // A school on a subdomain of its trust (riverside.example-trust.org) is not the trust's site (round 7 hand check).
   const schoolHost = hostKey(pages.find((p) => p.slot === 'home')?.finalUrl || pages.find((p) => p.slot === 'home')?.url || '');
   const onTrust = (u: string) => trustHosts.some((t) => {
@@ -175,7 +178,12 @@ export function trustToRead(hosts: string[], pages: PageData[], group: string): 
   const rank = (h: string): number =>
     (named.has(h) ? 8 : 0) + (TRUST_WORD.test(h.replace(/[.-]/g, ' ')) || (g.length > 3 && acronym(group).length >= 3 && h.replace(/^www\./, '').split('.')[0].endsWith(acronym(group).slice(1))) ? 4 : 0) + (g.length > 3 && hostNamesGroup(h, group) ? 2 : 0);
   const order = (list: string[]) => [...list].sort((a, b) => rank(b) - rank(a) || (count.get(b) ?? 0) - (count.get(a) ?? 0) || (a < b ? -1 : 1));
-  if (g.length > 3) return order(usable.filter((h) => hostNamesGroup(h, group) || named.has(h))).slice(0, 2);
+  // The trust's own site first. A second host only when it too looks like a trust, not a sister school that shares a word
+  // of the trust's name (19 Dec 2026 training: sister schools' pages were read as the trust's).
+  if (g.length > 3) {
+    const ranked = order(usable.filter((h) => hostNamesGroup(h, group) || named.has(h)));
+    return ranked.filter((h, i) => i === 0 || rank(h) >= 4).slice(0, 2);
+  }
   const home = pages.find((p) => p.slot === 'home');
   const onHome = new Set((home?.links ?? []).map((l) => hostKey(l.href)));
   return order(usable.filter((h) => onHome.has(h) && !/sport|youth|charit|foundation|music|arts?\b/i.test(h))).slice(0, 2);

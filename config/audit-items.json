@@ -32,7 +32,7 @@
     "severity": "critical",
     "maxAgeMonths": 12,
     "keywords": [
-      "behaviou?r( (policy|for learning|principles|management|and (discipline|conduct|relationships)))?",
+      "behaviou?r( (policy|for learning|management|and (discipline|conduct|relationships)))?",
       "positive relationships policy",
       "relationships and behaviour"
     ],
@@ -44,7 +44,8 @@
       "^(?!.*behaviou?r).*anti-?bullying",
       "^(?!.*behaviou?r).*bullying policy",
       "\\bexams?\\b",
-      "\\bjcq\\b"
+      "\\bjcq\\b",
+      "^(?!.*policy).*behaviou?r principles"
     ],
     "dfe": {
       "maintained": "must",
@@ -124,6 +125,9 @@
     "negative": [
       "\\bexams?\\b",
       "\\bjcq\\b"
+    ],
+    "followKeywords": [
+      "prospectus"
     ]
   },
   {
@@ -162,7 +166,8 @@
     ],
     "keywords": [
       "whistle-?blowing",
-      "confidential reporting"
+      "confidential reporting",
+      "whistle[- ]?blow(ing|er)?"
     ],
     "content": [
       "whistle-?blow|public interest disclosure|protected disclosure|raising concerns"
@@ -245,7 +250,8 @@
     "keywords": [
       "phonics",
       "early reading",
-      "reading schemes?"
+      "reading schemes?",
+      "learning to read"
     ],
     "textKeywords": [
       "phonics",
@@ -264,7 +270,9 @@
       "(early )?reading",
       "literacy",
       "read,? write,? inc",
-      "rwi"
+      "rwi",
+      "reading (at|in)",
+      "\\breading\\b"
     ]
   },
   {
@@ -328,7 +336,11 @@
     "fix": "Explain that parents can withdraw their child from all or part of religious education, and how, on the curriculum or RE page.",
     "followKeywords": [
       "religious education",
-      "collective worship"
+      "collective worship",
+      "^r\\.?e\\.?( at .*)?$",
+      "\\bre at\\b",
+      "prospectus",
+      "curriculum (policy|statement)"
     ]
   },
   {
@@ -342,7 +354,8 @@
       "music development (plan|summary)",
       "music (action|hub) plan",
       "music development doc(ument)?",
-      "music plan"
+      "music plan",
+      "music (summary|delivery plan)"
     ],
     "textKeywords": [
       "music development plan"
@@ -370,7 +383,8 @@
       "\\brse\\b",
       "pshe",
       "\\brshe\\b",
-      "relationships (and|&) health education"
+      "relationships (and|&) health education",
+      "\\br(h?s|s?h)e\\b"
     ],
     "content": [
       "relationships",
@@ -395,7 +409,8 @@
       "access(ibility)? (plan|policy|strategy)",
       "school access plan",
       "single equalit(y|ies).{0,40}access(ibility)?",
-      "accessibility (statement|policy) (and|&) plan"
+      "accessibility (statement|policy) (and|&) plan",
+      "accessibility( and \\w+){0,2} plan"
     ],
     "content": [
       "access(ibility|ible)?",
@@ -427,7 +442,9 @@
       "(our )?vision",
       "(our )?core values",
       "values and vision",
-      "(school|our) values"
+      "(school|our) values",
+      "our distinctiveness",
+      "we believe"
     ],
     "content": [
       "values|ethos|vision|mission|aims"
@@ -451,11 +468,17 @@
       "exec(utive)? pay",
       "(staff|employees) (paid|earning) (over|more than)",
       "salaries (over|above)",
-      "executive (salar(y|ies)|remuneration)"
+      "executive (salar(y|ies)|remuneration)",
+      "(publication|disclosure) of (executive )?remuneration",
+      "remuneration (disclosure|statement)",
+      "benefits? (exceed|over|above) (£ ?)?100",
+      "(£ ?)?100k\\+? (salar|earn|paid)",
+      "higher paid staff"
     ],
     "textKeywords": [
       "£ ?100,?000",
-      "£100k"
+      "£100k",
+      "\\b100k\\b"
     ],
     "content": [
       "£ ?100,?000|£100k|100,000"
@@ -507,7 +530,10 @@
     "keywords": [
       "annual reports?( (and|&) (accounts|financial statements))?",
       "(audited|financial) (accounts|statements?)",
-      "report (and|&) accounts"
+      "report (and|&) accounts",
+      "(year[- ]end|company|signed|statutory) accounts",
+      "accounts (for )?(the year|20\\d\\d)",
+      "\\b20\\d\\d(-\\d\\d)? (signed )?accounts"
     ],
     "content": [
       "annual report|financial statements|accounts",
@@ -544,7 +570,9 @@
       "governance",
       "trustees?",
       "governors?",
-      "local governing"
+      "local governing",
+      "governing (body|board)",
+      "management (committee|board)"
     ],
     "content": [
       "governors?|trustees?|governing (body|board)|local (governing|academy) (body|board|committee)"
@@ -594,7 +622,9 @@
       "governors?['’]? (business |pecuniary )?interests?",
       "governor declarations?",
       "(business|financial|pecuniary) (and|&) (business|financial|pecuniary) interests?",
-      "pec\\w{3,5}ary interests"
+      "pec\\w{3,5}ary interests",
+      "(business|pecuniary|financial|material)( (and|&|/) ?\\w+)? interests?",
+      "pec\\w{2,6}ary interests?"
     ],
     "content": [
       "interest",
@@ -677,7 +707,8 @@
     ],
     "keywords": [
       "(pe|sports?) (and sports? )?premium",
-      "primary pe"
+      "primary pe",
+      "(pe|sports?) (funding|grant)( impact)?( report)?"
     ],
     "content": [
       "sports? premium|pe (and|&) sports?|primary pe",
@@ -718,7 +749,10 @@
       "maintained": "must",
       "academy": "must"
     },
-    "fix": "Publish the percentage of year 6 pupils who can swim 25 metres, use a range of strokes and perform safe self-rescue, alongside the PE and sport premium report."
+    "fix": "Publish the percentage of year 6 pupils who can swim 25 metres, use a range of strokes and perform safe self-rescue, alongside the PE and sport premium report.",
+    "followKeywords": [
+      "(pe|sports?) (funding|grant|premium)"
+    ]
   },
   {
     "id": "equality",
@@ -735,7 +769,7 @@
     ],
     "content": [
       "equalit",
-      "objective"
+      "\\bobjectives?\\b"
     ],
     "dfe": {
       "maintained": "must",
@@ -807,7 +841,8 @@
       "opening and closing times",
       "(start|finish|arrival|collection) times",
       "school timetable",
-      "shape of the (school )?day"
+      "shape of the (school )?day",
+      "timings"
     ],
     "textKeywords": [
       "\\d{2}(\\.\\d+)? hours (per|a|each) week",
@@ -828,7 +863,8 @@
       "shape of the day",
       "(school|daily) timings",
       "school hours",
-      "timings of the day"
+      "timings of the day",
+      "prospectus"
     ]
   },
   {
@@ -866,9 +902,6 @@
     "content": [
       "special educational needs|\\bsend\\b|\\bsen\\b",
       "sen(d)?co|provision|support|ehcp|education,? health and care|graduated approach|local offer|information report"
-    ],
-    "allowOn": [
-      "la"
     ],
     "dfe": {
       "maintained": "must",
@@ -1035,7 +1068,8 @@
       "term dates",
       "term ?[/&] ?(diary|holiday) dates",
       "school calendar",
-      "school year dates"
+      "school year dates",
+      "(term time and )?holiday dates"
     ],
     "content": [
       "term|half[- ]term|inset|holiday|bank holiday",
