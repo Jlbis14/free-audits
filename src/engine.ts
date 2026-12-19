@@ -328,6 +328,13 @@ export async function step(env: Env, runId: number): Promise<Step> {
             continue;
           }
           let m = await fetchDocMeta(u, fetch, {}, analyse);
+          // A file link that answered with a web page or a refusal is often a short bot check: ask once more after a pause
+          // (19 Dec 2026, A/B hand check).
+          if (isDocument(u) && (m.kind === 'html' || m.blocked) && !m.robots) {
+            await new Promise((res) => setTimeout(res, 4000));
+            const again = await fetchDocMeta(u, fetch, {}, analyse);
+            if (again.kind !== 'html' && !again.blocked && again.status >= 200 && again.status < 300) m = again;
+          }
           // A page built by script, or a refused or failing page: try a browser.
           if ((m.kind === 'html' && (m.textLength ?? 0) < 150) || m.blocked || m.status === 503) {
             const r = (await render(env, [u])).get(u);

@@ -38,7 +38,7 @@ export function yearOf(u: string): number {
 // ---------- Where a candidate lives ----------
 
 // Places schools keep their own files. A file here, linked from the school's site, is the school's.
-const FILE_HOSTS = /(^|\.)(drive\.google\.com|docs\.google\.com|1drv\.ms|onedrive\.live\.com|sharepoint\.com|dropbox\.com|dropboxusercontent\.com|amazonaws\.com|cloudfront\.net|blob\.core\.windows\.net|googleusercontent\.com|schudio\.com|e4education\.co\.uk|juniperwebsites\.co\.uk|primarysite\.media|squarespace-cdn\.com|wixstatic\.com|usrfiles\.com|website-files\.com|webflow\.com|wp\.com|digitaloceanspaces\.com|r2\.dev|backblazeb2\.com|storage\.googleapis\.com|schoolspider\.co\.uk|spaces\.schoolspider\.co\.uk|schoolwebsite\.co\.uk|eschools\.co\.uk|fluencycms\.co\.uk|sitebuilder\.co\.uk|school-sites\.co\.uk|reactfiles\.co\.uk|framerusercontent\.com|rackcdn\.com|nationalcollege\.com|schoolbus\.co\.uk|policyportal\.co\.uk|every\.education|yello\.link|iamcompliant\.com)$/i;
+const FILE_HOSTS = /(^|\.)(drive\.google\.com|docs\.google\.com|1drv\.ms|onedrive\.live\.com|sharepoint\.com|dropbox\.com|dropboxusercontent\.com|amazonaws\.com|cloudfront\.net|blob\.core\.windows\.net|googleusercontent\.com|schudio\.com|e4education\.co\.uk|juniperwebsites\.co\.uk|primarysite\.media|squarespace-cdn\.com|wixstatic\.com|usrfiles\.com|filesusr\.com|media\.wix\.com|website-files\.com|webflow\.com|wp\.com|digitaloceanspaces\.com|r2\.dev|backblazeb2\.com|storage\.googleapis\.com|schoolspider\.co\.uk|spaces\.schoolspider\.co\.uk|schoolwebsite\.co\.uk|eschools\.co\.uk|fluencycms\.co\.uk|sitebuilder\.co\.uk|school-sites\.co\.uk|reactfiles\.co\.uk|framerusercontent\.com|rackcdn\.com|nationalcollege\.com|schoolbus\.co\.uk|policyportal\.co\.uk|every\.education|yello\.link|iamcompliant\.com)$/i;
 // National government services. Council sites are other .gov.uk hosts.
 const GOV_HOSTS = /(^|\.)(www\.gov\.uk|service\.gov\.uk|education\.gov\.uk|ofsted\.gov\.uk)$/i;
 const SOCIAL = /(^|\.)(facebook|twitter|x|instagram|youtube|linkedin|tiktok|flickr|vimeo)\.com$/i;
@@ -258,6 +258,10 @@ export function sencoIn(text: string): { state: 'named' | 'contact'; snippet: st
 }
 
 /** Applied to each fetched document's whole text, before it is shortened for storage. */
+// Only items that really do sit inside documents named for something else. Phonics, opening hours and privacy matched
+// look-alikes this way (19 Dec 2026, A/B hand check).
+const CROSS_DOC = new Set(['interests', 'high-earners', 're-withdrawal', 'ks4-courses', 'music-plan']);
+
 export function analyser(items: AuditItem[]): Analyse {
   return (text, title) => {
     const head = `${title}\n${text.slice(0, 300)}`;
@@ -270,7 +274,7 @@ export function analyser(items: AuditItem[]): Analyse {
       if (negated(item, head)) neg.push(item.id);
       // Strong wording for another item inside this document: a register of interests inside a governor list, pay
       // over £100,000 inside a finance manual (19 Dec 2026, wave 4).
-      if (m && item.textKeywords?.length && compile(item.textKeywords).test(text)) hits.push(item.id);
+      if (m && CROSS_DOC.has(item.id) && item.textKeywords?.length && compile(item.textKeywords).test(text)) hits.push(item.id);
     }
     const senco = sencoIn(text);
     return { matches, ...(neg.length ? { negated: neg } : {}), ...(senco ? { senco } : {}), ...(hits.length ? { textHits: hits } : {}) };
@@ -673,6 +677,8 @@ export function findEvidence(ctx: Pick<CheckContext, 'pages' | 'school'> & Parti
   return e;
 }
 
+const GENERIC_LABEL = /^(|download|here|click here|view|open|read( more)?|pdf|document|file|link|more|see (it )?here|\W+)$/i;
+
 function verdict(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial<Pick<CheckContext, 'documents'>>, item: AuditItem): Evidence {
   const { list, rejected: preRejected } = candidates(ctx, item);
   const rejected = [...preRejected];
@@ -696,6 +702,12 @@ function verdict(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial<Pick<Chec
       continue;
     }
     if (blocked) {
+      // A file we could not open whose own name says it is something else cannot make the item "could not check"
+      // (19 Dec 2026, A/B hand check): only a link that names the item, or a bare "Download", counts.
+      if (c.score < 2 && !GENERIC_LABEL.test(c.label.trim())) {
+        rejected.push({ url: c.url, why: `Could not open it, and its name does not suggest ${item.title}: "${c.label.slice(0, 60)}"` });
+        continue;
+      }
       undetermined.push({ url: c.url, why: doc?.robots ? `robots.txt for ${hostKey(c.url)} does not allow us to open it` : 'The site refused the request' });
       continue;
     }
