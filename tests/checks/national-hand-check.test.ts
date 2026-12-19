@@ -890,3 +890,31 @@ describe('training loop wave 4 (19 Dec 2026)', () => {
     expect((await run('audit.privacy', site([home([]), p], [], { sector: 'maintained' }))).outcome).not.toBe('found');
   });
 });
+
+describe('next level (19 Dec 2026)', () => {
+  it('finds the trust website from the trust email address when nothing links there', async () => {
+    const { trustHosts } = await import('../../src/checks/audit/matcher');
+    const h = withSlot(page(html('Home', '<p>Welcome to Hilltop Academy. Contact office@riversidelearningtrust.org.uk or call 01234 567890.</p><a href="/about">About</a>'), `${S}/`), 'home');
+    expect(trustHosts(site([h], [], { name: 'Hilltop Academy', group_name: 'Riverside Learning Trust', sector: 'academy' }))).toContain('www.riversidelearningtrust.org.uk');
+  });
+  it('credits a register of interests inside a governor list opened for another item', async () => {
+    const gov = withSlot(page(html('Our Governors', `<a href="${S}/files/membership.pdf">Governing Body Membership</a>`), `${S}/governors`), 'follow');
+    const { analyser } = await import('../../src/checks/audit/matcher');
+    const text = 'Governing body membership 2026. Name, category, term of office, business interests declared: Mr A Smith, parent governor, none. Pecuniary interests: Mrs B Jones, director of a local company.';
+    const doc = { ...readDoc(`${S}/files/membership.pdf`, text), ...analyser(auditItems)(text, 'Governing body membership') };
+    expect((await run('audit.interests', site([home([]), gov], [doc], { sector: 'maintained' }))).outcome).toBe('found');
+  });
+});
+
+describe('wave 5 look-alikes (19 Dec 2026)', () => {
+  it('withdrawal from sex education is not the right to withdraw from RE', async () => {
+    const p = withSlot(page(html('Curriculum', '<p>Parents have the right to withdraw their child from sex education but not from relationships education. We also teach religious education every week, following the agreed syllabus.</p>'), `${S}/curriculum`), 'follow');
+    expect((await run('audit.re-withdrawal', site([home([]), p], [], { phase: 'primary', sector: 'maintained' }))).outcome).not.toBe('found');
+  });
+  it('the National Curriculum swimming aim is not the Year 6 swimming figures', async () => {
+    const p = withSlot(page(html('PE and sport', '<p>Pupils should be taught to swim competently, confidently and proficiently over a distance of at least 25 metres and perform safe self-rescue.</p>'), `${S}/pe`), 'follow');
+    expect((await run('audit.swimming', site([home([]), p], [], { phase: 'primary', sector: 'maintained' }))).outcome).not.toBe('found');
+    const q = withSlot(page(html('Sports premium', '<p>Swimming: 78% of our Year 6 pupils can swim 25 metres and 70% can perform safe self-rescue.</p>'), `${S}/sports-premium`), 'follow');
+    expect((await run('audit.swimming', site([home([]), q], [], { phase: 'primary', sector: 'maintained' }))).outcome).toBe('found');
+  });
+});

@@ -88,7 +88,7 @@ export function isPlaceholderPage(url: string, title: string | null): boolean {
 export function isDocument(u: string): boolean {
   try {
     const p = new URL(u).pathname;
-    return /\.(pdf|docx?)$/i.test(p) || /\/(documents?|downloads?)\/[^/]+\/?$/i.test(p);
+    return /\.(pdf|docx?|xlsx)$/i.test(p) || /\/(documents?|downloads?)\/[^/]+\/?$/i.test(p);
   } catch {
     return false;
   }

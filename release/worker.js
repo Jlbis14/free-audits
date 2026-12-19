@@ -6356,7 +6356,9 @@ var audit_items_default = [
     ],
     negative: [
       "admissions? (news|open evening)",
-      "sixth form admissions? (open|event)"
+      "sixth form admissions? (open|event)",
+      "consultation",
+      "\\bletter\\b"
     ],
     allowOn: [
       "la"
@@ -6449,7 +6451,10 @@ var audit_items_default = [
       maintained: "must",
       academy: "must"
     },
-    fix: "Publish the provider access policy statement: when technical education and apprenticeship providers can talk to pupils in years 8 to 13."
+    fix: "Publish the provider access policy statement: when technical education and apprenticeship providers can talk to pupils in years 8 to 13.",
+    followKeywords: [
+      "careers"
+    ]
   },
   {
     id: "charging",
@@ -6583,7 +6588,8 @@ var audit_items_default = [
       "subjects?|key stage|intent|implementation|year \\d|ks[1-5]|eyfs|sequenc"
     ],
     negative: [
-      "^curriculum vitae"
+      "^curriculum vitae",
+      "curriculum council"
     ],
     dfe: {
       maintained: "must",
@@ -6626,6 +6632,10 @@ var audit_items_default = [
       "rwi",
       "reading (at|in)",
       "\\breading\\b"
+    ],
+    negative: [
+      "\\b(performance|results|benchmark)\\b",
+      "screening (check )?results"
     ]
   },
   {
@@ -6678,12 +6688,11 @@ var audit_items_default = [
       "religious studies"
     ],
     textKeywords: [
-      "right to withdraw",
-      "withdraw\\w* (\\w+ ){0,5}from (\\w+ ){0,4}(religious education|re)"
+      "right to withdraw\\w*.{0,80}(religious education|\\bRE\\b|\\bR\\.E\\.|collective worship|religion and worldviews)",
+      "withdraw\\w* (\\w+ ){0,5}from (\\w+ ){0,4}(religious education|\\bRE\\b|\\bR\\.E\\.|collective worship|religion and worldviews)"
     ],
     content: [
-      "withdraw",
-      "religious education|\\bRE\\b|collective worship|religion,? (and )?worldviews"
+      "withdraw\\w*\\b.{0,120}(religious education|\\bRE\\b|\\bR\\.E\\.|collective worship|religion and worldviews)|(religious education|\\bRE\\b|\\bR\\.E\\.|collective worship|religion and worldviews).{0,120}\\bwithdraw"
     ],
     dfe: {
       maintained: "must",
@@ -6696,7 +6705,9 @@ var audit_items_default = [
       "^r\\.?e\\.?( at .*)?$",
       "\\bre at\\b",
       "prospectus",
-      "curriculum (policy|statement)"
+      "curriculum (policy|statement)",
+      "religious (education|studies)",
+      "\\bre\\b"
     ]
   },
   {
@@ -6819,7 +6830,8 @@ var audit_items_default = [
     },
     fix: "Publish a page on the school values and ethos.",
     negative: [
-      "consultation"
+      "consultation",
+      "junior mission|chaplain"
     ],
     textKeywords: [
       "our vision is",
@@ -6956,13 +6968,21 @@ var audit_items_default = [
     ],
     negative: [
       "^governance (news|vacanc)",
-      "(governors?|trustees?) vacanc"
+      "(governors?|trustees?) vacanc",
+      "offer to serve",
+      "application form",
+      "(apply|applying) to (become|be) a governor",
+      "governor vacanc"
     ],
     dfe: {
       maintained: "must",
       academy: "must"
     },
-    fix: "Publish the names, roles, terms of office and declared interests of Trustees and members of the local governing body."
+    fix: "Publish the names, roles, terms of office and declared interests of Trustees and members of the local governing body.",
+    followKeywords: [
+      "governors?",
+      "governing (body|board)"
+    ]
   },
   {
     id: "trust-documents",
@@ -7031,6 +7051,13 @@ var audit_items_default = [
     ],
     negative: [
       "related part(y|ies)"
+    ],
+    followKeywords: [
+      "governors?",
+      "governance",
+      "governing (body|board)",
+      "(local )?academy councils?",
+      "trustees"
     ]
   },
   {
@@ -7057,7 +7084,10 @@ var audit_items_default = [
       maintained: "must",
       academy: "should"
     },
-    fix: "Link to the latest Ofsted report on the Ofsted website, or publish a copy."
+    fix: "Link to the latest Ofsted report on the Ofsted website, or publish a copy.",
+    negative: [
+      "find(-| )(an )?inspection(-| )report"
+    ]
   },
   {
     id: "pay-gap",
@@ -7125,12 +7155,12 @@ var audit_items_default = [
       "swimming"
     ],
     textKeywords: [
-      "25 ?(metres|meters|m)",
-      "self-?rescue"
+      "\\d{1,3} ?%.{0,160}(25 ?(metres|meters|m)\\b|self[- ]?rescue)",
+      "(25 ?(metres|meters|m)\\b|self[- ]?rescue).{0,160}\\d{1,3} ?%"
     ],
     content: [
       "swim",
-      "25 ?(metres|meters|m)\\b|self[- ]?rescue"
+      "\\d{1,3} ?%.{0,160}(25 ?(metres|meters|m)\\b|self[- ]?rescue|strokes)|(25 ?(metres|meters|m)\\b|self[- ]?rescue|strokes).{0,160}\\d{1,3} ?%"
     ],
     dfe: {
       maintained: "must",
@@ -7449,7 +7479,9 @@ var audit_items_default = [
       "privacy notice (for )?(directors|trustees|members|governing board|board members)",
       "subject access( request)?",
       "data breach",
-      "(data )?retention (policy|schedule)"
+      "(data )?retention (policy|schedule)",
+      "^(?!.*privacy).*data protection policy",
+      "website privacy"
     ]
   },
   {
@@ -7571,7 +7603,7 @@ function isPlaceholderPage(url, title2) {
 function isDocument(u) {
   try {
     const p = new URL(u).pathname;
-    return /\.(pdf|docx?)$/i.test(p) || /\/(documents?|downloads?)\/[^/]+\/?$/i.test(p);
+    return /\.(pdf|docx?|xlsx)$/i.test(p) || /\/(documents?|downloads?)\/[^/]+\/?$/i.test(p);
   } catch {
     return false;
   }
@@ -7933,7 +7965,7 @@ var NEWS_OK = /* @__PURE__ */ new Set(["term-dates", "performance", "opening-hou
 function acronym(group) {
   return group.toLowerCase().replace(/\(.*?\)/g, " ").replace(/[^a-z ]/g, " ").split(/\s+/).filter((w) => w && !/^(the|ltd|limited|and|of)$/.test(w)).map((w) => w[0]).join("");
 }
-var NOT_A_TRUST_SITE = /(^|\.)(wordpress\.com|blogspot\.com|wixsite\.com|onlinesafetyhub\.uk|applicaa\.com|parentseveningsystem\.co\.uk|schoolcloud\.co\.uk|eteach\.com|tes\.com|arbor-education\.com|parentpay\.com|issuu\.com|padlet\.com|sharepoint\.com|office\.com|google\.com)$/i;
+var NOT_A_TRUST_SITE = /(^|\.)(mynewterm\.com|jobsgopublic\.com|teaching-vacancies\.service\.gov\.uk|tes\.co\.uk|wordpress\.com|blogspot\.com|wixsite\.com|onlinesafetyhub\.uk|applicaa\.com|parentseveningsystem\.co\.uk|schoolcloud\.co\.uk|eteach\.com|tes\.com|arbor-education\.com|parentpay\.com|issuu\.com|padlet\.com|sharepoint\.com|office\.com|google\.com)$/i;
 var FILE_LINK = /\.(pdf|docx?)(\?|$)|download|attachments?|\/files?\/|\/uploads?\//i;
 var hostOf = (u) => hostKey(u);
 var sameOrSub = (h, base) => !!h && !!base && (h === base || h.endsWith("." + base));
@@ -7967,6 +7999,17 @@ function trustHosts(ctx) {
       const h = hostOf(l.href);
       if (!h || SOCIAL.test(h) || GOV_HOSTS.test(h) || h.endsWith(".gov.uk") || FILE_HOSTS.test(h) || NOT_A_TRUST_SITE.test(h)) continue;
       if (TRUST_HOST.test(h) || group.length > 3 && (hostNamesGroup(h, group) || linkNamesGroup(`${l.text} ${l.context ?? ""}`, group))) out.add(h);
+    }
+  }
+  if (group.length > 3) {
+    const own = registrable(hostOf(ctx.school.url));
+    for (const p of ctx.pages) {
+      if (p.slot === "trust") continue;
+      for (const m of `${p.text} ${p.mainText ?? ""}`.matchAll(/[\w.+-]+@([a-z0-9-]+(?:\.[a-z0-9-]+)+)/gi)) {
+        const d = m[1].toLowerCase().replace(/\.$/, "");
+        if (registrable(d) === own || NOT_A_TRUST_SITE.test(d) || /(gmail|hotmail|outlook|yahoo|btinternet|icloud|nhs|gov)\b/.test(d)) continue;
+        if (hostNamesGroup(d, group)) out.add(d.startsWith("www.") ? d : `www.${d}`);
+      }
     }
   }
   for (const p of ctx.pages) {
@@ -8038,13 +8081,15 @@ function analyser(items) {
 ${text2.slice(0, 300)}`;
     const matches2 = {};
     const neg = [];
+    const hits = [];
     for (const item of items) {
       const m = contentMatch(item, text2);
       if (m) matches2[item.id] = m;
       if (negated(item, head)) neg.push(item.id);
+      if (m && item.textKeywords?.length && compile(item.textKeywords).test(text2)) hits.push(item.id);
     }
     const senco = sencoIn(text2);
-    return { matches: matches2, ...neg.length ? { negated: neg } : {}, ...senco ? { senco } : {} };
+    return { matches: matches2, ...neg.length ? { negated: neg } : {}, ...senco ? { senco } : {}, ...hits.length ? { textHits: hits } : {} };
   };
 }
 var candCache = /* @__PURE__ */ new WeakMap();
@@ -8088,14 +8133,17 @@ function candidates(ctx, item) {
     pageScore.set(p.url, score2);
     add({ url: p.url, label: p.title ?? p.h1[0] ?? "", score: score2, foundOn: pageWhere, isDoc: false });
   }
+  const hostRe = item.followKeywords?.length ? compile(item.followKeywords) : null;
   for (const p of live) {
     const fromScore = pageScore.get(p.url) ?? 0;
+    const hostPage = !!hostRe && (hostRe.test(p.title ?? "") || hostRe.test(p.h1[0] ?? ""));
     for (const l of p.links) {
       const listedHost = item.linkHosts?.some((h) => hostOf(l.href).endsWith(h)) ?? false;
       const textOk = kw.test(l.text) || !!l.context && kw.test(l.context);
       const pathOk = kw.test(pathText(l.href));
       const onItemPage = fromScore >= 2 && (isDocument(l.href) || EMBEDDED_LIST.test(l.href));
-      if (!textOk && !pathOk && !listedHost && !onItemPage) continue;
+      const onHostPage = hostPage && l.zone !== "nav" && l.zone !== "header" && l.zone !== "footer" && (isDocument(l.href) || EMBEDDED_LIST.test(l.href));
+      if (!textOk && !pathOk && !listedHost && !onItemPage && !onHostPage) continue;
       if (negated(item, l.text, pathText(l.href))) {
         rejected.push({ url: l.href, why: `Not this item: "${l.text || pathText(l.href)}"` });
         continue;
@@ -8106,7 +8154,7 @@ function candidates(ctx, item) {
         rejected.push({ url: l.href, why: `Off-site (${where2}): ${hostOf(l.href)}` });
         continue;
       }
-      const score2 = Math.max((textOk ? 2 : 0) + (pathOk ? 1 : 0) + (listedHost ? 2 : 0), onItemPage ? fromScore - 1 : 0);
+      const score2 = Math.max((textOk ? 2 : 0) + (pathOk ? 1 : 0) + (listedHost ? 2 : 0), onItemPage ? fromScore - 1 : 0, onHostPage ? 0.6 : 0);
       add({ url: l.href, label: l.text.length > 12 || !l.context ? l.text : l.context.slice(0, 100), score: score2, foundOn: where2, isDoc: isDocument(l.href) || !l.internal });
     }
   }
@@ -8129,6 +8177,12 @@ function candidates(ctx, item) {
       const score2 = Math.max((textOk ? 2 : 0) + (pathOk ? 1 : 0), wrapped ? parent.score - 1 : 0);
       add({ url: l.href, label: l.text || parent.label, score: score2, foundOn: where2, isDoc: isDocument(l.href) || hostOf(l.href) !== hostOf(from) });
     }
+  }
+  for (const [u, d] of Object.entries(ctx.documents ?? {})) {
+    if (byUrl.has(u) || !d.textHits?.includes(item.id) || d.negated?.includes(item.id)) continue;
+    const where2 = foundOn(d.finalUrl || u, ctx, item);
+    if (!allowedOn(where2, item, u)) continue;
+    add({ url: u, label: d.title ?? "", score: 0.75, foundOn: where2, isDoc: d.kind !== "html" });
   }
   const textRe = item.textKeywords?.length ? compile(item.textKeywords) : null;
   for (const p of live) {
@@ -8426,7 +8480,7 @@ function basisFor(item, sector = "all") {
 }
 
 // src/checks/audit/content-item.ts
-var STATUTORY_VERSION = 17;
+var STATUTORY_VERSION = 19;
 var where = (e) => e.foundOn === "trust" ? " on the trust website" : e.foundOn === "la" ? " on the local authority website" : e.foundOn === "gov" ? " on GOV.UK" : "";
 function evidenceOf(e) {
   return {
@@ -9160,6 +9214,16 @@ async function docxText(bytes) {
     if (!xml) return null;
     const s = new TextDecoder().decode(xml);
     return s.replace(/<w:tab\/>/g, "	").replace(/<\/w:p>/g, "\n").replace(/<[^>]+>/g, "").replace(/&(amp|lt|gt|quot|apos);/g, (_, e) => ENTITIES[e]).replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d))).replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
+  } catch {
+    return null;
+  }
+}
+async function xlsxText(bytes) {
+  try {
+    const xml = await zipEntry(bytes, "xl/sharedStrings.xml");
+    if (!xml) return null;
+    const s = new TextDecoder().decode(xml);
+    return s.replace(/<\/si>/g, "\n").replace(/<[^>]+>/g, "").replace(/&(amp|lt|gt|quot|apos);/g, (_, e) => ENTITIES[e]).replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d))).replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
   } catch {
     return null;
   }
@@ -10313,6 +10377,12 @@ async function fetchDocMeta(url, fetcher = fetch, opts = {}, analyse) {
         meta.kind = "docx";
         meta.contentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
         return finish(text2, "");
+      }
+      const sheet = await xlsxText(bytes);
+      if (sheet !== null) {
+        meta.kind = "docx";
+        meta.contentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        return finish(sheet, "");
       }
     }
   } catch {
@@ -11705,7 +11775,7 @@ async function fetchVitals(url, key, fetcher = fetch) {
 
 // src/version.ts
 function engineVersion(env) {
-  const built = false ? "" : "2.0.0+c2c9fb485398";
+  const built = false ? "" : "2.0.0+3a4f5eb7676a";
   return built || env?.ENGINE_VERSION || "dev";
 }
 
@@ -11742,8 +11812,13 @@ async function render(env, urls) {
     return /* @__PURE__ */ new Map();
   }
 }
+var LIST_PAGE = /polic(y|ies)|statutory|key[- ]info|governor|governance|documents|financ|safeguarding|\bsend\b|accessibility|equality/i;
 async function rescue(env, pages) {
-  const want = pages.filter((p) => p.blocked || p.status === 503 || p.status === 0 || p.thin).map((p) => p.url);
+  const listPage = (p) => p.isHtml && p.status >= 200 && p.status < 300 && !p.rendered && LIST_PAGE.test(`${p.title ?? ""} ${p.h1[0] ?? ""} ${p.url}`) && p.links.filter((l) => isDocument(l.href) || /drive\.google|sharepoint|docs\.google/i.test(l.href)).length < 2;
+  const want = [
+    ...pages.filter((p) => p.blocked || p.status === 503 || p.status === 0 || p.thin),
+    ...pages.filter((p) => !(p.blocked || p.status === 503 || p.status === 0 || p.thin) && listPage(p)).slice(0, 8)
+  ].map((p) => p.url);
   const got = await render(env, want);
   if (!got.size) return pages;
   return pages.map((p) => {
