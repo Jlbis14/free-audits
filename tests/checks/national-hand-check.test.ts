@@ -746,3 +746,51 @@ describe('social media embeds (19 Dec 2026)', () => {
     }
   });
 });
+
+describe('training loop wave 1 (19 Dec 2026)', () => {
+  it('reads a "Click Here" or empty link by the row it sits in', () => {
+    const p = page(html('Finance', `<table><tr><td>Annual Report and Accounts 2025</td><td><a href="${T}/files/ar-2025.pdf">Click Here</a></td></tr><tr><td>Executive pay 2025</td><td><a href="${T}/files/pay.pdf"><img src="icon.png"></a></td></tr></table>`), `${T}/finance`);
+    expect(p.links.find((l) => l.href.endsWith('ar-2025.pdf'))?.context).toMatch(/Annual Report and Accounts 2025/);
+    expect(p.links.find((l) => l.href.endsWith('pay.pdf'))?.context).toMatch(/Executive pay 2025/);
+  });
+
+  it("a school-level item on a sister school or trust page is not this school's", async () => {
+    const h = withSlot(page(html('Home', `<a href="${T}/">Riverside Learning Trust</a>`), `${S}/`), 'home');
+    const pp = withSlot(page(html('Pupil premium', '<p>Pupil premium strategy statement for our academies: how we spend the pupil premium grant.</p>'), `${T}/pupil-premium`), 'trust');
+    expect((await run('audit.pupil-premium', site([h, pp], [], { sector: 'academy', group_name: 'RIVERSIDE LEARNING TRUST' }))).outcome).not.toBe('found');
+  });
+
+  it('equality needs objectives as a word, not "objectively"', async () => {
+    const n = withSlot(page(html('Equality and diversity policy (staff)', '<p>Equality act 2010: staff will be treated objectively and fairly in recruitment.</p>'), `${S}/equality-staff`), 'follow');
+    expect((await run('audit.equality', site([home([]), n]))).outcome).not.toBe('found');
+  });
+
+  it('takes wider wording: Whistle Blowing, Year End Accounts, Management Committee, RHSE', async () => {
+    const pol = withSlot(page(html('Policies', `<a href="${S}/wb.pdf">Whistle Blowing Policy</a> <a href="${S}/rhse.pdf">RHSE Policy</a>`), `${S}/policies`), 'policies');
+    const docs = [readDoc(`${S}/wb.pdf`, 'Whistleblowing policy. How staff raise concerns about wrongdoing and protected disclosures.'), readDoc(`${S}/rhse.pdf`, 'Relationships, health and sex education policy. Relationships education and sex education are taught.')];
+    const c = site([home([]), pol], docs, { sector: 'academy' });
+    expect((await run('audit.whistleblowing', c)).outcome).toBe('found');
+    expect((await run('audit.rse', c)).outcome).toBe('found');
+  });
+});
+
+describe('training loop wave 1: the wrong website', () => {
+  it('a crawl that never names the school (its trust\'s site, a provider\'s page) is "could not check"', async () => {
+    const pages = [0, 1, 2, 3, 4, 5].map((n) => withSlot(page(html(`Example Learning Trust page ${n}`, '<p>Our trust supports schools across the county.</p>'), `${S}/p${n}`), n ? 'follow' : 'home'));
+    const r = await run('audit.pupil-premium', site(pages, [], { name: 'Riverside Primary School', sector: 'academy' }));
+    expect(r.outcome).toBe('not_determined');
+  });
+  it('a crawl that names the school still reports missing items', async () => {
+    const pages = [0, 1, 2, 3, 4, 5].map((n) => withSlot(page(html(`Riverside Primary School page ${n}`, `<p>Welcome to Riverside Primary School. We are a happy school with a strong community and high expectations for every child.</p><a href="${S}/about">About us</a>`), `${S}/p${n}`), n ? 'follow' : 'home'));
+    const r = await run('audit.pupil-premium', site(pages, [], { name: 'Riverside Primary School', sector: 'academy' }));
+    expect(r.outcome).toBe('not_found');
+  });
+});
+
+describe('training loop wave 1: kinds of school', () => {
+  it('no swimming or KS2 results for an infant school, no phonics for a nursery school', async () => {
+    expect((await run('audit.swimming', site([home([])], [], { name: 'Riverside Infant School', phase: 'primary', sector: 'maintained' }))).status).toBe('na');
+    expect((await run('audit.phonics', site([home([])], [], { name: 'Riverside Nursery School', phase: 'primary', sector: 'maintained' }))).status).toBe('na');
+    expect((await run('audit.swimming', site([home([])], [], { name: 'Riverside Primary School', phase: 'primary', sector: 'maintained' }))).status).not.toBe('na');
+  });
+});

@@ -39,7 +39,7 @@ export const REACH_ATTEMPTS = 3;
 export const REACH_RETRY_MS = 5 * 60_000;
 
 const PARKED =
-  /(this domain (name )?(is|may be) (for sale|parked)|domain (is )?for sale|buy this domain|parked (free|domain)|sedoparking|parkingcrew|bodis\.com|dan\.com\/buy|hugedomains|domain has expired|renew (this|your) domain|this site can.t be reached|future home of something quite cool|website coming soon|domain is not configured|godaddy\.com\/domainsearch|wwwizer\.com|naked domain redirect service)/i;
+  /(this domain (name )?(is|may be) (for sale|parked)|domain (is )?for sale|buy this domain|parked (free|domain)|sedoparking|parkingcrew|bodis\.com|dan\.com\/buy|hugedomains|domain has expired|renew (this|your) domain|this site can.t be reached|future home of something quite cool|website coming soon|domain is not configured|godaddy\.com\/domainsearch|wwwizer\.com|naked domain redirect service|awaiting (instruction|content)|domain (has been )?registered (by|with|for)|this domain has been registered|default (web )?page for this (domain|server)|account (has been )?suspended)/i;
 const CHALLENGE_TITLE = /(just a moment|attention required|access denied|request rejected|security check|sucuri website firewall|ddos protection|checking your browser|one moment, please|checking the site connection security)/i;
 
 const titleOf = (html: string): string => (/<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1] ?? '').replace(/\s+/g, ' ').trim().slice(0, 120);
