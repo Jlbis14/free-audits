@@ -6375,7 +6375,8 @@ var audit_items_default = [
     keywords: [
       "behaviou?r( (policy|for learning|management|and (discipline|conduct|relationships)))?",
       "positive relationships policy",
-      "relationships and behaviour"
+      "relationships and behaviour",
+      "positive discipline"
     ],
     content: [
       "behaviou?r",
@@ -6472,7 +6473,9 @@ var audit_items_default = [
     fix: "Publish the charging and remissions policy.",
     negative: [
       "\\bexams?\\b",
-      "\\bjcq\\b"
+      "\\bjcq\\b",
+      "nursery (charg\\w*|fees)",
+      "childcare (charg\\w*|fees)"
     ],
     followKeywords: [
       "prospectus"
@@ -6638,7 +6641,8 @@ var audit_items_default = [
       "gcse (options|courses|subjects)",
       "options (booklet|process|information)",
       "year 9 options",
-      "^(ks4 |gcse |year 9 )?options$"
+      "^(ks4 |gcse |year 9 )?options$",
+      "(qualifications?|courses?) (list|offered|on offer)"
     ],
     content: [
       "gcse|key stage 4|ks4|options|btec|vocational|tech award"
@@ -6668,7 +6672,8 @@ var audit_items_default = [
       "re withdrawal",
       "withdrawal from (re|religious education)",
       "religious education",
-      "\\b(re|r\\.e\\.?) policy"
+      "\\b(re|r\\.e\\.?) policy",
+      "religion,? (and )?worldviews"
     ],
     textKeywords: [
       "right to withdraw",
@@ -6676,7 +6681,7 @@ var audit_items_default = [
     ],
     content: [
       "withdraw",
-      "religious education|\\bRE\\b|collective worship"
+      "religious education|\\bRE\\b|collective worship|religion,? (and )?worldviews"
     ],
     dfe: {
       maintained: "must",
@@ -6798,7 +6803,8 @@ var audit_items_default = [
       "(school|our) values",
       "our distinctiveness",
       "we believe",
-      "visions? (and|&) values"
+      "visions? (and|&) values",
+      "(our )?(christian )?distinctiveness"
     ],
     content: [
       "values|ethos|vision|mission|aims"
@@ -6827,7 +6833,10 @@ var audit_items_default = [
       "remuneration (disclosure|statement)",
       "benefits? (exceed|over|above) (\xA3 ?)?100",
       "(\xA3 ?)?100k\\+? (salar|earn|paid)",
-      "higher paid staff"
+      "higher paid staff",
+      "(senior|executive) leadership pay",
+      "(employee )?benefits? exceed\\w*( \xA3)? ?100",
+      "leadership pay \\(?over"
     ],
     textKeywords: [
       "\xA3 ?100,?000",
@@ -6980,7 +6989,10 @@ var audit_items_default = [
       "pec\\w{3,5}ary interests",
       "(business|pecuniary|financial|material)( (and|&|/) ?\\w+)? interests?",
       "pec\\w{2,6}ary interests?",
-      "governors?['\u2019]? declarations?( of interests?)?"
+      "governors?['\u2019]? declarations?( of interests?)?",
+      "governor (data|information)( 20\\d\\d)?",
+      "annual declarations?",
+      "interests? declared"
     ],
     content: [
       "interest",
@@ -7286,7 +7298,10 @@ var audit_items_default = [
       "school performance",
       "(full|our|latest|20\\d\\d(-\\d\\d)?) (exam |gcse |a[- ]level |ks[245] |key stage [245] )?results",
       "performance measures",
-      "(academic|exam(ination)?s?|school|assessment) (results|data)"
+      "(academic|exam(ination)?s?|school|assessment) (results|data)",
+      "progress data",
+      "(pupil |student )?attainment( data)?",
+      "(our |school )?outcomes"
     ],
     content: [
       "results|progress 8|attainment 8|key stage|ks2|ks4|gcse|scaled score|expected standard|performance"
@@ -7383,7 +7398,9 @@ var audit_items_default = [
       "\\bexams?\\b",
       "\\bjcq\\b",
       "newsletter|bulletin",
-      "safeguarding (in|across) the curriculum|curriculum map"
+      "safeguarding (in|across) the curriculum|curriculum map",
+      "(meet )?(the |our )?safeguarding team",
+      "designated safeguarding leads?$"
     ]
   },
   {
@@ -7410,7 +7427,11 @@ var audit_items_default = [
       "\\bexams?\\b",
       "\\bjcq\\b",
       "privacy notice (for )?(job )?(applicants|candidates|staff|workforce|employees|visitors|volunteers|governors)",
-      "(applicants?|candidates?|recruitment|workforce|staff|employees?|visitors?) privacy notice"
+      "(applicants?|candidates?|recruitment|workforce|staff|employees?|visitors?) privacy notice",
+      "privacy notice (for )?(directors|trustees|members|governing board|board members)",
+      "subject access( request)?",
+      "data breach",
+      "(data )?retention (policy|schedule)"
     ]
   },
   {
@@ -8385,7 +8406,7 @@ function basisFor(item, sector = "all") {
 }
 
 // src/checks/audit/content-item.ts
-var STATUTORY_VERSION = 15;
+var STATUTORY_VERSION = 16;
 var where = (e) => e.foundOn === "trust" ? " on the trust website" : e.foundOn === "la" ? " on the local authority website" : e.foundOn === "gov" ? " on GOV.UK" : "";
 function evidenceOf(e) {
   return {
@@ -11662,7 +11683,7 @@ async function fetchVitals(url, key, fetcher = fetch) {
 
 // src/version.ts
 function engineVersion(env) {
-  const built = false ? "" : "2.0.0+b1896321b877";
+  const built = false ? "" : "2.0.0+1015c8c34adc";
   return built || env?.ENGINE_VERSION || "dev";
 }
 
