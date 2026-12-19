@@ -468,7 +468,8 @@
     "followKeywords": [
       "financial information",
       "finances?"
-    ]
+    ],
+    "trustDuty": true
   },
   {
     "id": "benchmarking",
@@ -531,7 +532,8 @@
       "financial information",
       "finances?",
       "accounts"
-    ]
+    ],
+    "trustDuty": true
   },
   {
     "id": "governance",
@@ -577,7 +579,8 @@
     "dfe": {
       "academy": "must"
     },
-    "fix": "Publish the trust's memorandum and articles of association, funding agreements and the names of members and trustees."
+    "fix": "Publish the trust's memorandum and articles of association, funding agreements and the names of members and trustees.",
+    "trustDuty": true
   },
   {
     "id": "interests",
@@ -732,7 +735,7 @@
     ],
     "content": [
       "equalit",
-      "objective|public sector equality duty|\\bPSED\\b|equality act( 2010)?|protected characteristic"
+      "objective"
     ],
     "dfe": {
       "maintained": "must",
@@ -741,7 +744,8 @@
     "fix": "Publish equality objectives and review them at least every four years.",
     "negative": [
       "\\bexams?\\b",
-      "\\bjcq\\b"
+      "\\bjcq\\b",
+      "\\baward(s|ed)?\\b"
     ]
   },
   {

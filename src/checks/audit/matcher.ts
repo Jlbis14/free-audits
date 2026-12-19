@@ -79,6 +79,25 @@ export function linkNamesGroup(label: string, group: string): boolean {
   return words.length > 0 && words.every((w) => new RegExp(`\\b${w}`).test(l)) && (words.length >= 2 || TRUSTY.test(l));
 }
 
+/**
+ * The school belongs to a trust that is not itself: an academy in a multi-academy trust. A single-academy trust carries the
+ * school's own name, and there the school's website is the trust's website.
+ */
+export function inSeparateTrust(school: { name?: string; group_name?: string | null; sector?: string }): boolean {
+  if (school.sector !== 'academy') return false;
+  const g = (school.group_name ?? '').toLowerCase().replace(/[’']/g, '');
+  if (g.trim().length <= 3) return false;
+  const name = (school.name ?? '').toLowerCase().replace(/[’']/g, '');
+  const words = g.replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length >= 4 && !STOP.has(w) && !/^(primary|secondary|infant|junior|community|high|college|nursery)$/.test(w));
+  if (!words.length) return true;
+  return !words.every((w) => name.includes(w));
+}
+
+// News and blog posts: /news/2026/equality-award, /blog/our-new-policy, ?storyid=12, /post/... (19 Dec 2026).
+const NEWS_POST = /\/(news|blog|blogs|stories|story|latest-news|posts?)\/[^/?#]+|[?&](storyid|newsid|nid|articleid)=\d+/i;
+// Items that a dated post can rightly carry: term dates letters, results news.
+const NEWS_OK = new Set(['term-dates', 'performance', 'opening-hours']);
+
 /** First letters of a trust's name, without "the" and "limited": ascat for All Saints Catholic Academy Trust. */
 export function acronym(group: string): string {
   return group
@@ -285,6 +304,11 @@ export function candidates(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial
     if (!score) continue;
     if (negated(item, p.title ?? '', p.h1[0] ?? '', pathText(p.url))) {
       rejected.push({ url: p.url, why: `Not this item: "${p.title ?? p.url}"` });
+      continue;
+    }
+    // A news story or blog post about the item (an equality award, a new policy) is not the published item itself.
+    if (NEWS_POST.test(p.url) && !NEWS_OK.has(item.id)) {
+      rejected.push({ url: p.url, why: `A news story, not the published item: "${p.title ?? p.url}"` });
       continue;
     }
     // A page read on the trust's website counts as the trust's (brief P0.4 found_on).
