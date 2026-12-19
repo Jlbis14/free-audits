@@ -164,7 +164,8 @@
       "internal appeals",
       "enquiries about results",
       "jcq",
-      "data protection complaints?"
+      "data protection complaints?",
+      "^(?!.*complain).*(data protection|privacy)"
     ],
     "dfe": {
       "maintained": "must",
@@ -276,7 +277,8 @@
       "reading schemes?"
     ],
     "content": [
-      "phonics|reading scheme|early reading|read write inc|little wandle|letters and sounds|essential letters|floppy|bug club"
+      "phonics|reading scheme|early reading",
+      "read,? write,? inc|\\brwi\\b|little wandle|letters and sounds|essential letters|floppy|bug club|jolly phonics|sounds[- ]write|monster phonics|unlocking letters|twinkl phonics|song of sounds|supersonic phonic|phonics international|ready steady phonics|fft success|validated (systematic )?(synthetic )?phonics|(systematic )?synthetic phonics (programme|scheme)|phonics (scheme|programme) (is|called|we use)|(scheme|programme) (is |called )?(rwi|little wandle)"
     ],
     "dfe": {
       "maintained": "must",
@@ -294,7 +296,10 @@
     ],
     "negative": [
       "\\b(performance|results|benchmark)\\b",
-      "screening (check )?results"
+      "screening (check )?results",
+      "pupil premium",
+      "\\bsend (information )?report\\b",
+      "inclusion strategy"
     ]
   },
   {
@@ -330,7 +335,8 @@
       "term dates",
       "calendar",
       "key dates",
-      "diary"
+      "diary",
+      "^(?!.*(ks4|key stage 4|gcse|year 9|year 10)).*(sixth form|post[- ]16|\\bks5\\b|key stage 5|a[- ]levels?\\b)"
     ]
   },
   {
@@ -390,7 +396,7 @@
     ],
     "content": [
       "music",
-      "plan|development|summary|curriculum|co-curricular|enrichment"
+      "music development plan|development plan summary|co-curricular music|curricular music|musical experiences|music (education )?hub|in the future"
     ],
     "dfe": {
       "maintained": "should",
@@ -399,6 +405,16 @@
     "fix": "Publish a summary of your music development plan using the DfE template.",
     "followKeywords": [
       "music"
+    ],
+    "negative": [
+      "national curriculum",
+      "programmes? of study",
+      "long[- ]term plan",
+      "progression",
+      "descriptors",
+      "curriculum (map|overview|outline)",
+      "\\bmusic policy\\b",
+      "\\binclusion in music\\b"
     ]
   },
   {
@@ -539,7 +555,13 @@
       "financial information",
       "finances?"
     ],
-    "trustDuty": true
+    "trustDuty": true,
+    "negative": [
+      "pupil premium",
+      "sports? premium",
+      "catch[- ]up",
+      "recovery premium"
+    ]
   },
   {
     "id": "benchmarking",
@@ -709,7 +731,10 @@
       "nature of interests?"
     ],
     "negative": [
-      "related part(y|ies)"
+      "related part(y|ies)",
+      "terms of reference",
+      "\\bminutes\\b",
+      "\\bagenda\\b"
     ],
     "followKeywords": [
       "governors?",
@@ -814,12 +839,13 @@
       "swimming"
     ],
     "textKeywords": [
-      "\\d{1,3} ?%.{0,160}(25 ?(metres|meters|m)\\b|self[- ]?rescue)",
-      "(25 ?(metres|meters|m)\\b|self[- ]?rescue).{0,160}\\d{1,3} ?%"
+      "\\d{1,3} ?%.{0,400}(25 ?(metres|meters|m)\\b|self[- ]?rescue)",
+      "(25 ?(metres|meters|m)\\b|self[- ]?rescue).{0,400}\\d{1,3} ?%"
     ],
     "content": [
       "swim",
-      "\\d{1,3} ?%.{0,160}(25 ?(metres|meters|m)\\b|self[- ]?rescue|strokes)|(25 ?(metres|meters|m)\\b|self[- ]?rescue|strokes).{0,160}\\d{1,3} ?%"
+      "25 ?(metres|meters|m)\\b|self[- ]?rescue",
+      "\\d{1,3} ?%"
     ],
     "dfe": {
       "maintained": "must",
@@ -921,18 +947,23 @@
       "school timetable",
       "shape of the (school )?day",
       "timings",
-      "dates (and|&) (school )?(hours|times)"
+      "dates (and|&) (school )?(hours|times)",
+      "session times",
+      "the college day",
+      "(school|college) (day|session) times",
+      "structure of the (school )?day",
+      "times of the (school )?day"
     ],
     "textKeywords": [
-      "\\d{2}(\\.\\d+)? hours (per|a|each) week",
+      "\\b(2[5-9]|3\\d)(\\.\\d+)? hours (per|a|each|in a) week",
       "hours (per|a|each) week",
       "school day (starts|begins|finishes|ends)",
-      "(gates?|doors?) (open|close)s? at",
+      "(gates?|doors?) (open|close)s? at \\d{1,2}[:.]\\d{2} ?am",
       "hours (open|in school) (per|a|each) week",
-      "(gates?|doors?|registration|school|the day) (open|close|start|begin|finish|end)s? (at )?\\d{1,2}[:.]\\d{2}"
+      "(registration|school|the day) (open|close|start|begin|finish|end)s? (at )?\\d{1,2}[:.]\\d{2}"
     ],
     "content": [
-      "(\\d{1,2}[:.]\\d{2}|\\d{1,2} ?(am|pm))\\s*(am|pm)?\\s*(-|–|—|to|until|and)\\s*(\\d{1,2}[:.]\\d{2}|\\d{1,2} ?(am|pm))|\\d{2}(\\.\\d+)? hours|(starts?|begins?|opens?|finish(es)?|ends?|close[sd]?) (at )?\\d{1,2}[:.]\\d{2}|hours (open |in school )?(per|a|each) week:? ?\\d{2}"
+      "(\\d{1,2}[:.]\\d{2}|\\d{1,2} ?(am|pm))\\s*(am|pm)?\\s*(-|–|—|to|until|and)\\s*(\\d{1,2}[:.]\\d{2}|\\d{1,2} ?(am|pm))|\\b(2[5-9]|3\\d)(\\.\\d+)? hours (per|a|each|in a) week|(starts?|begins?|opens?|finish(es)?|ends?|close[sd]?) (at )?\\d{1,2}[:.]\\d{2}|hours (open |in school )?(per|a|each) week:? ?\\d{2}"
     ],
     "dfe": {
       "maintained": "should",
@@ -945,6 +976,11 @@
       "school hours",
       "timings of the day",
       "prospectus"
+    ],
+    "negative": [
+      "options (evening|booklet)",
+      "open (evening|morning|day)",
+      "\\bdoors open at \\d{1,2}[:.]\\d{2} ?pm"
     ]
   },
   {
@@ -1140,7 +1176,8 @@
       "data breach",
       "(data )?retention (policy|schedule)",
       "^(?!.*privacy).*data protection policy",
-      "website privacy"
+      "website privacy",
+      "\\balumni\\b"
     ]
   },
   {

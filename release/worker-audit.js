@@ -6505,7 +6505,8 @@ var audit_items_default = [
       "internal appeals",
       "enquiries about results",
       "jcq",
-      "data protection complaints?"
+      "data protection complaints?",
+      "^(?!.*complain).*(data protection|privacy)"
     ],
     dfe: {
       maintained: "must",
@@ -6617,7 +6618,8 @@ var audit_items_default = [
       "reading schemes?"
     ],
     content: [
-      "phonics|reading scheme|early reading|read write inc|little wandle|letters and sounds|essential letters|floppy|bug club"
+      "phonics|reading scheme|early reading",
+      "read,? write,? inc|\\brwi\\b|little wandle|letters and sounds|essential letters|floppy|bug club|jolly phonics|sounds[- ]write|monster phonics|unlocking letters|twinkl phonics|song of sounds|supersonic phonic|phonics international|ready steady phonics|fft success|validated (systematic )?(synthetic )?phonics|(systematic )?synthetic phonics (programme|scheme)|phonics (scheme|programme) (is|called|we use)|(scheme|programme) (is |called )?(rwi|little wandle)"
     ],
     dfe: {
       maintained: "must",
@@ -6635,7 +6637,10 @@ var audit_items_default = [
     ],
     negative: [
       "\\b(performance|results|benchmark)\\b",
-      "screening (check )?results"
+      "screening (check )?results",
+      "pupil premium",
+      "\\bsend (information )?report\\b",
+      "inclusion strategy"
     ]
   },
   {
@@ -6671,7 +6676,8 @@ var audit_items_default = [
       "term dates",
       "calendar",
       "key dates",
-      "diary"
+      "diary",
+      "^(?!.*(ks4|key stage 4|gcse|year 9|year 10)).*(sixth form|post[- ]16|\\bks5\\b|key stage 5|a[- ]levels?\\b)"
     ]
   },
   {
@@ -6731,7 +6737,7 @@ var audit_items_default = [
     ],
     content: [
       "music",
-      "plan|development|summary|curriculum|co-curricular|enrichment"
+      "music development plan|development plan summary|co-curricular music|curricular music|musical experiences|music (education )?hub|in the future"
     ],
     dfe: {
       maintained: "should",
@@ -6740,6 +6746,16 @@ var audit_items_default = [
     fix: "Publish a summary of your music development plan using the DfE template.",
     followKeywords: [
       "music"
+    ],
+    negative: [
+      "national curriculum",
+      "programmes? of study",
+      "long[- ]term plan",
+      "progression",
+      "descriptors",
+      "curriculum (map|overview|outline)",
+      "\\bmusic policy\\b",
+      "\\binclusion in music\\b"
     ]
   },
   {
@@ -6880,7 +6896,13 @@ var audit_items_default = [
       "financial information",
       "finances?"
     ],
-    trustDuty: true
+    trustDuty: true,
+    negative: [
+      "pupil premium",
+      "sports? premium",
+      "catch[- ]up",
+      "recovery premium"
+    ]
   },
   {
     id: "benchmarking",
@@ -7050,7 +7072,10 @@ var audit_items_default = [
       "nature of interests?"
     ],
     negative: [
-      "related part(y|ies)"
+      "related part(y|ies)",
+      "terms of reference",
+      "\\bminutes\\b",
+      "\\bagenda\\b"
     ],
     followKeywords: [
       "governors?",
@@ -7155,12 +7180,13 @@ var audit_items_default = [
       "swimming"
     ],
     textKeywords: [
-      "\\d{1,3} ?%.{0,160}(25 ?(metres|meters|m)\\b|self[- ]?rescue)",
-      "(25 ?(metres|meters|m)\\b|self[- ]?rescue).{0,160}\\d{1,3} ?%"
+      "\\d{1,3} ?%.{0,400}(25 ?(metres|meters|m)\\b|self[- ]?rescue)",
+      "(25 ?(metres|meters|m)\\b|self[- ]?rescue).{0,400}\\d{1,3} ?%"
     ],
     content: [
       "swim",
-      "\\d{1,3} ?%.{0,160}(25 ?(metres|meters|m)\\b|self[- ]?rescue|strokes)|(25 ?(metres|meters|m)\\b|self[- ]?rescue|strokes).{0,160}\\d{1,3} ?%"
+      "25 ?(metres|meters|m)\\b|self[- ]?rescue",
+      "\\d{1,3} ?%"
     ],
     dfe: {
       maintained: "must",
@@ -7262,18 +7288,23 @@ var audit_items_default = [
       "school timetable",
       "shape of the (school )?day",
       "timings",
-      "dates (and|&) (school )?(hours|times)"
+      "dates (and|&) (school )?(hours|times)",
+      "session times",
+      "the college day",
+      "(school|college) (day|session) times",
+      "structure of the (school )?day",
+      "times of the (school )?day"
     ],
     textKeywords: [
-      "\\d{2}(\\.\\d+)? hours (per|a|each) week",
+      "\\b(2[5-9]|3\\d)(\\.\\d+)? hours (per|a|each|in a) week",
       "hours (per|a|each) week",
       "school day (starts|begins|finishes|ends)",
-      "(gates?|doors?) (open|close)s? at",
+      "(gates?|doors?) (open|close)s? at \\d{1,2}[:.]\\d{2} ?am",
       "hours (open|in school) (per|a|each) week",
-      "(gates?|doors?|registration|school|the day) (open|close|start|begin|finish|end)s? (at )?\\d{1,2}[:.]\\d{2}"
+      "(registration|school|the day) (open|close|start|begin|finish|end)s? (at )?\\d{1,2}[:.]\\d{2}"
     ],
     content: [
-      "(\\d{1,2}[:.]\\d{2}|\\d{1,2} ?(am|pm))\\s*(am|pm)?\\s*(-|\u2013|\u2014|to|until|and)\\s*(\\d{1,2}[:.]\\d{2}|\\d{1,2} ?(am|pm))|\\d{2}(\\.\\d+)? hours|(starts?|begins?|opens?|finish(es)?|ends?|close[sd]?) (at )?\\d{1,2}[:.]\\d{2}|hours (open |in school )?(per|a|each) week:? ?\\d{2}"
+      "(\\d{1,2}[:.]\\d{2}|\\d{1,2} ?(am|pm))\\s*(am|pm)?\\s*(-|\u2013|\u2014|to|until|and)\\s*(\\d{1,2}[:.]\\d{2}|\\d{1,2} ?(am|pm))|\\b(2[5-9]|3\\d)(\\.\\d+)? hours (per|a|each|in a) week|(starts?|begins?|opens?|finish(es)?|ends?|close[sd]?) (at )?\\d{1,2}[:.]\\d{2}|hours (open |in school )?(per|a|each) week:? ?\\d{2}"
     ],
     dfe: {
       maintained: "should",
@@ -7286,6 +7317,11 @@ var audit_items_default = [
       "school hours",
       "timings of the day",
       "prospectus"
+    ],
+    negative: [
+      "options (evening|booklet)",
+      "open (evening|morning|day)",
+      "\\bdoors open at \\d{1,2}[:.]\\d{2} ?pm"
     ]
   },
   {
@@ -7481,7 +7517,8 @@ var audit_items_default = [
       "data breach",
       "(data )?retention (policy|schedule)",
       "^(?!.*privacy).*data protection policy",
-      "website privacy"
+      "website privacy",
+      "\\balumni\\b"
     ]
   },
   {
@@ -7926,7 +7963,7 @@ function yearOf(u) {
   const years = [...u.matchAll(/(?:^|[^0-9])(20\d\d)(?![0-9])/g)].map((m) => Number(m[1]));
   return years.length ? Math.max(...years) : 0;
 }
-var FILE_HOSTS = /(^|\.)(drive\.google\.com|docs\.google\.com|1drv\.ms|onedrive\.live\.com|sharepoint\.com|dropbox\.com|dropboxusercontent\.com|amazonaws\.com|cloudfront\.net|blob\.core\.windows\.net|googleusercontent\.com|schudio\.com|e4education\.co\.uk|juniperwebsites\.co\.uk|primarysite\.media|squarespace-cdn\.com|wixstatic\.com|usrfiles\.com|website-files\.com|webflow\.com|wp\.com|digitaloceanspaces\.com|r2\.dev|backblazeb2\.com|storage\.googleapis\.com|schoolspider\.co\.uk|spaces\.schoolspider\.co\.uk|schoolwebsite\.co\.uk|eschools\.co\.uk|fluencycms\.co\.uk|sitebuilder\.co\.uk|school-sites\.co\.uk|reactfiles\.co\.uk|framerusercontent\.com|rackcdn\.com|nationalcollege\.com|schoolbus\.co\.uk|policyportal\.co\.uk|every\.education|yello\.link|iamcompliant\.com)$/i;
+var FILE_HOSTS = /(^|\.)(drive\.google\.com|docs\.google\.com|1drv\.ms|onedrive\.live\.com|sharepoint\.com|dropbox\.com|dropboxusercontent\.com|amazonaws\.com|cloudfront\.net|blob\.core\.windows\.net|googleusercontent\.com|schudio\.com|e4education\.co\.uk|juniperwebsites\.co\.uk|primarysite\.media|squarespace-cdn\.com|wixstatic\.com|usrfiles\.com|filesusr\.com|media\.wix\.com|website-files\.com|webflow\.com|wp\.com|digitaloceanspaces\.com|r2\.dev|backblazeb2\.com|storage\.googleapis\.com|schoolspider\.co\.uk|spaces\.schoolspider\.co\.uk|schoolwebsite\.co\.uk|eschools\.co\.uk|fluencycms\.co\.uk|sitebuilder\.co\.uk|school-sites\.co\.uk|reactfiles\.co\.uk|framerusercontent\.com|rackcdn\.com|nationalcollege\.com|schoolbus\.co\.uk|policyportal\.co\.uk|every\.education|yello\.link|iamcompliant\.com)$/i;
 var GOV_HOSTS = /(^|\.)(www\.gov\.uk|service\.gov\.uk|education\.gov\.uk|ofsted\.gov\.uk)$/i;
 var SOCIAL = /(^|\.)(facebook|twitter|x|instagram|youtube|linkedin|tiktok|flickr|vimeo)\.com$/i;
 var TRUST_HOST = /^(?!.*(trustpilot|nationaltrust|woodlandtrust|wildlifetrust|youthsporttrust|fedex|federal))(?:[a-z0-9-]+\.)?[a-z0-9-]*(trust|federation|fed(?=[a-z0-9-]*\.)|academies|mat(?=\.))[a-z0-9-]*\.((?:[a-z0-9-]+\.)?sch\.uk|org|org\.uk|co\.uk|uk|com|school|cloud|net|education|academy)$/i;
@@ -8075,6 +8112,7 @@ function sencoIn(text2) {
   }
   return contact;
 }
+var CROSS_DOC = /* @__PURE__ */ new Set(["interests", "high-earners", "re-withdrawal", "ks4-courses", "music-plan"]);
 function analyser(items) {
   return (text2, title2) => {
     const head = `${title2}
@@ -8086,7 +8124,7 @@ ${text2.slice(0, 300)}`;
       const m = contentMatch(item, text2);
       if (m) matches2[item.id] = m;
       if (negated(item, head)) neg.push(item.id);
-      if (m && item.textKeywords?.length && compile(item.textKeywords).test(text2)) hits.push(item.id);
+      if (m && CROSS_DOC.has(item.id) && item.textKeywords?.length && compile(item.textKeywords).test(text2)) hits.push(item.id);
     }
     const senco = sencoIn(text2);
     return { matches: matches2, ...neg.length ? { negated: neg } : {}, ...senco ? { senco } : {}, ...hits.length ? { textHits: hits } : {} };
@@ -8347,6 +8385,7 @@ function findEvidence(ctx, item) {
   per.set(item.id, e);
   return e;
 }
+var GENERIC_LABEL = /^(|download|here|click here|view|open|read( more)?|pdf|document|file|link|more|see (it )?here|\W+)$/i;
 function verdict(ctx, item) {
   const { list, rejected: preRejected } = candidates(ctx, item);
   const rejected = [...preRejected];
@@ -8367,6 +8406,10 @@ function verdict(ctx, item) {
       continue;
     }
     if (blocked) {
+      if (c.score < 2 && !GENERIC_LABEL.test(c.label.trim())) {
+        rejected.push({ url: c.url, why: `Could not open it, and its name does not suggest ${item.title}: "${c.label.slice(0, 60)}"` });
+        continue;
+      }
       undetermined.push({ url: c.url, why: doc?.robots ? `robots.txt for ${hostKey(c.url)} does not allow us to open it` : "The site refused the request" });
       continue;
     }
@@ -8480,7 +8523,7 @@ function basisFor(item, sector = "all") {
 }
 
 // src/checks/audit/content-item.ts
-var STATUTORY_VERSION = 19;
+var STATUTORY_VERSION = 20;
 var where = (e) => e.foundOn === "trust" ? " on the trust website" : e.foundOn === "la" ? " on the local authority website" : e.foundOn === "gov" ? " on GOV.UK" : "";
 function evidenceOf(e) {
   return {
@@ -11775,7 +11818,7 @@ async function fetchVitals(url, key, fetcher = fetch) {
 
 // src/version.ts
 function engineVersion(env) {
-  const built = false ? "" : "2.0.0+3a4f5eb7676a";
+  const built = false ? "" : "2.0.0+2b4013ebdb2d";
   return built || env?.ENGINE_VERSION || "dev";
 }
 
@@ -11993,6 +12036,11 @@ async function step(env, runId) {
             continue;
           }
           let m = await fetchDocMeta(u, fetch, {}, analyse);
+          if (isDocument(u) && (m.kind === "html" || m.blocked) && !m.robots) {
+            await new Promise((res) => setTimeout(res, 4e3));
+            const again = await fetchDocMeta(u, fetch, {}, analyse);
+            if (again.kind !== "html" && !again.blocked && again.status >= 200 && again.status < 300) m = again;
+          }
           if (m.kind === "html" && (m.textLength ?? 0) < 150 || m.blocked || m.status === 503) {
             const r = (await render(env, [u])).get(u);
             if (r) {
