@@ -459,7 +459,7 @@ describe('round 7 hand check patterns', () => {
 describe('round 7 wording and sites', () => {
   it('reads "Planpdf", a policy on every.education, interests in a table and a music development document', async () => {
     const { linkWords } = await import('../../src/crawler/parse');
-    expect(linkWords('Equality and Accessibility Planpdf')).toBe('Equality and Accessibility Plan pdf');
+    expect(linkWords('Equality and Accessibility Planpdf')).toBe('Equality and Accessibility Plan');
     const pol = withSlot(page(html('Policies', '<a href="https://www.every.education/Open/SingleDocumentEmbedLink?guid=1">Riverside PSHE including RSE Policy</a>'), `${S}/policies`), 'policies');
     const r = await run('audit.rse', site([home([]), pol], [], { sector: 'academy' }));
     expect(r.outcome).not.toBe('not_found');
@@ -792,5 +792,62 @@ describe('training loop wave 1: kinds of school', () => {
     expect((await run('audit.swimming', site([home([])], [], { name: 'Riverside Infant School', phase: 'primary', sector: 'maintained' }))).status).toBe('na');
     expect((await run('audit.phonics', site([home([])], [], { name: 'Riverside Nursery School', phase: 'primary', sector: 'maintained' }))).status).toBe('na');
     expect((await run('audit.swimming', site([home([])], [], { name: 'Riverside Primary School', phase: 'primary', sector: 'maintained' }))).status).not.toBe('na');
+  });
+});
+
+describe('training loop wave 2 (19 Dec 2026)', () => {
+  it('no RSE, SEND report or school-day hours at a 16 to 19 academy', async () => {
+    for (const id of ['audit.rse', 'audit.send', 'audit.opening-hours']) {
+      expect((await run(id, site([home([])], [], { name: 'Riverside Sixth Form College', type: 'Academy 16-19 converter', phase: 'secondary', sector: 'academy' }))).status).toBe('na');
+    }
+    expect((await run('audit.rse', site([home([])], [], { name: 'Riverside High School', type: 'Academy converter', phase: 'secondary', sector: 'academy' }))).status).not.toBe('na');
+  });
+
+  it('reads file names and file details as link words', async () => {
+    const { linkWords } = await import('../../src/crawler/parse');
+    expect(linkWords('Remote-Education-Policy')).toBe('Remote Education Policy');
+    expect(linkWords('pdf Accessibility Plan .pdf pdf839.3 Kb 12th May 2025')).toBe('Accessibility Plan');
+    expect(linkWords('E-safety and Co-ordinator')).toBe('E-safety and Co-ordinator');
+  });
+
+  it('labels a bare "Read" link by the heading above it', async () => {
+    const pol = withSlot(page(html('Policies', `<div><h3>Charging and Remissions Policy</h3><a href="${S}/files/a1.pdf">Read</a></div>`), `${S}/policies`), 'policies');
+    const doc = readDoc(`${S}/files/a1.pdf`, 'Charging and remissions policy. Voluntary contributions are welcome. Board and lodging on residential trips is charged.');
+    expect((await run('audit.charging', site([home([]), pol], [doc], { sector: 'maintained' }))).outcome).toBe('found');
+  });
+
+  it('opens a Drive folder shown inside the policies page', async () => {
+    const { parsePage } = await import('../../src/crawler/parse');
+    const p = parsePage(html('Policies', '<iframe src="https://drive.google.com/embeddedfolderview?id=abc#list" title=""></iframe>'), `${S}/policies`);
+    expect(p.links.some((l) => l.href.includes('embeddedfolderview'))).toBe(true);
+  });
+
+  it('a landing page that sends visitors to the real site is "could not check"', async () => {
+    const h = withSlot(page(html('Welcome', `<a href="https://riverside-school.example/">enter</a><a href="https://riverside-school.example/news">x</a><a href="https://riverside-school.example/contact">y</a><a href="${S}/privacy">Privacy</a>`), `${S}/`), 'home');
+    const r = await run('audit.pupil-premium', site([h], [], { name: 'Riverside Primary School', sector: 'academy' }));
+    expect(r.outcome).toBe('not_determined');
+  });
+
+  it('the trust\'s own front page is "could not check" for a school in that trust', async () => {
+    const pages = [0, 1, 2, 3, 4, 5].map((n) => withSlot(page(html(`Riverside Learning Trust ${n}`, '<p>Our academies include Riverside Primary School and Hilltop Academy.</p>'), `https://www.riversidelearningtrust.example/p${n}`), n ? 'follow' : 'home'));
+    const r = await run('audit.pupil-premium', site(pages, [], { name: 'Hilltop Academy', group_name: 'Riverside Learning Trust', url: 'https://www.riversidelearningtrust.example/', sector: 'academy' }));
+    expect(r.outcome).toBe('not_determined');
+  });
+
+  it('a phonics page "awaiting content" is not phonics published', async () => {
+    const ph = withSlot(page(html('Phonics', '<p>Awaiting content.</p>'), `${S}/curriculum/phonics`), 'follow');
+    expect((await run('audit.phonics', site([home([]), ph], [], { phase: 'primary', sector: 'maintained' }))).outcome).toBe('not_found');
+  });
+
+  it('a home-page testimonial that says "phonics" is not the phonics scheme', async () => {
+    const h = withSlot(page(html('Home', '<p>Welcome to our school, where every child is known and cared for. "My daughter loves phonics," said one parent.</p><a href="/about">About us</a>'), `${S}/`), 'home');
+    expect((await run('audit.phonics', site([h], [], { phase: 'primary', sector: 'maintained' }))).outcome).toBe('not_found');
+  });
+
+  it('reads a "no one earns over £100, 000" statement and a governors\' interests table', async () => {
+    const f = withSlot(page(html('Financial information', '<p>No member of staff is paid more than £100, 000 a year.</p>'), `${S}/finance`), 'follow');
+    expect((await run('audit.high-earners', site([home([]), f], [], { sector: 'academy' }))).outcome).toBe('found');
+    const g = withSlot(page(html('Our governors', '<table><tr><th>Governor</th><th>Pecuniary interests</th></tr><tr><td>Mr A Smith</td><td>None</td></tr></table>'), `${S}/governors`), 'follow');
+    expect((await run('audit.interests', site([home([]), g], [], { sector: 'maintained' }))).outcome).toBe('found');
   });
 });

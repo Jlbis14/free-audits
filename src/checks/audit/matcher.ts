@@ -281,8 +281,13 @@ const noindex = (p: PageData): boolean => /noindex/i.test(p.robotsMeta ?? '');
  * Pages that can be evidence. A noindex page is usually a hidden draft, so it is left out, unless most pages carry
  * noindex: some builders mark a whole site noindex and parents still read every page (round 1 hand check, 16 Dec 2026).
  */
+// File lists that a page shows in a frame: a Google Drive folder, a OneDrive or SharePoint folder, a policy portal.
+const EMBEDDED_LIST = /drive\.google\.com\/(embeddedfolderview|drive\/folders)|sharepoint\.com\/.*(folder|:f:)|1drv\.ms\/f\/|onedrive\.live\.com|schudio\.com|every\.education|policyportal\.co\.uk/i;
+// A page that is there but has nothing on it yet ("Awaiting content", "Coming soon") is not the item (19 Dec 2026, wave 2).
+const EMPTY_PAGE = /\b(awaiting (content|instruction)|coming soon|under construction|content (to follow|coming soon)|page (is )?(being )?updated|more information to follow)\b/i;
+const emptyPage = (p: PageData): boolean => (p.mainText ?? '').length < 400 && EMPTY_PAGE.test(p.mainText ?? '') && !p.links.some((l) => isDocument(l.href) && l.zone !== 'nav' && l.zone !== 'header' && l.zone !== 'footer');
 const usable = (ctx: Pick<CheckContext, 'pages'>): PageData[] => {
-  const live = allLivePages(ctx).filter((p) => !isPlaceholderPage(p.url, p.title));
+  const live = allLivePages(ctx).filter((p) => !isPlaceholderPage(p.url, p.title) && !emptyPage(p));
   const siteWide = live.filter(noindex).length * 2 > live.length;
   return siteWide ? live : live.filter((p) => !noindex(p));
 };
@@ -334,7 +339,8 @@ export function candidates(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial
       const textOk = kw.test(l.text) || (!!l.context && kw.test(l.context));
       const pathOk = kw.test(pathText(l.href));
       // A document linked from a page about this item is a candidate even if its link says only "Download".
-      const onItemPage = fromScore >= 2 && isDocument(l.href);
+      // So is a file list shown inside that page (a Drive folder, a policy portal frame), opened one click further.
+      const onItemPage = fromScore >= 2 && (isDocument(l.href) || EMBEDDED_LIST.test(l.href));
       if (!textOk && !pathOk && !listedHost && !onItemPage) continue;
       if (negated(item, l.text, pathText(l.href))) {
         rejected.push({ url: l.href, why: `Not this item: "${l.text || pathText(l.href)}"` });
@@ -380,6 +386,9 @@ export function candidates(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial
   const textRe = item.textKeywords?.length ? compile(item.textKeywords) : null;
   for (const p of live) {
     if (byUrl.has(p.url)) continue;
+    // A home page mentions everything in passing (a testimonial about phonics, "first day of term" in the news): only
+    // the school day and the SENCO are read from it (19 Dec 2026, wave 2).
+    if (p.slot === 'home' && item.id !== 'opening-hours' && item.id !== 'senco') continue;
     const t = p.mainText ?? p.text;
     const pageWhere = foundOn(p.finalUrl || p.url, ctx, item);
     if (!allowedOn(pageWhere, item, p.url)) continue;
@@ -537,6 +546,35 @@ function homeNotRead(home: PageData | undefined): boolean {
   const hosts = new Map<string, number>();
   for (const l of web) hosts.set(hostOf(l.href), (hosts.get(hostOf(l.href)) ?? 0) + 1);
   return Math.max(...hosts.values()) / web.length > 0.6;
+}
+
+// A landing page: the address holds a few pages whose links mostly go to the real site on another domain, often as
+// unlabelled pictures, so the school's own site was never read (19 Dec 2026, wave 2).
+function landingOnly(ctx: Pick<CheckContext, 'pages'>): boolean {
+  const own = ctx.pages.filter((p) => p.slot !== 'trust' && p.isHtml && p.status >= 200 && p.status < 300);
+  const home = own.find((p) => p.slot === 'home');
+  if (!home || own.length >= 5) return false;
+  const web = home.links.filter((l) => /^https?:/i.test(l.href) && !SOCIAL.test(hostOf(l.href)));
+  const off = web.filter((l) => !l.internal).length;
+  return web.length >= 3 && off > web.length - off;
+}
+
+// The address is the trust's own front page, not the school's: the host names the trust and not the school, and the
+// address has no path to a school section (19 Dec 2026, wave 2: "Our Academies" pages that link each school's site).
+function trustFront(ctx: Pick<CheckContext, 'pages' | 'school'>): boolean {
+  const school = ctx.school;
+  if (!school.group_name || !inSeparateTrust(school)) return false;
+  let u: URL;
+  try {
+    u = new URL(school.url);
+  } catch {
+    return false;
+  }
+  if (u.pathname.replace(/\/+$/, '').length > 1) return false;
+  const host = u.hostname.toLowerCase();
+  const words = (school.name ?? '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length >= 4 && !NAME_STOP.test(w));
+  if (!words.length || words.some((w) => host.replace(/[^a-z0-9]/g, '').includes(w))) return false;
+  return hostNamesGroup(host, school.group_name);
 }
 
 const mostlyBlocked = (ctx: Pick<CheckContext, 'pages'>): boolean => {
@@ -724,7 +762,18 @@ function verdict(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial<Pick<Chec
     };
   }
   const none = { found: false, confidence: null, foundOn: null, title: '', kind: 'none' as const, page: null, doc: null, linkText: '', docUrls: [] };
-  if (undetermined.length || mostlyBlocked(ctx) || mostlyUnread(ctx) || hubBlocked(ctx) || notTheSchool(ctx)) return { outcome: 'not_determined', url: '', phrase: '', ...none, ...base };
+  const siteWhy = undetermined.length
+    ? ''
+    : mostlyBlocked(ctx) || hubBlocked(ctx)
+      ? 'The site refused many of our requests'
+      : mostlyUnread(ctx)
+        ? 'Most pages are built by script and could not be read'
+        : notTheSchool(ctx) || landingOnly(ctx) || trustFront(ctx)
+          ? "The address leads to a landing page or another organisation's website, not the school's own site"
+          : '';
+  if (undetermined.length || siteWhy) {
+    return { outcome: 'not_determined', url: '', phrase: '', ...none, ...base, undetermined: undetermined.length ? base.undetermined : [{ url: ctx.school.url, why: siteWhy }] };
+  }
   // The trust's website refused every request: a trust-level item may well be there, so we could not check it.
   const trustTried = ctx.pages.filter((p) => p.slot === 'trust');
   if (TRUST_ITEMS.has(item.id) && trustTried.length && trustTried.every((p) => p.blocked)) {

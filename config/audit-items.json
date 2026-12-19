@@ -63,7 +63,8 @@
     ],
     "keywords": [
       "careers?( programme| strategy| education)?",
-      "gatsby"
+      "gatsby",
+      "preparation for adulthood"
     ],
     "content": [
       "careers?",
@@ -79,7 +80,10 @@
       "maintained": "must",
       "academy": "should"
     },
-    "fix": "Publish the careers programme, the name of the careers leader and how to contact them."
+    "fix": "Publish the careers programme, the name of the careers leader and how to contact them.",
+    "followKeywords": [
+      "preparation for adulthood"
+    ]
   },
   {
     "id": "provider-access",
@@ -93,7 +97,8 @@
       "provider access( policy| statement)?",
       "baker clause",
       "access for (education( and)? training|technical education|apprenticeship) providers?",
-      "training providers? (access|policy)"
+      "training providers? (access|policy)",
+      "provider (fair )?access( policy| statement)?"
     ],
     "content": [
       "provider access|baker clause|(education|training|apprenticeship) providers?|technical education"
@@ -111,7 +116,9 @@
     "maxAgeMonths": 24,
     "keywords": [
       "charging",
-      "remissions?"
+      "remissions?",
+      "charges",
+      "charging (and|&) remissions?"
     ],
     "content": [
       "charg(e|es|ing)",
@@ -148,7 +155,8 @@
       "complaints? (about|regarding|relating to) exam",
       "internal appeals",
       "enquiries about results",
-      "jcq"
+      "jcq",
+      "data protection complaints?"
     ],
     "dfe": {
       "maintained": "must",
@@ -355,7 +363,8 @@
       "music (action|hub) plan",
       "music development doc(ument)?",
       "music plan",
-      "music (summary|delivery plan)"
+      "music (summary|delivery plan)",
+      "music (school |education )?(development )?plan( summary)?"
     ],
     "textKeywords": [
       "music development plan"
@@ -384,7 +393,10 @@
       "pshe",
       "\\brshe\\b",
       "relationships (and|&) health education",
-      "\\br(h?s|s?h)e\\b"
+      "\\br(h?s|s?h)e\\b",
+      "sex (and|&) relationships?",
+      "\\bpshre\\b",
+      "relationships,? (health )?(and|&) sex"
     ],
     "content": [
       "relationships",
@@ -444,7 +456,8 @@
       "values and vision",
       "(school|our) values",
       "our distinctiveness",
-      "we believe"
+      "we believe",
+      "visions? (and|&) values"
     ],
     "content": [
       "values|ethos|vision|mission|aims"
@@ -478,10 +491,11 @@
     "textKeywords": [
       "£ ?100,?000",
       "£100k",
-      "\\b100k\\b"
+      "\\b100k\\b",
+      "(earn|paid|salar|remunerat|benefits?)\\w*\\b.{0,80}£ ?1\\d\\d, ?\\d{2,3}|£ ?1\\d\\d, ?\\d{2,3}.{0,80}\\b(earn|paid|salar|remunerat|benefits?)"
     ],
     "content": [
-      "£ ?100,?000|£100k|100,000"
+      "£ ?1\\d\\d, ?\\d{2,3}|£ ?100k|100,000|\\b100k\\b"
     ],
     "dfe": {
       "maintained": "must",
@@ -624,7 +638,8 @@
       "(business|financial|pecuniary) (and|&) (business|financial|pecuniary) interests?",
       "pec\\w{3,5}ary interests",
       "(business|pecuniary|financial|material)( (and|&|/) ?\\w+)? interests?",
-      "pec\\w{2,6}ary interests?"
+      "pec\\w{2,6}ary interests?",
+      "governors?['’]? declarations?( of interests?)?"
     ],
     "content": [
       "interest",
@@ -640,7 +655,11 @@
       "(business|pecuniary) interests? (declared|register)",
       "interests? declared",
       "(business|pecuniary)( and| or)?( other)? interests of",
-      "business (or|and) (pecuniary|other) interests"
+      "business (or|and) (pecuniary|other) interests",
+      "pec\\w{2,6}ary interests?",
+      "interests? (register|declared)",
+      "no (pecuniary|business|declarable|relevant) interests",
+      "(governors?|trustees?|members?)\\b.{0,80}\\bbusiness interests?|business interests?\\b.{0,80}\\b(governors?|trustees?)"
     ],
     "negative": [
       "related part(y|ies)"
@@ -842,14 +861,16 @@
       "(start|finish|arrival|collection) times",
       "school timetable",
       "shape of the (school )?day",
-      "timings"
+      "timings",
+      "dates (and|&) (school )?(hours|times)"
     ],
     "textKeywords": [
       "\\d{2}(\\.\\d+)? hours (per|a|each) week",
       "hours (per|a|each) week",
       "school day (starts|begins|finishes|ends)",
       "(gates?|doors?) (open|close)s? at",
-      "hours (open|in school) (per|a|each) week"
+      "hours (open|in school) (per|a|each) week",
+      "(gates?|doors?|registration|school|the day) (open|close|start|begin|finish|end)s? (at )?\\d{1,2}[:.]\\d{2}"
     ],
     "content": [
       "(\\d{1,2}[:.]\\d{2}|\\d{1,2} ?(am|pm))\\s*(am|pm)?\\s*(-|–|—|to|until|and)\\s*(\\d{1,2}[:.]\\d{2}|\\d{1,2} ?(am|pm))|\\d{2}(\\.\\d+)? hours|(starts?|begins?|opens?|finish(es)?|ends?|close[sd]?) (at )?\\d{1,2}[:.]\\d{2}|hours (open |in school )?(per|a|each) week:? ?\\d{2}"
@@ -897,7 +918,8 @@
       "send (&|and) inclusion",
       "special educational needs",
       "local offer",
-      "sen(d)? information( report)?"
+      "sen(d)? information( report)?",
+      "sen(d)? info(rmation)?( report)?"
     ],
     "content": [
       "special educational needs|\\bsend\\b|\\bsen\\b",
@@ -922,7 +944,8 @@
       "ks[245] (results|data)",
       "school performance",
       "(full|our|latest|20\\d\\d(-\\d\\d)?) (exam |gcse |a[- ]level |ks[245] |key stage [245] )?results",
-      "performance measures"
+      "performance measures",
+      "(academic|exam(ination)?s?|school|assessment) (results|data)"
     ],
     "content": [
       "results|progress 8|attainment 8|key stage|ks2|ks4|gcse|scaled score|expected standard|performance"
@@ -1017,7 +1040,9 @@
     "fix": "Publish the current safeguarding and child protection policy and name the designated safeguarding lead.",
     "negative": [
       "\\bexams?\\b",
-      "\\bjcq\\b"
+      "\\bjcq\\b",
+      "newsletter|bulletin",
+      "safeguarding (in|across) the curriculum|curriculum map"
     ]
   },
   {
@@ -1042,7 +1067,9 @@
     "fix": "Publish the privacy notice for pupils, parents and staff.",
     "negative": [
       "\\bexams?\\b",
-      "\\bjcq\\b"
+      "\\bjcq\\b",
+      "privacy notice (for )?(job )?(applicants|candidates|staff|workforce|employees|visitors|volunteers|governors)",
+      "(applicants?|candidates?|recruitment|workforce|staff|employees?|visitors?) privacy notice"
     ]
   },
   {
@@ -1069,7 +1096,12 @@
       "term ?[/&] ?(diary|holiday) dates",
       "school calendar",
       "school year dates",
-      "(term time and )?holiday dates"
+      "(term time and )?holiday dates",
+      "school holidays",
+      "holidays? (and|&) inset( days)?",
+      "inset days",
+      "diary dates",
+      "(school|academic) (year )?calendar"
     ],
     "content": [
       "term|half[- ]term|inset|holiday|bank holiday",
@@ -1080,7 +1112,9 @@
     ],
     "fix": "Publish term dates for the current and next academic year.",
     "textKeywords": [
-      "term dates\\b.{0,200}\\b(autumn|spring|summer)\\b"
+      "term dates\\b.{0,200}\\b(autumn|spring|summer)\\b",
+      "(first|last) day of (the )?(autumn |spring |summer )?term",
+      "(autumn|spring|summer) (term|half[- ]term)\\s*\\d?\\s*:?.{0,40}\\b\\d{1,2}(st|nd|rd|th)? (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)"
     ]
   }
 ]

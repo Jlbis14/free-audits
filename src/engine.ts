@@ -133,7 +133,7 @@ const sha256 = async (s: string): Promise<string> =>
 
 function ctxSchool(school: School): CheckContext['school'] {
   const sector = school.sector === 'maintained' || school.sector === 'academy' ? school.sector : 'all';
-  return { name: school.name, url: school.url, group_name: school.group_name, phase: school.phase, sector, trust_url: school.trust_url ?? '' };
+  return { name: school.name, url: school.url, group_name: school.group_name, phase: school.phase, sector, trust_url: school.trust_url ?? '', ...(school.type ? { type: school.type } : {}) };
 }
 
 /** Does one slice of work for a run. */
