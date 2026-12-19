@@ -101,7 +101,7 @@ export function detectBuilder(html: string, generator: string | null): string {
 
 // Links that say nothing about where they go: "All trust policies can be downloaded here" (round 4 hand check).
 // "View/download" under a card heading names nothing either (round 11 hand check).
-const GENERIC_LINK = /^(please )?(click |tap )?(here|this link|link|more|more info(rmation)?|read more|find out more|view|download|open|see here|website|(view|open) ?(\/|and|&|or) ?download|(view|download|open) (the )?(file|document|pdf))\.?$/i;
+const GENERIC_LINK = /^(please )?(click |tap )?(here|this link|link|more|more info(rmation)?|read more|find out more|view|download|open|see here|website|visit( (the )?(site|website))?|pdf|docx?|(view|open) ?(\/|and|&|or) ?download|(view|download|open) (the )?(file|document|pdf)|download (file|document|pdf))?\.?( (here|now))?$/i;
 
 /** The sentence or list item around a link, at most 240 characters. */
 /**
@@ -122,10 +122,11 @@ function sentenceAround(a: { parentNode: unknown; text: string }): string {
   let n = a.parentNode as { tagName?: string; text?: string; structuredText?: string; parentNode?: unknown } | null;
   for (let i = 0; n && i < 4; i++, n = n.parentNode as typeof n) {
     const tag = (n.tagName ?? '').toLowerCase();
-    if (/^(p|li|td|dd|div|section|span|strong|em|b)$/.test(tag)) {
-      // Block text keeps a heading apart from the link below it ("Financial Statement" / "View/download").
+    if (/^(p|li|td|tr|dd|div|section|span|strong|em|b)$/.test(tag)) {
+      // Block text keeps a heading apart from the link below it ("Financial Statement" / "View/download"). A table cell
+      // that holds only the link gives way to its row ("Annual Report 2025" | "Click Here").
       const t = clean(n.structuredText ?? n.text);
-      if (t.length > clean(a.text).length + 10 || /^(p|li|td|dd)$/.test(tag)) return t.length > 300 ? t.slice(0, 300) : t;
+      if (t.length > clean(a.text).length + 10 || (/^(p|li|dd)$/.test(tag) && t)) return t.length > 300 ? t.slice(0, 300) : t;
     }
   }
   return '';
