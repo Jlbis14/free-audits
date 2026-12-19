@@ -5,7 +5,7 @@ import { basisFor } from './dfe';
 import { appliesTo, findEvidence, inSeparateTrust, type Evidence } from './matcher';
 
 /** Version 5: deeper policy pages, "listed but not linked", and "see the trust website" read as a pointer. Version 4: follow-up pages on the school site, pages on the trust website, script-built pages and the hand-check fixes. Version 3: documents one click further (trust policy lists, wrapper pages) are followed; exam versions ruled out. Version 2: every candidate is opened and its text must match (brief P0.4); three outcomes; no default dates (P0.5). */
-export const STATUTORY_VERSION = 14;
+export const STATUTORY_VERSION = 15;
 
 const where = (e: Evidence): string => (e.foundOn === 'trust' ? ' on the trust website' : e.foundOn === 'la' ? ' on the local authority website' : e.foundOn === 'gov' ? ' on GOV.UK' : '');
 
@@ -28,14 +28,20 @@ const NURSERY_SCHOOL = /\bnursery school\b/i;
 const NO_YEAR_6 = /\b(infants?|first) (school|academy)\b|\bnursery school\b/i;
 const NURSERY_NA = new Set(['phonics', 're-withdrawal', 'music-plan', 'swimming', 'performance', 'sports-premium', 'rse', 'ks4-courses', 'careers', 'provider-access']);
 const YEAR_6_NA = new Set(['swimming', 'performance']);
-export function notForThisSchool(item: AuditItem, name: string | undefined): boolean {
-  const n = name ?? '';
-  return (NURSERY_SCHOOL.test(n) && NURSERY_NA.has(item.id)) || (NO_YEAR_6.test(n) && YEAR_6_NA.has(item.id));
+// A 16 to 19 academy or free school is not an "academy school": no RSE, RE withdrawal, SEN information report, music
+// plan, school-day hours, phonics, key stage 4 or primary PE duties (19 Dec 2026 training, wave 2).
+const SIXTEEN_19 = /\b16 ?(to|-) ?19\b/i;
+const SIXTEEN_19_NA = new Set(['rse', 're-withdrawal', 'send', 'senco', 'music-plan', 'opening-hours', 'phonics', 'ks4-courses', 'swimming', 'sports-premium']);
+export function notForThisSchool(item: AuditItem, school: { name?: string; type?: string } | string | undefined): boolean {
+  const n = typeof school === 'string' ? school : school?.name ?? '';
+  const type = typeof school === 'string' ? '' : school?.type ?? '';
+  const nursery = NURSERY_SCHOOL.test(n) || /nursery school/i.test(type);
+  return (nursery && NURSERY_NA.has(item.id)) || ((nursery || NO_YEAR_6.test(n)) && YEAR_6_NA.has(item.id)) || (SIXTEEN_19.test(type) && SIXTEEN_19_NA.has(item.id));
 }
 
 function published(item: AuditItem, ctx: CheckContext): CheckResult {
   if (!appliesTo(item, ctx.school.phase, ctx.school.sector)) return na('Does not apply to this kind of school.');
-  if (notForThisSchool(item, ctx.school.name)) return na('Does not apply to this kind of school.');
+  if (notForThisSchool(item, ctx.school)) return na('Does not apply to this kind of school.');
   const e = findEvidence(ctx, item);
   const evidence = evidenceOf(e);
   const meta = { outcome: e.outcome, evidence, ...(e.confidence ? { confidence: e.confidence } : {}), ...(e.foundOn ? { found_on: e.foundOn } : {}) };
@@ -90,7 +96,7 @@ function bulkModifiedDays(ctx: CheckContext): Set<string> {
 
 function current(item: AuditItem, ctx: CheckContext): CheckResult {
   if (!appliesTo(item, ctx.school.phase, ctx.school.sector)) return na('Does not apply to this kind of school.');
-  if (notForThisSchool(item, ctx.school.name)) return na('Does not apply to this kind of school.');
+  if (notForThisSchool(item, ctx.school)) return na('Does not apply to this kind of school.');
   if (item.maxAgeMonths === null) return na('No review period applies.');
   const e = findEvidence(ctx, item);
   if (e.outcome === 'not_found' || e.outcome === 'listed') return na('Not found, so not assessed.');

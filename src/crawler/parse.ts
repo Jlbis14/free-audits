@@ -101,7 +101,7 @@ export function detectBuilder(html: string, generator: string | null): string {
 
 // Links that say nothing about where they go: "All trust policies can be downloaded here" (round 4 hand check).
 // "View/download" under a card heading names nothing either (round 11 hand check).
-const GENERIC_LINK = /^(please )?(click |tap )?(here|this link|link|more|more info(rmation)?|read more|find out more|view|download|open|see here|website|visit( (the )?(site|website))?|pdf|docx?|(view|open) ?(\/|and|&|or) ?download|(view|download|open) (the )?(file|document|pdf)|download (file|document|pdf))?\.?( (here|now))?$/i;
+const GENERIC_LINK = /^(please )?(click |tap )?(here|this link|link|more|more info(rmation)?|read more|find out more|view|download|open|see here|read|read it|access|details|full details|info|website|visit( (the )?(site|website))?|pdf|docx?|(view|open) ?(\/|and|&|or) ?download|(view|download|open) (the )?(file|document|pdf)|download (file|document|pdf))?\.?( (here|now))?$/i;
 
 /** The sentence or list item around a link, at most 240 characters. */
 /**
@@ -114,8 +114,35 @@ export function linkWords(t: string): string {
     .replace(/(File|Document)(Download|View)\b/g, '$1 $2')
     .replace(/([a-z])(pdf|docx?|xlsx?)$/, '$1 $2')
     .replace(/_+/g, ' ')
+    // "Download: Remote-Education-Policy": a file name used as the label keeps its hyphens (19 Dec 2026, wave 2).
+    .replace(/([A-Za-z]{2,})-(?=[A-Za-z]{2,})/g, (m, w: string) => (/^(e|co|re|pre|non|self|anti|sub|in|well|year|day|after|long|short|up)$/i.test(w) ? m : `${w} `))
+    // File details glued to a label: "pdf Accessibility Plan .pdf pdf839.3 Kb 12th May 2025" (19 Dec 2026, wave 2).
+    .replace(/\b(pdf|docx?|xlsx?)\s*[\d.,]+\s*(kb|mb|bytes)\b.*$/i, '')
+    .trim()
+    .replace(/^(pdf|docx?|xlsx?)\s+|\s+\.?(pdf|docx?|xlsx?)$/gi, '')
     .replace(/\s{2,}/g, ' ')
     .trim();
+}
+
+/** The heading just above a link whose own words name nothing ("Read", an image, an empty button) (19 Dec 2026, wave 2). */
+function headingBefore(a: { parentNode: unknown }): string {
+  type N = { tagName?: string; text?: string; parentNode?: N | null; childNodes?: N[]; nodeType?: number };
+  let n = a as unknown as N;
+  for (let up = 0; n && up < 4; up++) {
+    const parent = n.parentNode;
+    if (!parent?.childNodes) break;
+    const kids = parent.childNodes.filter((k) => k.nodeType === 1);
+    const at = kids.indexOf(n);
+    for (let i = at - 1, seen = 0; i >= 0 && seen < 3; i--, seen++) {
+      const k = kids[i];
+      const tag = (k.tagName ?? '').toLowerCase();
+      if (/^h[1-6]$/.test(tag) || ((tag === 'strong' || tag === 'b') && clean(k.text).length >= 4)) return clean(k.text).slice(0, 160);
+      // Another link or list item between them: that heading belongs to something else.
+      if (tag === 'a' || tag === 'li') break;
+    }
+    n = parent;
+  }
+  return '';
 }
 
 function sentenceAround(a: { parentNode: unknown; text: string }): string {
@@ -161,6 +188,8 @@ function contentText(root: ReturnType<typeof parse>): { text: string; unlinked: 
 
 export function parsePage(html: string, url: string, status = 200, finalUrl = url): PageData {
   const root = parse(html);
+  // Table cells are read apart: "Governor" | "Pecuniary interests" was read as "GovernorPecuniary" (19 Dec 2026, wave 2).
+  for (const c of root.querySelectorAll('td, th')) c.insertAdjacentHTML('beforeend', ' ');
   const title = root.querySelector('title');
   const desc = root.querySelector('meta[name="description" i]');
   const canonical = root.querySelector('link[rel="canonical" i]');
@@ -200,13 +229,23 @@ export function parsePage(html: string, url: string, status = 200, finalUrl = ur
     if (!href || seen.has(href + '|' + clean(a.text))) continue;
     seen.add(href + '|' + clean(a.text));
     const text = linkWords(clean(a.text || a.getAttribute('aria-label') || a.getAttribute('title') || '')).slice(0, 100);
-    const context = GENERIC_LINK.test(text) ? sentenceAround(a) : '';
+    const context = GENERIC_LINK.test(text) ? sentenceAround(a) || headingBefore(a) : '';
     links.push({ href, text, internal: isSameSite(href, finalUrl), zone: zoneOf(a), ...(context ? { context } : {}) });
   }
   const iframes = root
     .querySelectorAll('iframe[src], iframe[data-src]')
     .map((f) => normalise(f.getAttribute('src') || f.getAttribute('data-src') || '', finalUrl))
     .filter((u): u is string => !!u);
+  // A document shown inside the page (a Drive folder, a policy list, a PDF in an <object>) is a link to it, labelled by
+  // its title or the heading above it (19 Dec 2026, wave 2).
+  for (const f of root.querySelectorAll('iframe[src], iframe[data-src], object[data], embed[src]')) {
+    const href = normalise(f.getAttribute('src') || f.getAttribute('data-src') || f.getAttribute('data') || '', finalUrl);
+    if (!href || !/^https?:/i.test(href) || /youtube|vimeo|google\.com\/maps|facebook|twitter|instagram|recaptcha|googletagmanager|doubleclick/i.test(href) || seen.has(href + '|embed')) continue;
+    seen.add(href + '|embed');
+    const label = linkWords(clean(f.getAttribute('title') || f.getAttribute('aria-label') || '')).slice(0, 100);
+    const context = GENERIC_LINK.test(label) ? headingBefore(f) : '';
+    links.push({ href, text: label, internal: isSameSite(href, finalUrl), zone: zoneOf(f), ...(context ? { context } : {}) });
+  }
   const generatorTag = root.querySelector('meta[name="generator" i]');
   const generator = generatorTag ? clean(generatorTag.getAttribute('content')) : null;
   const hasScript = /<script/i.test(html);
