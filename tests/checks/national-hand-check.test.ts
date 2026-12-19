@@ -851,3 +851,19 @@ describe('training loop wave 2 (19 Dec 2026)', () => {
     expect((await run('audit.interests', site([home([]), g], [], { sector: 'maintained' }))).outcome).toBe('found');
   });
 });
+
+describe('training loop wave 3 (19 Dec 2026)', () => {
+  it('a privacy notice for directors is not the pupils\' privacy notice', async () => {
+    const pol = withSlot(page(html('Policies', `<a href="${S}/files/pn-directors.pdf">Privacy Notice for Directors and Members</a>`), `${S}/policies`), 'policies');
+    const doc = readDoc(`${S}/files/pn-directors.pdf`, 'Privacy notice. We are the data controller for personal data about our directors. Your rights and how long we retain it.');
+    expect((await run('audit.privacy', site([home([]), pol], [doc], { sector: 'academy' }))).outcome).not.toBe('found');
+  });
+  it('a "Meet the safeguarding team" page is not the safeguarding policy', async () => {
+    const t = withSlot(page(html('Meet the Safeguarding Team', '<p>Our designated safeguarding lead is Mrs A Smith. Contact her with any concern about a child\'s welfare.</p>'), `${S}/safeguarding-team`), 'follow');
+    expect((await run('audit.safeguarding', site([home([]), t], [], { sector: 'maintained' }))).outcome).not.toBe('found');
+  });
+  it('reads "Progress Data" as the results page', async () => {
+    const p = withSlot(page(html('Progress Data', '<p>Key stage 2 results 2025: 72% of pupils reached the expected standard in reading, writing and maths.</p>'), `${S}/progress-data`), 'follow');
+    expect((await run('audit.performance', site([home([]), p], [], { phase: 'primary', sector: 'maintained' }))).outcome).toBe('found');
+  });
+});
