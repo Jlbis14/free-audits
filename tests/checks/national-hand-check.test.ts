@@ -952,3 +952,27 @@ describe('A/B hand check: v20 (19 Dec 2026)', () => {
     expect(r.outcome).not.toBe('not_determined');
   });
 });
+
+describe('a school quick check (20 Dec 2026)', () => {
+  it('reads the content when a theme class on <html> and odd markup hide the main element', async () => {
+    const { parsePage } = await import('../../src/crawler/parse');
+    const body = '<p>' + 'Our curriculum is broad and balanced and every pupil studies a wide range of subjects. '.repeat(4) + '</p>';
+    const p = parsePage(`<!DOCTYPE html><html class="theme cookies-off"><head><title>Curriculum</title><script>var a=1</script></head><body><div id="wrap"><header><nav><a href="/">Home</a></nav></header><div class="post-entry"><h1>Curriculum</h1>${body}</div></div></body></html>`, `${S}/curriculum`);
+    expect(p.mainText).toContain('broad and balanced');
+    expect(p.thin).toBe(false);
+  });
+  it('a music learning journey is not the music development plan', async () => {
+    const { analyser } = await import('../../src/checks/audit/matcher');
+    const text = 'Developing musicians. Music curriculum learning journey. Year 7 to Year 11. Co-curricular music clubs run every week.';
+    const doc = { ...readDoc(`${S}/files/journey.pdf`, text), title: 'Developing', ...analyser(auditItems)(text, 'Developing\nMusic curriculum learning journey') };
+    const m = withSlot(page(html('Music', `<a href="${S}/files/journey.pdf">Music Curriculum Learning Journey</a>`), `${S}/music`), 'follow');
+    expect((await run('audit.music-plan', site([home([]), m], [doc], { phase: 'secondary', sector: 'academy' }))).outcome).not.toBe('found');
+  });
+  it('a sister academy\'s register of interests on the trust website is not this school\'s', async () => {
+    const { otherSchoolsFile } = await import('../../src/checks/audit/matcher');
+    const school = { name: 'Riverside Academy Southside', group_name: 'Riverside Schools Trust' } as CheckContext['school'];
+    expect(otherSchoolsFile({ school }, 'Riverside Academy Northgate Business and Pecuniary Interests', `${T}/files/RAN-Business-and-Pecuniary-Interests.pdf`)).toBe(true);
+    expect(otherSchoolsFile({ school }, 'Riverside Academy Southside Business and Pecuniary Interests', `${T}/files/RAS-Business-and-Pecuniary-Interests.pdf`)).toBe(false);
+    expect(otherSchoolsFile({ school }, 'Business and pecuniary interests 2025-26', `${T}/files/RST-Business-Interests.pdf`)).toBe(false);
+  });
+});

@@ -396,7 +396,7 @@
     ],
     "content": [
       "music",
-      "music development plan|development plan summary|co-curricular music|curricular music|musical experiences|music (education )?hub|in the future"
+      "music development plan|development plan summary|co-curricular music|musical experiences|music (education )?hub"
     ],
     "dfe": {
       "maintained": "should",
@@ -414,7 +414,11 @@
       "descriptors",
       "curriculum (map|overview|outline)",
       "\\bmusic policy\\b",
-      "\\binclusion in music\\b"
+      "\\binclusion in music\\b",
+      "learning journey",
+      "scheme of work",
+      "curriculum journey",
+      "learning (map|journey)"
     ]
   },
   {
