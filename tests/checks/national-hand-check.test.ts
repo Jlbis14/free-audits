@@ -976,3 +976,11 @@ describe('a school quick check (20 Dec 2026)', () => {
     expect(otherSchoolsFile({ school }, 'Business and pecuniary interests 2025-26', `${T}/files/RST-Business-Interests.pdf`)).toBe(false);
   });
 });
+
+describe('one word per line PDFs (20 Dec 2026)', () => {
+  it('still matches phrases', async () => {
+    const { analyser } = await import('../../src/checks/audit/matcher');
+    const text = 'Pupil premium strategy statement. This statement details our use of pupil premium funding to help disadvantaged pupils and the outcomes last year.'.split(' ').join('\n');
+    expect(analyser(auditItems)(text, 'Pupil premium strategy statement').matches['pupil-premium']).toBeTruthy();
+  });
+});
