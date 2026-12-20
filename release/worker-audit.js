@@ -8118,7 +8118,9 @@ function sencoIn(text2) {
 }
 var CROSS_DOC = /* @__PURE__ */ new Set(["interests", "high-earners", "re-withdrawal", "ks4-courses", "music-plan"]);
 function analyser(items) {
-  return (text2, title2) => {
+  return (raw2, title2) => {
+    const lines = raw2.split("\n").filter((l) => l.trim());
+    const text2 = lines.length > 20 && raw2.split(/\s+/).length / lines.length < 2 ? raw2.replace(/\s+/g, " ") : raw2;
     const head = `${title2}
 ${text2.slice(0, 300)}`;
     const matches2 = {};
@@ -11855,7 +11857,7 @@ async function fetchVitals(url, key, fetcher = fetch) {
 
 // src/version.ts
 function engineVersion(env) {
-  const built = false ? "" : "2.0.0+ed1cf4158c8f";
+  const built = false ? "" : "2.0.0+b8834a7363cc";
   return built || env?.ENGINE_VERSION || "dev";
 }
 

@@ -263,7 +263,10 @@ export function sencoIn(text: string): { state: 'named' | 'contact'; snippet: st
 const CROSS_DOC = new Set(['interests', 'high-earners', 're-withdrawal', 'ks4-courses', 'music-plan']);
 
 export function analyser(items: AuditItem[]): Analyse {
-  return (text, title) => {
+  return (raw, title) => {
+    // Some PDFs come out one word per line ("pupil\npremium"): join them so phrases still match (20 Dec 2026).
+    const lines = raw.split('\n').filter((l) => l.trim());
+    const text = lines.length > 20 && raw.split(/\s+/).length / lines.length < 2 ? raw.replace(/\s+/g, ' ') : raw;
     const head = `${title}\n${text.slice(0, 300)}`;
     const matches: Record<string, string> = {};
     const neg: string[] = [];
