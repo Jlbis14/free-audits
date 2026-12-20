@@ -558,6 +558,26 @@ const mostlyUnread = (ctx: Pick<CheckContext, 'pages'>): boolean => {
 // The pages read do not name the school: the address leads to its trust's site, a provider's page or an old domain, and
 // the school's own site was never read (19 Dec 2026 training). Nothing can be called missing there.
 const NAME_STOP = /^(primary|secondary|infant|infants|junior|juniors|nursery|community|high|college|academy|school|church|england|catholic|saint|first|middle|upper|lower|grammar|free|foundation|voluntary|aided|controlled|federation|trust|centre|center|special|studio|university|technical|technology|international|girls|boys|with|and|the)$/;
+// Items each school in a trust publishes for itself, often all together on the trust's website.
+const PER_SCHOOL_ON_TRUST = new Set(['interests']);
+/** A trust file that is plainly another school's: "Riverside Academy Northgate" or "RAN-Business-Interests.pdf" when this
+ * school is Riverside Academy Southside (20 Dec 2026, a school's quick check took a sister academy's register). */
+export function otherSchoolsFile(ctx: Pick<CheckContext, 'school'>, title: string, url: string): boolean {
+  const name = (ctx.school.name ?? '').toLowerCase().replace(/[’']/g, '');
+  const groupWords = new Set((ctx.school.group_name ?? '').toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/));
+  const own = name.replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length >= 4 && !NAME_STOP.test(w) && !groupWords.has(w));
+  const t = title.toLowerCase();
+  if (own.length && /\b(academy|school|college)\b/.test(t) && !own.some((w) => t.includes(w))) return true;
+  const file = decodeURIComponent(url.split('?')[0].split('/').pop() ?? '');
+  const lead = /^([A-Z]{3,5})[-_ ]/.exec(file)?.[1]?.toLowerCase();
+  if (lead && own.length) {
+    const mine = acronym(ctx.school.name ?? '');
+    const trust = acronym(ctx.school.group_name ?? '');
+    if (lead !== mine && lead !== trust && !own.some((w) => w.startsWith(lead))) return true;
+  }
+  return false;
+}
+
 export function notTheSchool(ctx: Pick<CheckContext, 'pages' | 'school'>): boolean {
   const words = (ctx.school.name ?? '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length >= 4 && !NAME_STOP.test(w) && !/^st$/.test(w));
   if (!words.length) return false;
@@ -727,6 +747,10 @@ function verdict(ctx: Pick<CheckContext, 'pages' | 'school'> & Partial<Pick<Chec
     const text = isHtmlPage ? page.mainText || page.text : doc?.text ?? '';
     const length = isHtmlPage ? (page.mainText || page.text).length : doc?.textLength ?? 0;
     const title = (isHtmlPage ? page.title : doc?.title) ?? c.label;
+    if (c.foundOn === 'trust' && PER_SCHOOL_ON_TRUST.has(item.id) && otherSchoolsFile(ctx, `${(isHtmlPage ? page.title : doc?.title) ?? ''} ${c.label}`, c.url)) {
+      rejected.push({ url: c.url, why: `Another school's: "${((isHtmlPage ? page.title : doc?.title) || c.label).slice(0, 60)}"` });
+      continue;
+    }
     if (doc?.negated?.includes(item.id) || (isHtmlPage && negated(item, page.title ?? '', page.h1[0] ?? ''))) {
       rejected.push({ url: c.url, why: `Not this item: "${title}"` });
       continue;

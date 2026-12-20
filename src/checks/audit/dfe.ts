@@ -87,6 +87,7 @@ function unsureWhy(pub: ResultLike): string {
   if (/trust website/i.test(first)) return "The school's website says this is on the trust's website, but we couldn't find it there, so check this one by hand.";
   if (/robots\.txt/i.test(first)) return "We found a likely link, but that website's robots.txt asks tools like ours not to open it, so check this one by hand.";
   if (/refused/i.test(first)) return 'We found a likely link, but the website refused to let us open it, so check this one by hand.';
+  if (/built by script/i.test(first)) return "Most of this website's pages are built by script, which this check couldn't read, so check this one by hand.";
   if (/could not be read/i.test(first)) return "We found a likely document but couldn't read its text (it may be a scanned PDF), so check this one by hand.";
   if (/returned a web page/i.test(first)) return 'We found the link, but it opened a web page instead of the file, so check this one by hand.';
   if (/^Named/i.test(first)) return "We found a link that names it, but couldn't confirm it from the text, so check this one by hand.";

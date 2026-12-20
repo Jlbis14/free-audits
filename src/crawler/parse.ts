@@ -163,8 +163,25 @@ function sentenceAround(a: { parentNode: unknown; text: string }): string {
 
 /** The page's own content, without the furniture, so a date in a sidebar is not read as the page's date. */
 function contentText(root: ReturnType<typeof parse>): { text: string; unlinked: string[] } {
-  const main = root.querySelector('main, [role="main"], article, .entry-content, #content, .content') ?? root.querySelector('body') ?? root;
-  for (const el of main.querySelectorAll(FURNITURE)) el.remove();
+  // The first content container that still holds real text once menus and footers are taken out. Some themes wrap
+  // the whole page in id="main" with the menus inside, and the HTML parser can lose a <main> with odd spacing, which
+  // left the content empty and the page counted as "built by script" (20 Dec 2026, a school's quick check).
+  const pick = (): ReturnType<typeof parse> => {
+    let best: ReturnType<typeof parse> | null = null;
+    let bestLen = -1;
+    for (const sel of ['main', '[role="main"]', 'article', '.entry-content', '#content', '.content', 'body', '']) {
+      const el = sel ? root.querySelector(sel) : root;
+      if (!el) continue;
+      const copy = parse(el.toString());
+      // A theme class on <html> or <body> ("cookies-off") must not take the whole page with it.
+      for (const f of copy.querySelectorAll(FURNITURE)) if (f.tagName !== 'HTML' && f.tagName !== 'BODY') f.remove();
+      const len = clean(copy.structuredText).length;
+      if (len >= 200) return copy;
+      if (len > bestLen) (best = copy), (bestLen = len);
+    }
+    return best ?? root;
+  };
+  const main = pick();
   // Short list items, table cells and paragraphs with no link: a policy named in a list but never linked
   // (round 3 hand check, 16 Dec 2026). Kept so the item can be reported as "listed but not linked", not "not found".
   const unlinked: string[] = [];

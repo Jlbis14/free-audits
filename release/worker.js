@@ -6737,7 +6737,7 @@ var audit_items_default = [
     ],
     content: [
       "music",
-      "music development plan|development plan summary|co-curricular music|curricular music|musical experiences|music (education )?hub|in the future"
+      "music development plan|development plan summary|co-curricular music|musical experiences|music (education )?hub"
     ],
     dfe: {
       maintained: "should",
@@ -6755,7 +6755,11 @@ var audit_items_default = [
       "descriptors",
       "curriculum (map|overview|outline)",
       "\\bmusic policy\\b",
-      "\\binclusion in music\\b"
+      "\\binclusion in music\\b",
+      "learning journey",
+      "scheme of work",
+      "curriculum journey",
+      "learning (map|journey)"
     ]
   },
   {
@@ -8294,6 +8298,22 @@ var mostlyUnread = (ctx) => {
   return html3.length > 0 && (emptyHome || homeNotRead(home) || html3.filter((p) => p.thin).length / html3.length > 0.5);
 };
 var NAME_STOP = /^(primary|secondary|infant|infants|junior|juniors|nursery|community|high|college|academy|school|church|england|catholic|saint|first|middle|upper|lower|grammar|free|foundation|voluntary|aided|controlled|federation|trust|centre|center|special|studio|university|technical|technology|international|girls|boys|with|and|the)$/;
+var PER_SCHOOL_ON_TRUST = /* @__PURE__ */ new Set(["interests"]);
+function otherSchoolsFile(ctx, title2, url) {
+  const name = (ctx.school.name ?? "").toLowerCase().replace(/[’']/g, "");
+  const groupWords = new Set((ctx.school.group_name ?? "").toLowerCase().replace(/[^a-z ]/g, " ").split(/\s+/));
+  const own = name.replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length >= 4 && !NAME_STOP.test(w) && !groupWords.has(w));
+  const t = title2.toLowerCase();
+  if (own.length && /\b(academy|school|college)\b/.test(t) && !own.some((w) => t.includes(w))) return true;
+  const file = decodeURIComponent(url.split("?")[0].split("/").pop() ?? "");
+  const lead = /^([A-Z]{3,5})[-_ ]/.exec(file)?.[1]?.toLowerCase();
+  if (lead && own.length) {
+    const mine = acronym(ctx.school.name ?? "");
+    const trust = acronym(ctx.school.group_name ?? "");
+    if (lead !== mine && lead !== trust && !own.some((w) => w.startsWith(lead))) return true;
+  }
+  return false;
+}
 function notTheSchool(ctx) {
   const words2 = (ctx.school.name ?? "").toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length >= 4 && !NAME_STOP.test(w) && !/^st$/.test(w));
   if (!words2.length) return false;
@@ -8428,6 +8448,10 @@ function verdict(ctx, item) {
     const text2 = isHtmlPage ? page2.mainText || page2.text : doc?.text ?? "";
     const length = isHtmlPage ? (page2.mainText || page2.text).length : doc?.textLength ?? 0;
     const title2 = (isHtmlPage ? page2.title : doc?.title) ?? c.label;
+    if (c.foundOn === "trust" && PER_SCHOOL_ON_TRUST.has(item.id) && otherSchoolsFile(ctx, `${(isHtmlPage ? page2.title : doc?.title) ?? ""} ${c.label}`, c.url)) {
+      rejected.push({ url: c.url, why: `Another school's: "${((isHtmlPage ? page2.title : doc?.title) || c.label).slice(0, 60)}"` });
+      continue;
+    }
     if (doc?.negated?.includes(item.id) || isHtmlPage && negated(item, page2.title ?? "", page2.h1[0] ?? "")) {
       rejected.push({ url: c.url, why: `Not this item: "${title2}"` });
       continue;
@@ -8523,7 +8547,7 @@ function basisFor(item, sector = "all") {
 }
 
 // src/checks/audit/content-item.ts
-var STATUTORY_VERSION = 20;
+var STATUTORY_VERSION = 21;
 var where = (e) => e.foundOn === "trust" ? " on the trust website" : e.foundOn === "la" ? " on the local authority website" : e.foundOn === "gov" ? " on GOV.UK" : "";
 function evidenceOf(e) {
   return {
@@ -9384,8 +9408,21 @@ function sentenceAround(a) {
   return "";
 }
 function contentText(root) {
-  const main = root.querySelector('main, [role="main"], article, .entry-content, #content, .content') ?? root.querySelector("body") ?? root;
-  for (const el of main.querySelectorAll(FURNITURE)) el.remove();
+  const pick = () => {
+    let best = null;
+    let bestLen = -1;
+    for (const sel of ["main", '[role="main"]', "article", ".entry-content", "#content", ".content", "body", ""]) {
+      const el = sel ? root.querySelector(sel) : root;
+      if (!el) continue;
+      const copy = (0, import_node_html_parser.parse)(el.toString());
+      for (const f of copy.querySelectorAll(FURNITURE)) if (f.tagName !== "HTML" && f.tagName !== "BODY") f.remove();
+      const len = clean(copy.structuredText).length;
+      if (len >= 200) return copy;
+      if (len > bestLen) best = copy, bestLen = len;
+    }
+    return best ?? root;
+  };
+  const main = pick();
   const unlinked = [];
   const seen = /* @__PURE__ */ new Set();
   for (const el of main.querySelectorAll("li, td, dt, dd, p")) {
@@ -11818,7 +11855,7 @@ async function fetchVitals(url, key, fetcher = fetch) {
 
 // src/version.ts
 function engineVersion(env) {
-  const built = false ? "" : "2.0.0+30961bafec08";
+  const built = false ? "" : "2.0.0+ed1cf4158c8f";
   return built || env?.ENGINE_VERSION || "dev";
 }
 
